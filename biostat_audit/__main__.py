@@ -18,6 +18,10 @@ def markdown(report):
         "", f"Patch SHA-256 \u0060{report['patch_sha256']}\u0060",
         "", f"Policy SHA-256 \u0060{report['policy_sha256']}\u0060",
     ]
+    if report["recovered_hunks"]:
+        lines += ["", f"Boundary recovery used for {report['recovered_hunks']} hunks."]
+        for item in report["boundary_recovery"]:
+            lines.append(f"- Hunk {item['hunk_index']} · {item['method']}")
     for row in report["observations"]:
         line = row["new_line"] or ("old " + str(row["old_line"]) if row["old_line"] else "n/a")
         lines.extend(["", f"## {row['rule']} · {row['status']} · file {row['file_index']} · line {line}",
@@ -36,6 +40,7 @@ def main():
     parser.add_argument("--analysis-column", action="append", help="Repeatable. Replaces score")
     parser.add_argument("--filter-name", action="append", help="Repeatable. Replaces keep and eligible")
     parser.add_argument("--window-name", action="append", help="Repeatable. Replaces in_window")
+    parser.add_argument("--strict-context", action="store_true", help="Disable paired boundary recovery")
     args = parser.parse_args()
     try:
         if args.patch == "-":
@@ -43,7 +48,7 @@ def main():
         else:
             with Path(args.patch).open("rb") as stream:
                 raw = stream.read(LIMIT + 1)
-        report = audit(raw, roots=args.protected_root or ("inputs",), frames=args.frame or ("frame", "df"),
+        report = audit(raw, strict_context=args.strict_context, roots=args.protected_root or ("inputs",), frames=args.frame or ("frame", "df"),
                        denominators=args.denominator or ("denom", "denominator"),
                        columns=args.analysis_column or ("score",),
                        filters=args.filter_name or ("keep", "eligible"),

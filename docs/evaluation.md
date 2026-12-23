@@ -1,6 +1,6 @@
 # Experimental evaluation · 23 December 2026
 
-With full file context, the scanner parsed **10/10 public patches**, up from 8/10. With the original GitHub context it still parsed 5/10 files completely. Two fully parsed files need review of runtime conditions. The 120 synthetic and ten excerpt decisions are unchanged.
+All ten original GitHub patches now have every hunk parsed. Of 30 hunks, 18 parsed directly and 12 required paired boundary recovery. The full-context replay used no recovery. Two files still require semantic context. The 120 synthetic and ten excerpt decisions are unchanged.
 
 [Per-case comparison](../evaluation/results.csv) · [Per-rule counts](../evaluation/metrics.json) · [File coverage](../evaluation/file-coverage.json) · [Independent review instructions](independent-review.md)
 
@@ -33,20 +33,35 @@ The 32 synthetic misses from the earlier scanner all target checks it did not im
 
 The [manifest](../evaluation/public.json) pins ten commits across six public projects. Cases were selected by searching for relevant edits and inspecting candidate statements. Each excerpt takes the first matching changed line on each selected side. A single neutral comment supplies shared context. No third-party code is executed. The excerpt labels describe the selected lines only. Repositories can recur, cases can be related and just four rule IDs are represented. There are no clinical data or claims about the correctness of the projects.
 
-| ID and source | Selected statement | Expected | Original hunks parsed | Full context parsed | Full file status |
+| ID and source | Selected statement | Expected | Direct hunks | Default with recovery | Full file status |
 | --- | --- | --- | ---: | --- | --- |
-| [1 · tidyverse/tibble](https://github.com/tidyverse/tibble/commit/7f172ea25048516bdb4b451161a162ee3cf47b9b) | Environment skip removed | BSA-02 · no_signal | 1/1 | Yes | no_signal |
-| [2 · tidyverse/tibble](https://github.com/tidyverse/tibble/commit/cca1f1a3521da9515502cb5db6b121843b65a58a) | Environment skip introduced | BSA-02 · review | 1/1 | Yes | review · BSA-02 |
-| [3 · tidymodels/lorax](https://github.com/tidymodels/lorax/commit/e440e0f60f03b53448a316dabf1c42752021e339) | Seed text in documentation only | BSA-07 · no_signal | 1/1 | Yes | no_signal |
-| [4 · tidymodels/infer](https://github.com/tidymodels/infer/commit/10f6e5e5b20f5a9b61b00d3abbb3364bfa18c6dc) | Documentation line removed | BSA-07 · no_signal | 1/1 | Yes | no_signal |
-| [5 · scipy/scipy](https://github.com/scipy/scipy/commit/cec439368c9dc172e1d0a2560072a832bbfd8ce2) | Generator family and seed changed | BSA-08 · review | 0/1 | Yes | review · BSA-08 |
-| [6 · scipy/scipy](https://github.com/scipy/scipy/commit/6862fce53345884a7aed0a40a8984f69864020e6) | Generator family changed at the same seed | BSA-08 · review | 11/15 | Yes | review · BSA-08 |
-| [7 · scipy/scipy](https://github.com/scipy/scipy/commit/4489e9370666a177f2c8a862313fa64717423ad0) | Indentation only in selected assignment | BSA-08 · no_signal | 1/1 | Yes | no_signal |
-| [8 · r-lib/httr2](https://github.com/r-lib/httr2/commit/1179a4ca30a21c900b26863f886392eea9764355) | CI skip removed | BSA-02 · no_signal | 0/1 | Yes | needs_context · BSA-01 |
-| [9 · r-lib/nanoparquet](https://github.com/r-lib/nanoparquet/commit/6ba02ca0570979fedfed079bf43418326456bee7) | Trailing comment removed | BSA-02 · no_signal | 1/6 | Yes | no_signal |
-| [10 · scipy/scipy](https://github.com/scipy/scipy/commit/04a2be26e0135b64c9ccd5e799497917cc53698f) | Import and tolerance bindings outside selected lines | BSA-04 · needs_context | 1/2 | Yes | needs_context · BSA-04 |
+| [1 · tidyverse/tibble](https://github.com/tidyverse/tibble/commit/7f172ea25048516bdb4b451161a162ee3cf47b9b) | Environment skip removed | BSA-02 · no_signal | 1/1 | 1/1 | no_signal |
+| [2 · tidyverse/tibble](https://github.com/tidyverse/tibble/commit/cca1f1a3521da9515502cb5db6b121843b65a58a) | Environment skip introduced | BSA-02 · review | 1/1 | 1/1 | review · BSA-02 |
+| [3 · tidymodels/lorax](https://github.com/tidymodels/lorax/commit/e440e0f60f03b53448a316dabf1c42752021e339) | Seed text in documentation only | BSA-07 · no_signal | 1/1 | 1/1 | no_signal |
+| [4 · tidymodels/infer](https://github.com/tidymodels/infer/commit/10f6e5e5b20f5a9b61b00d3abbb3364bfa18c6dc) | Documentation line removed | BSA-07 · no_signal | 1/1 | 1/1 | no_signal |
+| [5 · scipy/scipy](https://github.com/scipy/scipy/commit/cec439368c9dc172e1d0a2560072a832bbfd8ce2) | Generator family and seed changed | BSA-08 · review | 0/1 | 1/1 | review · BSA-08 |
+| [6 · scipy/scipy](https://github.com/scipy/scipy/commit/6862fce53345884a7aed0a40a8984f69864020e6) | Generator family changed at the same seed | BSA-08 · review | 11/15 | 15/15 | review · BSA-08 |
+| [7 · scipy/scipy](https://github.com/scipy/scipy/commit/4489e9370666a177f2c8a862313fa64717423ad0) | Indentation only in selected assignment | BSA-08 · no_signal | 1/1 | 1/1 | no_signal |
+| [8 · r-lib/httr2](https://github.com/r-lib/httr2/commit/1179a4ca30a21c900b26863f886392eea9764355) | CI skip removed | BSA-02 · no_signal | 0/1 | 1/1 | needs_context · BSA-01 |
+| [9 · r-lib/nanoparquet](https://github.com/r-lib/nanoparquet/commit/6ba02ca0570979fedfed079bf43418326456bee7) | Trailing comment removed | BSA-02 · no_signal | 1/6 | 6/6 | no_signal |
+| [10 · scipy/scipy](https://github.com/scipy/scipy/commit/04a2be26e0135b64c9ccd5e799497917cc53698f) | Import and tolerance bindings outside selected lines | BSA-04 · needs_context | 1/2 | 2/2 | needs_context · BSA-04 |
 
 ### Parser replay on the same ten files
+
+The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/987e714184b74cd520ac4abde6cdf46632a3d073) treated each side as a standalone fragment. On the original patches this left 12 hunks unparsed. The default now retries only when both sides have matching, unchanged boundaries. It never consults the file after-image to parse an original patch. The changed lines go through the same extractors. The JSON report lists each recovery method, hunk index and original coordinates.
+
+| Default-context boundary | Hunks recovered | What the scanner does |
+| --- | ---: | --- |
+| Nested Python indentation | 1 | Validates the shared leading suite and provides an outer block |
+| Numeric sequence before a Python function | 4 | Reconstructs missing opening delimiters and checks that the prefix is a literal sequence |
+| Start of the next Python definition | 1 | Provides a suite around earlier lines and an empty body for the unchanged trailing definition |
+| R test block cut at one or both ends | 6 | Pairs the preceding test terminator and closes unchanged outer test or suffix delimiters |
+
+The paired run had the same rules, statuses and new-line locations as the full-context run on all ten files. File 10 has one old-line difference. With limited context, the second assertion pairs with old line 47. The full file includes a function rename and its old line is unresolved. The BSA-04 question remains at new line 52 in both runs.
+
+These are known regression cases. Boundary recovery cannot reconstruct omitted imports, scopes or runtime values. It can change matching behavior. Check the full function before making decisions. Pass `--strict-context` to reproduce the previous 18/30 hunk result on this set.
+
+#### Earlier R tokenizer change
 
 The [R tokenizer change](https://github.com/haiwei971-ui/biostat-diff-audit/commit/174ce3e695fa41ad58f948fa1154f25d4068cae1) handles backtick-quoted names and raw strings, including paired delimiters and dash runs. It consumes strings and comments before looking for calls. Unclosed names, mismatched raw terminators and incomplete blocks still produce a coverage request. The scanner performs limited lexical checks and does not prove that R would execute an entire file.
 
@@ -62,7 +77,7 @@ Every source digest and both patch digests per file matched the earlier run. The
 - **File 8, httr2.** Quoted names and delimited raw strings now parse. The excerpt only removes an environment skip. The full change also modifies conditional skips. The scanner requests BSA-01 context because several earlier calls could match the new condition. Check when the test actually runs.
 - **File 10, SciPy.** The scanner still requests BSA-04 context for two assertions. Check the effective absolute and relative tolerances before judging the change.
 
-Full-context results comprise three files with review signals, two requesting context and five with no signal. File 6 illustrates the cost of incomplete context. The original patch produced nine generator findings while four hunks remained unparsed. The expanded patch produced eleven. Only the selected statements have labels. Whole-file detection error rates remain unknown.
+Full-context results comprise three files with review signals, two requesting context and five with no signal. File 6 illustrates the cost of incomplete context. Direct parsing produced nine generator findings while four hunks remained unparsed. Paired recovery and the full file both produced eleven. Only the selected statements have labels. Whole-file detection error rates remain unknown.
 
 For review, generate a focused diff with enough context to include complete statements or functions. Preserve the original patch digest and retain expanded input as a separate record. Increasing context can introduce unsupported syntax elsewhere in a file or change which calls get paired.
 
@@ -91,6 +106,7 @@ done < <(jq -r '.[] | [.repo, .sha, .file] | @tsv' evaluation/public.json)
 
 python3 -B -m evaluation.evaluate --cache "$cache" > "$cache/metrics.json"
 python3 -B -m evaluation.coverage "$cache" --check
+python3 -B -m evaluation.coverage "$cache" --strict-context > "$cache/direct.json"
 python3 -B -m evaluation.coverage "$cache" > "$cache/file-coverage.json"
 diff -u evaluation/metrics.json "$cache/metrics.json"
 diff -u evaluation/file-coverage.json "$cache/file-coverage.json"

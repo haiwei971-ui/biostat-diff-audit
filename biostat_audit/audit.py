@@ -4,7 +4,7 @@ import json
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from . import patch, python_rules, r_rules
+from . import fragments, patch, python_rules, r_rules
 from .model import QUESTIONS, path_value, protected
 
 RULESET = "experimental-2"
@@ -143,7 +143,7 @@ def match(before, after, hunk):
 
 
 def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("denom", "denominator"),
-          columns=("score",), filters=("keep", "eligible"), windows=("in_window",)):
+          columns=("score",), filters=("keep", "eligible"), windows=("in_window",), strict_context=False):
     roots = tuple(sorted(set(roots)))
     frames = tuple(sorted(set(frames)))
     if not roots or any(path_value(r) != r or r == "." for r in roots):
@@ -161,12 +161,16 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("deno
         raise ValueError("Invalid analysis column")
     policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
+    if not strict_context:
+        policy["fragment_recovery"] = "paired-1"
     record = {
         "schema": "biostat-review/1", "ruleset": RULESET, "mode": "advisory",
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "patch_sha256": hashlib.sha256(raw).hexdigest(),
         "policy_sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest(),
         "rules": list(RULES), "files": 0, "hunks": 0, "parsed_hunks": 0,
+        "context_mode": "strict" if strict_context else "paired-1",
+        "recovered_hunks": 0, "boundary_recovery": [],
         "observations": [], "reviewer_decision": None,
     }
     for hunk in patch.parse(raw):
@@ -190,8 +194,17 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("deno
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
         try:
-            old = extract(hunk.old, hunk.old_start)
-            new = extract(hunk.new, hunk.new_start)
+            try:
+                old = extract(hunk.old, hunk.old_start)
+                new = extract(hunk.new, hunk.new_start)
+            except SyntaxError:
+                if strict_context:
+                    raise
+                old, new, method = fragments.recover(hunk, extract)
+                record["recovered_hunks"] += 1
+                record["boundary_recovery"].append(dict(
+                    file_index=hunk.file_id, hunk_index=record["hunks"], method=method,
+                    old_start=hunk.old_start, new_start=hunk.new_start))
         except (SyntaxError, RecursionError, ValueError, OverflowError):
             emit("coverage", CONTEXT, "Incomplete or unsupported source fragment", hunk.new_start or None)
             continue

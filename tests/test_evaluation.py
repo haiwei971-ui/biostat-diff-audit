@@ -63,12 +63,21 @@ class CoverageTests(unittest.TestCase):
         partial = inspect(patch("R", "x <- 1", 'x <- r"--[truncated]-"'))
         self.assertEqual((partial["parsed_hunks"], partial["context_rules"]), (0, ["coverage"]))
 
-    def test_saved_coverage_is_complete_only_with_full_context(self):
+    def test_recovered_and_full_context_decisions(self):
         # Offline consistency check on published results. Real file replay uses coverage --check.
         rows = read(HERE / "file-coverage.json")
         self.assertEqual(len(rows), 10)
+        self.assertEqual(sum(len(row["original"]["recovery"]) for row in rows), 12)
+        self.assertEqual(sum(row["original"]["hunks"] for row in rows), 30)
+        def targets(report):
+            return [(d["rule"], d["status"], d["new_line"]) for d in report["decisions"]]
         for row in rows:
             full = row["expanded"]
+            self.assertEqual(full["recovery"], [])
+            short = row["original"]
+            self.assertEqual(short["hunks"], short["parsed_hunks"])
+            self.assertEqual(targets(short), targets(full))
+            self.assertNotIn("coverage", short["context_rules"])
             self.assertEqual((full["hunks"], full["parsed_hunks"]), (1, 1))
             self.assertNotIn("coverage", full["context_rules"])
             for report in (row["original"], full):

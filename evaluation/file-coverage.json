@@ -5,6 +5,8 @@
     "original": {
       "sha256": "f67b5450cc9a360481b9f1578c6dfd3af5ea075c74bd06af8976f37e4c1134ed",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -14,6 +16,8 @@
     "expanded": {
       "sha256": "f67b5450cc9a360481b9f1578c6dfd3af5ea075c74bd06af8976f37e4c1134ed",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -27,6 +31,15 @@
     "original": {
       "sha256": "ca28791990af2f21a236ec2c88320f2c4571cce0b84a1937209400631a09c8b3",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 30
+        }
+      ],
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
@@ -38,6 +51,15 @@
     "expanded": {
       "sha256": "74ee47be12c4aee408aa32d0d042bffabef421e61e3fa53de5de3d17786a2f48",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 30
+        }
+      ],
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
@@ -53,6 +75,8 @@
     "original": {
       "sha256": "833fe1e5045f5b62d73cf52927f1b6e46b790795c35614f9437c681a6bbabcf4",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -62,6 +86,8 @@
     "expanded": {
       "sha256": "9188cdfe56c16069caed67111d5c44754944e8618df1052835fbe6472adc0b70",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -75,6 +101,8 @@
     "original": {
       "sha256": "00449d8b52d854bae340f4a7453bbdaf6fa0798f7e3f0880290a5d11ab9d8a51",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -84,6 +112,8 @@
     "expanded": {
       "sha256": "ed881cd94b05525d21d935470d41c8abaf4084d33fe004e2955a65c534bd47cc",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -97,17 +127,43 @@
     "original": {
       "sha256": "873e7bcd2a349d3574aa4f378451058202dc077a488b8cc796f3022da54c7ca9",
       "hunks": 1,
-      "parsed_hunks": 0,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "coverage"
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "python-indent",
+          "old_start": 128,
+          "new_start": 128
+        }
       ],
-      "signals": []
+      "decisions": [
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 131,
+          "new_line": 131
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": [
+        "BSA-08"
+      ]
     },
     "expanded": {
       "sha256": "a4d2e87ae4118add90fe65a25005bf85d13382c384d910cc3331951324235673",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 131,
+          "new_line": 131
+        }
+      ],
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
@@ -123,16 +179,111 @@
     "original": {
       "sha256": "76f086633830ff5757dbed5fffafea33e24dba45e1a5f976f1e7a224468301ef",
       "hunks": 15,
-      "parsed_hunks": 11,
-      "status": "review",
-      "needs_context": true,
-      "context_rules": [
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage"
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "python-literals",
+          "old_start": 112,
+          "new_start": 114
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "python-literals",
+          "old_start": 123,
+          "new_start": 126
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "python-literals",
+          "old_start": 203,
+          "new_start": 207
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 15,
+          "method": "python-literals",
+          "old_start": 545,
+          "new_start": 549
+        }
       ],
+      "decisions": [
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 206,
+          "new_line": 210
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 228,
+          "new_line": 232
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 238,
+          "new_line": 242
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 251,
+          "new_line": 255
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 427,
+          "new_line": 431
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 440,
+          "new_line": 444
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 462,
+          "new_line": 466
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 473,
+          "new_line": 477
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 486,
+          "new_line": 490
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 509,
+          "new_line": 513
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 548,
+          "new_line": 552
+        }
+      ],
+      "parsed_hunks": 15,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
       "signals": [
+        "BSA-08",
+        "BSA-08",
         "BSA-08",
         "BSA-08",
         "BSA-08",
@@ -147,6 +298,75 @@
     "expanded": {
       "sha256": "1871800f4eb5fd41441e98570f75f35a5187059c95c430a1e98602ab64b253ab",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 206,
+          "new_line": 210
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 228,
+          "new_line": 232
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 238,
+          "new_line": 242
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 251,
+          "new_line": 255
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 427,
+          "new_line": 431
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 440,
+          "new_line": 444
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 462,
+          "new_line": 466
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 473,
+          "new_line": 477
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 486,
+          "new_line": 490
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 509,
+          "new_line": 513
+        },
+        {
+          "rule": "BSA-08",
+          "status": "review",
+          "old_line": 548,
+          "new_line": 552
+        }
+      ],
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
@@ -172,6 +392,8 @@
     "original": {
       "sha256": "c616194726608eda919408cfca088de0042518ff1c608be24c4bc5e31aec36f8",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -181,6 +403,8 @@
     "expanded": {
       "sha256": "9fea40a0321df933c06f1868a33524f4a1f867b8f6503d6af78c370be46dff3d",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -194,17 +418,43 @@
     "original": {
       "sha256": "759cb175c75f4cc68653e11a662c4304894913cb379b642bb61c1c46b12cb995",
       "hunks": 1,
-      "parsed_hunks": 0,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-test-block",
+          "old_start": 188,
+          "new_start": 188
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "BSA-01",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 193
+        }
+      ],
+      "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage"
+        "BSA-01"
       ],
       "signals": []
     },
     "expanded": {
       "sha256": "02c132259281dc3921bc192c604dcec7475d0fc46afb67307f625c025d6b8a3a",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-01",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 193
+        }
+      ],
       "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,
@@ -220,21 +470,55 @@
     "original": {
       "sha256": "1bc966071340e57450403379b72c2cc5df531678fca023f08bc39faf7022ec25",
       "hunks": 6,
-      "parsed_hunks": 1,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage"
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-test-block",
+          "old_start": 126,
+          "new_start": 127
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 202,
+          "new_start": 205
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-test-block",
+          "old_start": 296,
+          "new_start": 300
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-test-block",
+          "old_start": 368,
+          "new_start": 373
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-test-block",
+          "old_start": 381,
+          "new_start": 387
+        }
       ],
+      "decisions": [],
+      "parsed_hunks": 6,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
       "sha256": "7670235e56faaa8d5b3127a73c9f744ca4c2a240a8ddb49cbe831db859ff799a",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [],
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
@@ -248,18 +532,56 @@
     "original": {
       "sha256": "3549271218a465b927d272cc5f90d9e3db6d9014fcc485023d65551b5a6f895d",
       "hunks": 2,
-      "parsed_hunks": 1,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "python-next-def",
+          "old_start": 44,
+          "new_start": 49
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "BSA-04",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 39
+        },
+        {
+          "rule": "BSA-04",
+          "status": "needs_context",
+          "old_line": 47,
+          "new_line": 52
+        }
+      ],
+      "parsed_hunks": 2,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
         "BSA-04",
-        "coverage"
+        "BSA-04"
       ],
       "signals": []
     },
     "expanded": {
       "sha256": "4dd3da5f546e27f992e06bf4c62e3ed334df423eb9a12353e5a24b7077a68c6e",
       "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-04",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 39
+        },
+        {
+          "rule": "BSA-04",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 52
+        }
+      ],
       "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,

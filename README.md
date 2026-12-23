@@ -91,6 +91,12 @@ python3 -B -m biostat_audit change.diff --denominator total --analysis-column va
 
 R also recognizes simple subset and dplyr::filter predicates. A time field such as day or week takes precedence over the general filter rule. A literal change in a time predicate is a cue to check units and boundaries. The scanner cannot prove that two predicates are logically equivalent. Python recognizes explicit on keys in pandas.merge and similar method calls on named objects. Dynamic keys, index joins, computed fill values and unknown methods may require context. A user-defined merge method can resemble pandas. Only visible local imports are considered.
 
+## Default-context diffs
+
+If a fragment is incomplete, the scanner checks for matching unchanged boundaries on both sides. It can supply missing structure around indented Python suites, numeric sequences and R test blocks. This fallback keeps all edits and original coordinates. It never reads source files from a patch. A malformed edit or an unsupported boundary can still require more context.
+
+The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_recovery` to locate them. Use `--strict-context` to disable the fallback. Omitted definitions or scopes may change the result, so review important findings against complete functions.
+
 ## Read a report
 
 | Status | Interpretation | CLI exit |
@@ -119,7 +125,7 @@ python3 -B -m unittest discover -v
 python3 -B -m evaluation.evaluate
 ```
 
-The 16 rules matched the project labels on 120 synthetic patches and 10 selected statements from public commits. The scanner parsed **10/10 files with full context** and **5/10 with the original GitHub context**. Two fully parsed files still needed information about skip conditions or tolerances. See [the paired replay](docs/evaluation.md#parser-replay-on-the-same-ten-files). These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
+The 16 rules matched the project labels on 120 synthetic patches and 10 selected statements from public commits. The scanner parsed all hunks in **10/10 original GitHub patches** and **10/10 full-context patches**. In the original inputs, 18 of 30 hunks parsed directly and 12 needed boundary recovery. Two fully parsed files still needed information about skip conditions or tolerances. See [the paired replay](docs/evaluation.md#parser-replay-on-the-same-ten-files). These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
 
 The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 
