@@ -20,12 +20,14 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@496c9901a3aa30c23ef23965cda35d9414949bf9
+        uses: haiwei971-ui/biostat-diff-audit@v0.1.0
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
           preset: cdisc
 ```
+
+A copy-pasteable pull-request workflow template with an optional SARIF upload step is provided at [examples/biostat-qc-workflow.yml](../examples/biostat-qc-workflow.yml).
 
 On a pull request this example compares the base with the checked-out merge result. To review a different pair, supply both local commit IDs explicitly. The scanner compares the two endpoints directly. Ensure both are present. Git mode reads all tracked changes in the comparison. Unsupported or binary changes may require preparing a focused text patch.
 
@@ -48,6 +50,7 @@ Use a trusted event or reviewed workflow for the job configuration. Use a pinned
 | `head` | Optional target revision for repository mode. Defaults to HEAD. |
 | `preset` | Empty for default behavior, or `cdisc`. |
 | `strict-context` | Set to `'true'` to turn off boundary recovery. Defaults to `'false'`. |
+| `sarif-paths` | Set to `'true'` to populate repository-relative paths in `report-sarif` for GitHub Code Scanning. Defaults to `'false'` (redacted `file-<N>` URIs). |
 
 | Output | Meaning |
 | --- | --- |
@@ -57,6 +60,7 @@ Use a trusted event or reviewed workflow for the job configuration. Use a pinned
 | `patch-sha256` | Digest of bytes actually scanned |
 | `report-json` | Local JSON path available to later steps in the same job |
 | `report-markdown` | Local Markdown QC checklist path for that job |
+| `report-sarif` | Local SARIF 2.1.0 report path for optional GitHub Code Scanning upload |
 
 The Action appends the checklist to the GitHub job summary. Large summaries over 900,000 UTF-8 bytes are replaced by a short notice. The full files remain on the runner for subsequent steps. Nothing is automatically uploaded as an artifact or posted to a pull request. Follow the repository's retention policy for reports.
 

@@ -1,10 +1,10 @@
 # Harvey Biostat Diff Audit
 
-**Experimental · Advisory only · R and Python**
+**v0.1.0 · Advisory only · R and Python**
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文说明](docs/review.zh-CN.md) · [Evaluation notes](docs/evaluation.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文说明](docs/review.zh-CN.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Try the survival QC example
 
@@ -36,7 +36,10 @@ git clone https://github.com/haiwei971-ui/biostat-diff-audit.git
 cd biostat-diff-audit
 python3 -B -m biostat_audit examples/missing.diff
 python3 -B -m biostat_audit examples/missing.diff --format json
+python3 -B -m biostat_audit examples/survival.diff --format sarif
 ```
+
+Use `--format sarif` for SARIF 2.1.0 output compatible with GitHub Code Scanning (artifact URIs stay redacted as `file-<N>` unless `--sarif-paths` is explicitly passed). A copy-pasteable PR workflow template is available at [examples/biostat-qc-workflow.yml](examples/biostat-qc-workflow.yml).
 
 Expect `review`, one `BSA-06` observation on file 1, line 2 and exit 0. The example uses synthetic code only.
 

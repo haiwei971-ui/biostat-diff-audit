@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "biostat-diff-audit"
-version = "0.0.0.dev0"
+version = "0.1.0"
 description = "Advisory static review of R and Python statistical code changes"
 readme = "README.md"
 requires-python = ">=3.10"

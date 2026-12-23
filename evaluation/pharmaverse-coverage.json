@@ -670,6 +670,12 @@
           "new_line": 160
         },
         {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 160
+        },
+        {
           "rule": "BSA-18",
           "status": "review",
           "old_line": 175,
@@ -680,6 +686,18 @@
           "status": "needs_context",
           "old_line": null,
           "new_line": 155
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 178,
+          "new_line": null
         },
         {
           "rule": "BSA-19",
@@ -711,7 +729,10 @@
       "needs_context": true,
       "context_rules": [
         "BSA-19",
+        "BSA-19",
         "BSA-11",
+        "BSA-19",
+        "BSA-19",
         "BSA-19",
         "BSA-19",
         "BSA-17",
@@ -754,6 +775,12 @@
           "new_line": 160
         },
         {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 160
+        },
+        {
           "rule": "BSA-18",
           "status": "review",
           "old_line": 175,
@@ -764,6 +791,18 @@
           "status": "needs_context",
           "old_line": null,
           "new_line": 155
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 178,
+          "new_line": null
         },
         {
           "rule": "BSA-19",
@@ -795,7 +834,10 @@
       "needs_context": true,
       "context_rules": [
         "BSA-19",
+        "BSA-19",
         "BSA-11",
+        "BSA-19",
+        "BSA-19",
         "BSA-19",
         "BSA-19",
         "BSA-17",
@@ -1218,6 +1260,36 @@
           "new_line": 1480
         },
         {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 1229,
+          "new_line": 1762
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1711
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1762
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1711
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1762
+        },
+        {
           "rule": "BSA-11",
           "status": "needs_context",
           "old_line": null,
@@ -1229,6 +1301,11 @@
       "needs_context": true,
       "context_rules": [
         "BSA-18",
+        "BSA-18",
+        "BSA-18",
+        "BSA-18",
+        "BSA-17",
+        "BSA-17",
         "BSA-11"
       ],
       "signals": []

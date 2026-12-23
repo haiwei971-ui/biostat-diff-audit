@@ -10,15 +10,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from biostat_audit import audit
 from biostat_audit.__main__ import markdown
-from biostat_audit.patch import LIMIT
+from biostat_audit.patch import LIMIT, parse as parse_patch
 from biostat_audit.repository import diff_commits
+from biostat_audit.sarif import sarif
 
 
 def build(env):
     workspace = Path(env["GITHUB_WORKSPACE"]).resolve(strict=True)
     patch, base, head = (env.get(k, "") for k in ("BSA_PATCH", "BSA_BASE", "BSA_HEAD"))
     strict = env.get("BSA_STRICT", "false").lower()
-    if bool(patch) == bool(base) or (patch and head) or strict not in ("true", "false"):
+    sarif_paths = env.get("BSA_SARIF_PATHS", "false").lower()
+    if (bool(patch) == bool(base) or (patch and head)
+            or strict not in ("true", "false") or sarif_paths not in ("true", "false")):
         raise ValueError("Invalid mode")
     comparison = None
     if patch:
@@ -35,20 +38,27 @@ def build(env):
     report = audit(raw, preset=env.get("BSA_PRESET") or None, strict_context=strict == "true")
     if comparison:
         report["comparison"] = comparison
-    return report
+    file_uris = None
+    if sarif_paths == "true":
+        file_uris = {}
+        for hunk in parse_patch(raw):
+            file_uris.setdefault(hunk.file_id, hunk.label)
+    return report, sarif(report, file_uris=file_uris)
 
 
 def main():
     try:
-        report = build(os.environ)
+        report, sarif_doc = build(os.environ)
         root = Path(tempfile.mkdtemp(prefix="biostat-", dir=os.environ["RUNNER_TEMP"])).resolve()
         if "\n" in str(root) or "\r" in str(root):
             raise ValueError("Invalid output directory")
         json_path = root / "report.json"
         md_path = root / "qc.md"
+        sarif_path = root / "report.sarif"
         content = markdown(report) + "\n"
         json_path.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n", encoding="utf-8")
         md_path.write_text(content, encoding="utf-8")
+        sarif_path.write_text(json.dumps(sarif_doc, allow_nan=False, indent=2) + "\n", encoding="utf-8")
         if len(content.encode("utf-8")) > 900_000:
             content = ("# Biostat review · " + report["status"] +
                        "\n\nThe full checklist exceeds the summary limit. "
@@ -57,7 +67,7 @@ def main():
             summary.write(content)
         outputs = {"status": report["status"], "needs-context": str(report["needs_context"]).lower(),
                    "observation-count": len(report["observations"]), "patch-sha256": report["patch_sha256"],
-                   "report-json": json_path, "report-markdown": md_path}
+                   "report-json": json_path, "report-markdown": md_path, "report-sarif": sarif_path}
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
             for key, value in outputs.items():
                 print(f"{key}={value}", file=stream)

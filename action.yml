@@ -21,6 +21,10 @@ inputs:
     description: Set true to disable paired boundary recovery.
     required: false
     default: 'false'
+  sarif-paths:
+    description: Set true to include relative file paths in report-sarif for GitHub Code Scanning.
+    required: false
+    default: 'false'
 outputs:
   status:
     description: Advisory status of review, needs_context or no_signal.
@@ -40,6 +44,9 @@ outputs:
   report-markdown:
     description: Path to the QC checklist for the rest of this job.
     value: ${{ steps.audit.outputs.report-markdown }}
+  report-sarif:
+    description: Path to SARIF 2.1.0 report for GitHub Code Scanning.
+    value: ${{ steps.audit.outputs.report-sarif }}
 runs:
   using: composite
   steps:
@@ -51,4 +58,5 @@ runs:
         BSA_HEAD: ${{ inputs.head }}
         BSA_PRESET: ${{ inputs.preset }}
         BSA_STRICT: ${{ inputs.strict-context }}
+        BSA_SARIF_PATHS: ${{ inputs.sarif-paths }}
       run: python3 -I -B "$GITHUB_ACTION_PATH/action_runner.py"

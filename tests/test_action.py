@@ -47,14 +47,21 @@ class Action(unittest.TestCase):
         self.assertEqual(values["needs-context"], str(report["needs_context"]).lower())
         self.assertEqual(values["observation-count"], str(len(report["observations"])))
         self.assertIn("QC checklist", content)
-        return report
+        sarif_doc = json.loads(Path(values["report-sarif"]).read_text())
+        self.assertEqual(sarif_doc["version"], "2.1.0")
+        self.assertEqual(len(sarif_doc["runs"][0]["results"]), len(report["observations"]))
+        return report, sarif_doc
 
     def test_patch_report_and_import_isolation(self):
         (self.work / "biostat_audit.py").write_text("raise RuntimeError('unexpected import')")
-        report = self.invoke(BSA_PATCH="input example.diff", BSA_PRESET="cdisc")
+        report, sarif_doc = self.invoke(BSA_PATCH="input example.diff", BSA_PRESET="cdisc")
         self.assertEqual(report["preset"], "cdisc")
         self.assertEqual(report["patch_sha256"], hashlib.sha256(self.raw).hexdigest())
         self.assertEqual(len(report["observations"]), 3)
+        self.assertEqual(
+            sarif_doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "file-1",
+        )
 
     def test_git_report(self):
         def git(*args):
@@ -65,10 +72,14 @@ class Action(unittest.TestCase):
             (self.work / "analysis.R").write_text(f"y <- Surv(t, CNSR == {value})\n")
             git("add", "analysis.R")
             git("commit", "-qm", "sample")
-        report = self.invoke(BSA_BASE="HEAD~1", BSA_HEAD="HEAD", BSA_STRICT="true")
+        report, sarif_doc = self.invoke(BSA_BASE="HEAD~1", BSA_HEAD="HEAD", BSA_STRICT="true", BSA_SARIF_PATHS="true")
         self.assertEqual(report["context_mode"], "strict")
         self.assertEqual(report["observations"][0]["rule"], "BSA-18")
         self.assertIn("base_commit", report["comparison"])
+        self.assertEqual(
+            sarif_doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "analysis.R",
+        )
 
     def test_bad_inputs_never_publish_a_pass(self):
         (self.work / "bad").write_bytes(b"bad")
@@ -81,8 +92,9 @@ class Action(unittest.TestCase):
         self.invoke(True, BSA_PATCH="input example.diff", BSA_BASE="HEAD")
         self.invoke(True, BSA_PATCH="input example.diff", BSA_STRICT="invalid")
         self.invoke(True, BSA_PATCH="input example.diff", BSA_PRESET="invalid")
+        self.invoke(True, BSA_PATCH="input example.diff", BSA_SARIF_PATHS="invalid")
 
     def test_context_does_not_fail_advisory_mode(self):
         (self.work / "example").write_bytes(patch("R", "Surv(t,e)", "Surv(t, factor(e))"))
-        report = self.invoke(BSA_PATCH="example")
+        report, _ = self.invoke(BSA_PATCH="example")
         self.assertEqual(report["status"], "needs_context")

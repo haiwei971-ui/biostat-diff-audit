@@ -8,6 +8,7 @@ from .audit import audit
 from .patch import LIMIT, parse as parse_patch
 from .repository import diff_commits
 from .qc import checklist
+from .sarif import sarif
 
 
 def markdown(report):
@@ -40,7 +41,9 @@ def markdown(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("patch", nargs="?", help="UTF-8 unified diff, or - for stdin")
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "sarif"), default="markdown")
+    parser.add_argument("--sarif-paths", action="store_true",
+                        help="Include relative patch paths in SARIF artifactLocation.uri (opt-in)")
     parser.add_argument("--protected-root", action="append", help="Repeatable. Replaces inputs")
     parser.add_argument("--frame", action="append", help="Repeatable. Replaces frame and df")
     parser.add_argument("--denominator", action="append", help="Repeatable. Replaces denom and denominator")
@@ -75,15 +78,29 @@ def main():
                        **{k: v for k, v in supplied.items() if v is not None})
         if comparison:
             report["comparison"] = comparison
-        if args.local_index:
+        if args.local_index or (args.format == "sarif" and args.sarif_paths):
+            file_uris = {}
             seen = set()
             for hunk in parse_patch(raw):
                 if hunk.file_id not in seen:
                     seen.add(hunk.file_id)
-                    print(f"# file {hunk.file_id}\t{hunk.label}", file=sys.stderr)
+                    file_uris[hunk.file_id] = hunk.label
+                    if args.local_index:
+                        print(f"# file {hunk.file_id}\t{hunk.label}", file=sys.stderr)
+        else:
+            file_uris = None
     except (ValueError, OSError, RecursionError, OverflowError):
         report = {"status": "error", "message": "Check the repository, commits, nonempty text diff, size limits and policy."}
-    print(json.dumps(report, indent=2, allow_nan=False) if args.format == "json" else markdown(report))
+        file_uris = None
+    if args.format == "json":
+        print(json.dumps(report, indent=2, allow_nan=False))
+    elif args.format == "sarif":
+        if report["status"] == "error":
+            print(json.dumps(report, indent=2, allow_nan=False))
+        else:
+            print(json.dumps(sarif(report, file_uris=file_uris), indent=2, allow_nan=False))
+    else:
+        print(markdown(report))
     return 2 if report["status"] == "error" else 0
 
 

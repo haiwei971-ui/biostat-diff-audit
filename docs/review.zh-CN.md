@@ -60,9 +60,9 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 | BSA-14 | R 时间窗口阈值、单位或边界改变 | 界内、界上、界外的对照值 |
 | BSA-15 | pandas 分析列新增或改变填补策略 | 填补前后的非缺失数与统计量 |
 | BSA-16 | R 明确指定的多重比较校正方法改变 | 比较集合、预设方法及依据 |
-| BSA-17 | Surv 时间、区间、起点或删失类型改变 | 时间单位、来源字段和区间边界 |
-| BSA-18 | 事件表达式或 CNSR 推导改变 | 预设映射及分组事件、删失和缺失计数 |
-| BSA-19 | 生存模型响应项或公式改变 | 协变量、交互项、分层及模型规范 |
+| BSA-17 | Surv 时间、区间、起点或删失类型改变（含 `event_source`/`censor_source`/`tte_source` 的 `date`） | 时间单位、来源字段和区间边界 |
+| BSA-18 | 事件表达式、CNSR 推导或 `event_source`/`censor_source`/`tte_source` 的 `censor`/`filter` 改变 | 预设映射及分组事件、删失和缺失计数 |
+| BSA-19 | 生存模型响应项、公式或 `coxph` 拟合选项（`ties`/`weights`/`subset`/`na.action`）改变 | 协变量、交互项、分层及模型拟合规范 |
 
 ## 复现合并扩行
 

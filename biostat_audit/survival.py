@@ -6,6 +6,8 @@ from .model import Fact, number
 from . import r_rules as r
 
 MODELS = {"coxph", "survfit", "survreg"}
+COXPH_OPTIONS = ("ties", "weights", "subset", "na.action")
+TTE_SOURCES = {"event_source": "0", "censor_source": "1", "tte_source": None}
 TYPES = {"left", "right", "counting", "interval", "interval2"}
 DERIVE = {"ifelse", "if_else", "case_when", "is.na", "as.integer", "as.numeric", "as.logical"}
 TERMS = {"strata", "cluster", "offset", "frailty", "tt", "I", "log", "factor", "poly", "ns", "pspline"}
@@ -141,6 +143,28 @@ def findings(source, first, tokens, words, pairs, breaks):
                 target = tuple(words[i-2:i+1]) if i >= 2 and words[i-1] == "$" else (name,)
                 add("BSA-18", ("coding", target), expression(rhs, DERIVE), i, stop-1)
             continue
+        if name in TTE_SOURCES and words[i+1] == "(":
+            if i and words[i-1] in ("$", "@", ":::"):
+                continue
+            start = i
+            if i and words[i-1] == "::":
+                if i < 2 or words[i-2] != "admiral":
+                    continue
+                start = i-2
+            end = pairs[i+1]
+            _, named = r.arguments(words, i+2, end, pairs)
+            assignment = not enclosing or words[enclosing[-1][1]] == "{"
+            target = words[start-2] if assignment and start >= 2 and words[start-1] in ("<-", "=") else ""
+            if "censor" in named:
+                censor_expr = expression(named["censor"])
+                add("BSA-18", ("tte_censor", target), censor_expr, i, end)
+            if "filter" in named:
+                filter_expr = expression(named["filter"], DERIVE)
+                add("BSA-18", ("tte_filter", target), filter_expr, i, end)
+            if "date" in named:
+                date_expr = expression(named["date"], DERIVE)
+                add("BSA-17", ("tte_date", target), date_expr, i, end)
+            continue
         if name not in MODELS | {"Surv"} or words[i+1] != "(":
             continue
         if i and words[i-1] in ("$", "@", ":::"):
@@ -158,6 +182,11 @@ def findings(source, first, tokens, words, pairs, breaks):
             model_scopes[i+1] = (name, target)
             form = named.get("formula", args[0] if args else None)
             add("BSA-19", ("model", name, target), formula(form), i, end)
+            if name == "coxph":
+                present = [(opt, expression(named[opt], DERIVE)) for opt in COXPH_OPTIONS if opt in named]
+                if present:
+                    value = None if any(v is None for _, v in present) else tuple(present)
+                    add("BSA-19", ("coxph_options", target), value, i, end)
             continue
 
         if enclosing and enclosing[-1][1] in model_scopes:
