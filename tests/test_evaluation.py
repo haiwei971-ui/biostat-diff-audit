@@ -53,3 +53,25 @@ class EvaluationTests(unittest.TestCase):
             path.write_bytes(raw + b"\n")
             with self.assertRaisesRegex(ValueError, "digest"):
                 adjudicate(folder, first, second, third)
+
+
+class CoverageTests(unittest.TestCase):
+    def test_parse_and_context_are_separate(self):
+        from evaluation.coverage import inspect
+        good = inspect(patch("R", "skip_on_ci()", "skip_if_not(available())"))
+        self.assertEqual((good["parsed_hunks"], good["context_rules"]), (1, ["BSA-01"]))
+        partial = inspect(patch("R", "x <- 1", 'x <- r"--[truncated]-"'))
+        self.assertEqual((partial["parsed_hunks"], partial["context_rules"]), (0, ["coverage"]))
+
+    def test_saved_coverage_is_complete_only_with_full_context(self):
+        # Offline consistency check on published results. Real file replay uses coverage --check.
+        rows = read(HERE / "file-coverage.json")
+        self.assertEqual(len(rows), 10)
+        for row in rows:
+            full = row["expanded"]
+            self.assertEqual((full["hunks"], full["parsed_hunks"]), (1, 1))
+            self.assertNotIn("coverage", full["context_rules"])
+            for report in (row["original"], full):
+                self.assertEqual(bool(report["context_rules"]), report["needs_context"])
+        self.assertEqual({r["id"] for r in rows if r["expanded"]["needs_context"]},
+                         {"public-8", "public-10"})

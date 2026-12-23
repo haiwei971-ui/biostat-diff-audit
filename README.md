@@ -106,7 +106,7 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 
 ## Boundaries
 
-- The unit of comparison is a hunk. Python uses the built-in AST. R uses a limited token scanner with balanced delimiters and literal argument matching. It does not implement the full R grammar or prove that an expression runs.
+- The unit of comparison is a hunk. Python uses the built-in AST. R uses a limited token scanner with balanced delimiters, backtick-quoted names, raw character constants and literal argument matching. It does not implement the full R grammar or prove that an expression runs.
 - Use focused patches. An incomplete function, dynamically computed path or unsupported file can trigger a context request. Other indirect calls, name shadowing, changing imports, cross-hunk moves and runtime branches can still escape detection or cause false positives. A parsed hunk count is not a measure of semantic coverage.
 - Only selected calls and argument patterns are covered. Unqualified supported R calls are assumed to use their usual package definitions. The pilot assumes conventional np and pd aliases unless an import is visible. It cannot infer study populations or approved tolerances.
 - Limits are 2,000,000 input bytes, 50,000 lines, 32,000 characters per line and 500 file pairs. Supply standard non-combined unified text patches with file headers. Binary diffs, quoted Git paths and metadata-only changes are unsupported.
@@ -119,7 +119,7 @@ python3 -B -m unittest discover -v
 python3 -B -m evaluation.evaluate
 ```
 
-The 16 rules matched the project labels on 120 synthetic patches and 10 selected statements from public commits. Only 5 of the 10 original file patches parsed completely. With full context, 8 parsed completely. These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
+The 16 rules matched the project labels on 120 synthetic patches and 10 selected statements from public commits. The scanner parsed **10/10 files with full context** and **5/10 with the original GitHub context**. Two fully parsed files still needed information about skip conditions or tolerances. See [the paired replay](docs/evaluation.md#parser-replay-on-the-same-ten-files). These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
 
 The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 

@@ -48,6 +48,7 @@ def inspect(raw):
     return dict(sha256=hashlib.sha256(raw).hexdigest(), hunks=report["hunks"],
                 parsed_hunks=report["parsed_hunks"], status=report["status"],
                 needs_context=report["needs_context"],
+                context_rules=[o["rule"] for o in report["observations"] if o["status"] == "needs_context"],
                 signals=[o["rule"] for o in report["observations"] if o["status"] == "review"])
 
 
@@ -67,4 +68,19 @@ def coverage(cache):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
-    print(json.dumps(list(coverage(parser.parse_args().cache)), indent=2))
+    parser.add_argument("--check", action="store_true", help="Compare digests and results with the saved run")
+    args = parser.parse_args()
+    rows = list(coverage(args.cache))
+    if args.check:
+        if rows != read(HERE / "file-coverage.json"):
+            raise SystemExit("Coverage inputs or results differ from the saved run")
+        for mode in ("original", "expanded"):
+            reports = [row[mode] for row in rows]
+            full = sum(r["parsed_hunks"] == r["hunks"] > 0 for r in reports)
+            parsed = sum(r["parsed_hunks"] for r in reports)
+            total = sum(r["hunks"] for r in reports)
+            context = sum(r["needs_context"] for r in reports)
+            print(f"{mode}  {full}/{len(rows)} complete files, {parsed}/{total} hunks, "
+                  f"{context} files requesting context")
+    else:
+        print(json.dumps(rows, indent=2))

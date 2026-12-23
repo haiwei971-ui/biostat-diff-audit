@@ -8,6 +8,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -16,6 +17,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     }
   },
@@ -28,6 +30,7 @@
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
+      "context_rules": [],
       "signals": [
         "BSA-02"
       ]
@@ -38,6 +41,7 @@
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
+      "context_rules": [],
       "signals": [
         "BSA-02"
       ]
@@ -52,6 +56,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -60,6 +65,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     }
   },
@@ -72,14 +78,16 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
       "sha256": "ed881cd94b05525d21d935470d41c8abaf4084d33fe004e2955a65c534bd47cc",
       "hunks": 1,
-      "parsed_hunks": 0,
-      "status": "needs_context",
-      "needs_context": true,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     }
   },
@@ -92,6 +100,9 @@
       "parsed_hunks": 0,
       "status": "needs_context",
       "needs_context": true,
+      "context_rules": [
+        "coverage"
+      ],
       "signals": []
     },
     "expanded": {
@@ -100,6 +111,7 @@
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
+      "context_rules": [],
       "signals": [
         "BSA-08"
       ]
@@ -114,6 +126,12 @@
       "parsed_hunks": 11,
       "status": "review",
       "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
       "signals": [
         "BSA-08",
         "BSA-08",
@@ -132,6 +150,7 @@
       "parsed_hunks": 1,
       "status": "review",
       "needs_context": false,
+      "context_rules": [],
       "signals": [
         "BSA-08",
         "BSA-08",
@@ -156,6 +175,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -164,6 +184,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     }
   },
@@ -176,14 +197,20 @@
       "parsed_hunks": 0,
       "status": "needs_context",
       "needs_context": true,
+      "context_rules": [
+        "coverage"
+      ],
       "signals": []
     },
     "expanded": {
       "sha256": "02c132259281dc3921bc192c604dcec7475d0fc46afb67307f625c025d6b8a3a",
       "hunks": 1,
-      "parsed_hunks": 0,
+      "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,
+      "context_rules": [
+        "BSA-01"
+      ],
       "signals": []
     }
   },
@@ -196,6 +223,13 @@
       "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
       "signals": []
     },
     "expanded": {
@@ -204,6 +238,7 @@
       "parsed_hunks": 1,
       "status": "no_signal",
       "needs_context": false,
+      "context_rules": [],
       "signals": []
     }
   },
@@ -216,6 +251,10 @@
       "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,
+      "context_rules": [
+        "BSA-04",
+        "coverage"
+      ],
       "signals": []
     },
     "expanded": {
@@ -224,6 +263,10 @@
       "parsed_hunks": 1,
       "status": "needs_context",
       "needs_context": true,
+      "context_rules": [
+        "BSA-04",
+        "BSA-04"
+      ],
       "signals": []
     }
   }
