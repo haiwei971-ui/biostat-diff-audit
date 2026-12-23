@@ -1,0 +1,82 @@
+{
+  "BSA-07": [
+    ["review", "set.seed(7L)", "set.seed(seed = 42L)"],
+    ["review", "set.seed(29)\nout <- runif(4)", "out <- runif(4)"],
+    ["review", "base::set.seed(61)", "base::set.seed(NULL)"],
+    ["no_signal", "set.seed(17L)", "set.seed(seed=17)"],
+    ["no_signal", "set.seed(11)", "set.seed(11) # set.seed(2)"],
+    ["no_signal", "msg <- 'start'", "msg <- 'set.seed(9)'"],
+    ["needs_context", "set.seed(42)", "set.seed(config$seed)"],
+    ["needs_context", "set.seed(old_seed)", "set.seed(12)"]
+  ],
+  "BSA-08": [
+    ["review", "g = np.random.default_rng(31)", "g = np.random.default_rng(seed=None)"],
+    ["review", "from numpy.random import default_rng as dr\ng=dr(8)", "from numpy.random import default_rng as dr\ng=dr(10)"],
+    ["review", "import numpy as num\ng=num.random.default_rng(seed=9)", "import numpy as num\ng=num.random.default_rng()"],
+    ["no_signal", "g = np.random.default_rng(2_024)", "g = np.random.default_rng(seed=2024)"],
+    ["no_signal", "g = np.random.default_rng()", "g = np.random.default_rng(None)"],
+    ["no_signal", "x = 4", "x = 4 # np.random.default_rng(555)"],
+    ["needs_context", "g=np.random.default_rng(1)", "g=np.random.default_rng(params.seed)"],
+    ["needs_context", "g=np.random.default_rng(22)", "g=np.random.default_rng(**kwargs)"]
+  ],
+  "BSA-11": [
+    ["review", "keep <- x$active == 1", "keep <- x$active == 0"],
+    ["review", "eligible = flag & valid", "eligible = flag | valid"],
+    ["review", "a <- subset(dat, included == 1)", "a <- subset(dat, included == 1 & ok)"],
+    ["no_signal", "keep <- eligible & active", "keep <- ((eligible & active))"],
+    ["no_signal", "label <- 'keep <- A'", "label <- 'keep <- B'"],
+    ["no_signal", "plot_mask <- x > 2", "plot_mask <- x > 3"],
+    ["needs_context", "keep <- x > 1", "keep <- eval(expr)"],
+    ["needs_context", "keep <- x > 1", "keep <- custom_filter(x)"]
+  ],
+  "BSA-12": [
+    ["review", "denominator = len(df)", "denominator = df['key'].nunique()"],
+    ["review", "denom = frame['id'].nunique()", "denom = frame.shape[0]"],
+    ["review", "denom = df['id'].nunique()", "denom = df['case'].nunique()"],
+    ["no_signal", "denom = len(df)", "denom = df.shape[0]"],
+    ["no_signal", "denom = df['key'].nunique()", "denom = df['key'].nunique(dropna=True)"],
+    ["no_signal", "plot_size = df['id'].nunique()", "plot_size = len(df)"],
+    ["needs_context", "denom = len(df)", "denom = df[key].nunique()"],
+    ["needs_context", "denom = len(frame)", "denom = custom_total(frame)"]
+  ],
+  "BSA-13": [
+    ["review", "m = pd.merge(a, b, on='k', how='inner')", "m = pd.merge(a, b, on='k', how='outer')"],
+    ["review", "m = a.merge(b, on='k', validate='1:1')", "m = a.merge(b, on='k')"],
+    ["review", "m = a.merge(b, on=['id', 't'], how='left', validate='m:1')", "m = a.merge(b, on='id', how='inner')"],
+    ["no_signal", "m = a.merge(b, on='k')", "m = a.merge(b, on=['k'], how='inner')"],
+    ["no_signal", "m = a.merge(b, on='k', validate='1:1')", "m = a.merge(b, on='k', validate='one_to_one')"],
+    ["no_signal", "m = a.merge(b, on='k')", "m = a.merge(b, on='k', validate='m:1')"],
+    ["needs_context", "m = a.merge(b, on='k')", "m = a.merge(b, on=keys)"],
+    ["needs_context", "m = a.merge(b, on='k')", "m = a.merge(b, on='k', how=mode)"]
+  ],
+  "BSA-14": [
+    ["review", "in_window <- day >= 0 & day < 14", "in_window <- day >= 0 & day <= 14"],
+    ["review", "in_window <- hour < 24", "in_window <- hour < 48"],
+    ["review", "keep <- v$day >= 1", "keep <- v$week >= 1"],
+    ["no_signal", "in_window <- day <= 14L", "in_window <- day <= 14"],
+    ["no_signal", "in_window <- day < 6", "in_window <- ( day < 6 ) # note"],
+    ["no_signal", "plot <- hour < 1", "plot <- hour < 3"],
+    ["needs_context", "in_window <- day <= 14", "in_window <- day <= limits$end"],
+    ["needs_context", "in_window <- day <= 14", "in_window <- within_limits(day)"]
+  ],
+  "BSA-15": [
+    ["review", "x = df['score']", "x = df['score'].fillna(value=-1)"],
+    ["review", "frame['score'] = frame['score'].fillna(0)", "frame['score'] = frame['score'].fillna(1)"],
+    ["review", "y = df['score'].ffill()", "y = df['score'].bfill()"],
+    ["no_signal", "x = frame['score'].fillna(0)", "x = frame['score'].fillna(value=0.0)"],
+    ["no_signal", "txt = df['label']", "txt = df['label'].fillna('missing')"],
+    ["no_signal", "x = df['score']", "x = df['score'] # .fillna(0)"],
+    ["needs_context", "x = df['score']", "x = df['score'].fillna(default_value)"],
+    ["needs_context", "x = df['score']", "x = df['score'].fillna(df['score'].mean())"]
+  ],
+  "BSA-16": [
+    ["review", "q <- p.adjust(p, 'holm')", "q <- p.adjust(p, 'bonferroni')"],
+    ["review", "q <- stats::p.adjust(p,method='BY')", "q <- stats::p.adjust(p,method='BH')"],
+    ["review", "q <- p.adjust(method='fdr', p=p)", "q <- p.adjust(method='none', p=p)"],
+    ["no_signal", "q <- p.adjust(p,'fdr')", "q <- stats::p.adjust(p,method='BH')"],
+    ["no_signal", "q <- p.adjust(p, 'holm')", "q <- p.adjust(method='holm', p=p)"],
+    ["no_signal", "q <- other::p.adjust(p, 'none')", "q <- other::p.adjust(p, 'BH')"],
+    ["needs_context", "q <- p.adjust(p, 'BH')", "q <- p.adjust(p, method=policy)"],
+    ["needs_context", "q <- p.adjust(p, 'BY')", "q <- p.adjust(p)"]
+  ]
+}

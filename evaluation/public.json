@@ -1,0 +1,122 @@
+[
+  {
+    "id": "public-1",
+    "repo": "tidyverse/tibble",
+    "sha": "7f172ea25048516bdb4b451161a162ee3cf47b9b",
+    "file": "tests/testthat/test-vignette-extending.R",
+    "minus": "skip_on_cran(",
+    "plus": null,
+    "rule": "BSA-02",
+    "label": "no_signal",
+    "reason": "Environment skip removed",
+    "patch_sha256": "8b0a1af47557122f5f097978a6225ac300e7f437cb7f4ba8c1799875a855cb5e"
+  },
+  {
+    "id": "public-2",
+    "repo": "tidyverse/tibble",
+    "sha": "cca1f1a3521da9515502cb5db6b121843b65a58a",
+    "file": "tests/testthat/helper-expectations.R",
+    "minus": null,
+    "plus": "skip_on_cran(",
+    "rule": "BSA-02",
+    "label": "review",
+    "reason": "Environment skip introduced",
+    "patch_sha256": "dbc4daaff149bfa8e7a733be8ad0f22ba6f16074c71f7b1f4a1df771a7245093"
+  },
+  {
+    "id": "public-3",
+    "repo": "tidymodels/lorax",
+    "sha": "e440e0f60f03b53448a316dabf1c42752021e339",
+    "file": "R/C5.0.R",
+    "minus": null,
+    "plus": "set.seed(",
+    "rule": "BSA-07",
+    "label": "no_signal",
+    "reason": "Seed text in documentation only",
+    "patch_sha256": "2510f7c5730ae9df14d874ac1a522a892359225c2d5613f468aec2cfb8363255"
+  },
+  {
+    "id": "public-4",
+    "repo": "tidymodels/infer",
+    "sha": "10f6e5e5b20f5a9b61b00d3abbb3364bfa18c6dc",
+    "file": "R/calculate.R",
+    "minus": "set.seed(",
+    "plus": null,
+    "rule": "BSA-07",
+    "label": "no_signal",
+    "reason": "Documentation line removed",
+    "patch_sha256": "3967edffaf8312ad313c94446db1cfb5b671be829a787fa31446b01cf9812ae0"
+  },
+  {
+    "id": "public-5",
+    "repo": "scipy/scipy",
+    "sha": "cec439368c9dc172e1d0a2560072a832bbfd8ce2",
+    "file": "scipy/stats/tests/test_continuous_basic.py",
+    "minus": "rng = np.random.RandomState(",
+    "plus": "rng = np.random.default_rng(",
+    "rule": "BSA-08",
+    "label": "review",
+    "reason": "Generator family and seed changed",
+    "patch_sha256": "f97b788ecba138b59b4113328171dbaded96c5f16d6475f5ca1347d315ff6643"
+  },
+  {
+    "id": "public-6",
+    "repo": "scipy/scipy",
+    "sha": "6862fce53345884a7aed0a40a8984f69864020e6",
+    "file": "scipy/sparse/tests/test_coo.py",
+    "minus": "rng = np.random.RandomState(",
+    "plus": "rng = np.random.default_rng(",
+    "rule": "BSA-08",
+    "label": "review",
+    "reason": "Generator family changed at the same seed",
+    "patch_sha256": "1a25f2048bcbba2b10b150269d7aeb8b765e410f1202b373a9f8610e801d7074"
+  },
+  {
+    "id": "public-7",
+    "repo": "scipy/scipy",
+    "sha": "4489e9370666a177f2c8a862313fa64717423ad0",
+    "file": "scipy/cluster/tests/test_vq.py",
+    "minus": "rng = np.random.default_rng(",
+    "plus": "rng = np.random.default_rng(",
+    "rule": "BSA-08",
+    "label": "no_signal",
+    "reason": "Indentation only in selected assignment",
+    "patch_sha256": "48849c69f94921dffda14f1ec0c8ab70c13b6123e79069dbec7b7f16870ad8bb"
+  },
+  {
+    "id": "public-8",
+    "repo": "r-lib/httr2",
+    "sha": "1179a4ca30a21c900b26863f886392eea9764355",
+    "file": "tests/testthat/test-curl.R",
+    "minus": "skip_on_ci(",
+    "plus": null,
+    "rule": "BSA-02",
+    "label": "no_signal",
+    "reason": "CI skip removed",
+    "patch_sha256": "28bfc02f1d292a196d2e902053d3df88ec0bf90c050574ba23a202d4848a641b"
+  },
+  {
+    "id": "public-9",
+    "repo": "r-lib/nanoparquet",
+    "sha": "6ba02ca0570979fedfed079bf43418326456bee7",
+    "file": "tests/testthat/test-read-parquet.R",
+    "minus": "skip_on_cran(",
+    "plus": "skip_on_cran(",
+    "rule": "BSA-02",
+    "label": "no_signal",
+    "reason": "Trailing comment removed",
+    "patch_sha256": "dfa45181c083ce4b704b170dac5117142c00b0066ca5c24e44a5d4c935750f51"
+  },
+  {
+    "id": "public-10",
+    "repo": "scipy/scipy",
+    "sha": "04a2be26e0135b64c9ccd5e799497917cc53698f",
+    "file": "scipy/sparse/linalg/_isolve/tests/test_lsqr.py",
+    "minus": "assert_allclose(xo,",
+    "plus": "assert_allclose(xo,",
+    "rule": "BSA-04",
+    "label": "needs_context",
+    "reason": "Import and tolerance bindings outside selected lines",
+    "patch_sha256": "89f420a8e0cfc1b866be69e477218627b2984026ad459f496d0c71ce3f9e1857"
+  }
+]
