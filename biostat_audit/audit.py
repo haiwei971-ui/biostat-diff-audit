@@ -4,7 +4,7 @@ import json
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from . import fragments, patch, python_rules, r_rules
+from . import fragments, patch, presets, python_rules, r_rules
 from .model import QUESTIONS, path_value, protected
 
 RULESET = "experimental-2"
@@ -94,6 +94,8 @@ def compare(rule, old, new, roots):
     elif rule == "BSA-09":
         if old is None or a is None:
             return CONTEXT, "Input baseline unavailable"
+        if isinstance(a, tuple) or isinstance(b, tuple):
+            return REVIEW, "Dataset reader or literal input reference changed"
         if protected(a, roots) or protected(b, roots):
             return REVIEW, "Protected input reference changed"
     elif rule == "BSA-10" and protected(b, roots):
@@ -142,8 +144,11 @@ def match(before, after, hunk):
             yield prior, item, ambiguous
 
 
-def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("denom", "denominator"),
-          columns=("score",), filters=("keep", "eligible"), windows=("in_window",), strict_context=False):
+def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filters=None, windows=None,
+          strict_context=False, preset=None):
+    roots, frames, denominators, columns, filters, windows = presets.scope(
+        preset, roots=roots, frames=frames, denominators=denominators, columns=columns,
+        filters=filters, windows=windows)
     roots = tuple(sorted(set(roots)))
     frames = tuple(sorted(set(frames)))
     if not roots or any(path_value(r) != r or r == "." for r in roots):
@@ -161,6 +166,9 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("deno
         raise ValueError("Invalid analysis column")
     policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
+    policy["analysis_revision"] = "r-pipes-1"
+    if preset:
+        policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = "paired-1"
     record = {
@@ -169,7 +177,7 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("deno
         "patch_sha256": hashlib.sha256(raw).hexdigest(),
         "policy_sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest(),
         "rules": list(RULES), "files": 0, "hunks": 0, "parsed_hunks": 0,
-        "context_mode": "strict" if strict_context else "paired-1",
+        "preset": preset, "context_mode": "strict" if strict_context else "paired-1",
         "recovered_hunks": 0, "boundary_recovery": [],
         "observations": [], "reviewer_decision": None,
     }
@@ -187,8 +195,8 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("deno
 
         def extract(source, start):
             if hunk.language == "py":
-                return python_rules.extract(source, start, frames, denominators, columns)
-            return r_rules.extract(source, start, filters, windows)
+                return python_rules.extract(source, start, frames, denominators, columns, preset)
+            return r_rules.extract(source, start, filters, windows, preset, denominators)
 
         if hunk.language not in ("r", "py"):
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)

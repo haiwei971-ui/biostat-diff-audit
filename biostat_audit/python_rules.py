@@ -168,7 +168,7 @@ def parse_fragment(source):
         return ast.parse(textwrap.dedent("\n".join(lines)))
 
 
-def extract(source, first, frames, denominators, columns):
+def extract(source, first, frames, denominators, columns, preset=None):
     if not source.strip():
         return []
     with warnings.catch_warnings():
@@ -226,6 +226,14 @@ def extract(source, first, frames, denominators, columns):
                 field = column(func.value, frames)
                 if field and field[1] in columns:
                     add("BSA-15", field, fill_policy(node, func.attr, not isinstance(parent, ast.Expr)))
+            elif preset == "cdisc" and name in ("pandas.read_sas", "pandas.read_parquet",
+                                                "pyreadstat.read_sas7bdat", "pyreadstat.read_xport"):
+                keyword = {"pandas.read_sas": "filepath_or_buffer", "pandas.read_parquet": "path"}.get(
+                    name, "filename_path")
+                path = path_value(literal(arg(node, keyword, 0)))
+                add("BSA-09", (), (name, path) if path else None)
+            elif preset == "cdisc" and name in ("read_sas", "read_parquet", "read_xport", "read_sas7bdat"):
+                add("BSA-09", (), None)
             elif name == "pandas.read_csv":
                 add("BSA-09", (), path_value(literal(arg(node, "filepath_or_buffer", 0))))
             elif isinstance(func, ast.Attribute) and func.attr == "dropna":

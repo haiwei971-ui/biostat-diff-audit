@@ -38,6 +38,17 @@ python3 -B -m biostat_audit /path/to/change.diff --format json
 
 Use `-` for stdin. Repeat `--protected-root` to replace the default root `inputs`. Repeat `--frame` to replace the default pandas receiver names `frame` and `df`. These settings should come from a trusted reviewer. Use repository-relative POSIX roots. The scanner does not resolve symlinks.
 
+## Trace a change from input to denominator
+
+```bash
+python3 -B -m biostat_audit examples/statistical.diff --preset cdisc
+python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdisc
+```
+
+The first command needs no dataset. Expect four review questions about an XPT input, analysis selection, join keys and the counting unit. The second uses a trusted local repository and compares committed revisions with `git diff -W`. Use `--head` to select another target. Uncommitted changes are excluded.
+
+The optional preset selects common dataset readers and review names. It cannot validate CDISC compliance. See [supported R pipelines, readers and local Git usage](docs/statistical-review.md).
+
 ## Reproduce a join that adds two rows
 
 ```diff
@@ -65,11 +76,11 @@ Expect one BSA-13 review covering keys, join type and loss of a uniqueness check
 | BSA-06 | New or broader row exclusion | `frame.dropna(subset=["score"])` |
 | BSA-07 | R fixed seed or generator settings change | A fixed set.seed call is removed |
 | BSA-08 | NumPy generator or fixed seed changes | default_rng(17) to default_rng() |
-| BSA-09 | Protected CSV input reference changes | Fixed snapshot to a mutable alias |
+| BSA-09 | Protected CSV or preset dataset reference changes | Fixed snapshot to a mutable alias |
 | BSA-10 | R write targets a protected directory | `write.csv(x, "inputs/result.csv")` |
 | BSA-11 | R analysis selection changes | Conjunction becomes disjunction |
-| BSA-12 | Python denominator definition changes | Count unique IDs instead of rows |
-| BSA-13 | pandas join keys, join type or uniqueness checks change | A missing key or relaxed validation |
+| BSA-12 | R or Python denominator definition changes | Count unique IDs instead of rows |
+| BSA-13 | dplyr or pandas join keys, join type or uniqueness checks change | A missing key or relaxed validation |
 | BSA-14 | R window unit, cutoff or boundary changes | Day 28 included then excluded |
 | BSA-15 | pandas fill policy introduced or changed | Constant fill or forward to backward fill |
 | BSA-16 | Explicit R p.adjust method changes | BH to none, with fdr treated as an alias of BH |
@@ -80,7 +91,7 @@ Expect one BSA-13 review covering keys, join type and loss of a uniqueness check
 | --- | --- | --- |
 | --filter-name | keep, eligible | R predicate assignments |
 | --window-name | in_window | R time comparisons |
-| --denominator | denom, denominator | Python names assigned a row count or a unique count |
+| --denominator | denom, denominator | Python count targets and R nrow assignments |
 | --analysis-column | score | Literal columns on configured frames used with fillna, ffill or bfill |
 
 Each supplied option replaces its own defaults. For example, to review a count called total and fill operations on a column called value, use the following command.

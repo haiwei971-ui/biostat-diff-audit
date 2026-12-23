@@ -35,3 +35,13 @@ stopifnot(identical(`base`::`mean`(c(2, NA, 6), `na.rm` = TRUE), 4))
 stopifnot(identical(r"--{a "quote" }-" # skip()}--", 'a "quote" }-" # skip()'))
 stopifnot(identical(R'---[test]---', "test"), identical(r"(BH)", "BH"))
 cat("Quoted identifiers and raw character constants passed.\n")
+
+# Synthetic units with two repeated visits. No source or dataset is loaded.
+visits <- data.frame(id = c(1, 1, 2), visit = c(1, 2, 1))
+labels <- visits
+paired <- merge(visits, labels, by = c("id", "visit"))
+pooled <- merge(visits, labels, by = "id")
+stopifnot(nrow(paired) == 3L, nrow(pooled) == 5L)
+stopifnot(identical(visits$id |> unique() |> length(), 2L))
+stopifnot(nrow(visits) == 3L)
+cat("Synthetic R pipe, join multiplicity and count contrast passed.\n")

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .audit import audit
 from .patch import LIMIT
+from .repository import diff_commits
 
 
 def markdown(report):
@@ -18,6 +19,11 @@ def markdown(report):
         "", f"Patch SHA-256 \u0060{report['patch_sha256']}\u0060",
         "", f"Policy SHA-256 \u0060{report['policy_sha256']}\u0060",
     ]
+    if "comparison" in report:
+        c = report["comparison"]
+        lines += ["", f"Git commits {c['base_commit']} to {c['head_commit']} · function context"]
+    if report.get("preset"):
+        lines += ["", "Review preset " + report["preset"]]
     if report["recovered_hunks"]:
         lines += ["", f"Boundary recovery used for {report['recovered_hunks']} hunks."]
         for item in report["boundary_recovery"]:
@@ -32,7 +38,7 @@ def markdown(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("patch", nargs="?", default="-", help="UTF-8 unified diff, or - for stdin")
+    parser.add_argument("patch", nargs="?", help="UTF-8 unified diff, or - for stdin")
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
     parser.add_argument("--protected-root", action="append", help="Repeatable. Replaces inputs")
     parser.add_argument("--frame", action="append", help="Repeatable. Replaces frame and df")
@@ -41,20 +47,33 @@ def main():
     parser.add_argument("--filter-name", action="append", help="Repeatable. Replaces keep and eligible")
     parser.add_argument("--window-name", action="append", help="Repeatable. Replaces in_window")
     parser.add_argument("--strict-context", action="store_true", help="Disable paired boundary recovery")
+    parser.add_argument("--repo", type=Path, help="Trusted local Git repository root")
+    parser.add_argument("--base", help="Base commit for --repo")
+    parser.add_argument("--head", help="Target commit for --repo, defaults to HEAD")
+    parser.add_argument("--preset", choices=("cdisc",), help="Review statistical dataset references")
     args = parser.parse_args()
+    if args.repo is not None:
+        if args.patch is not None or not args.base:
+            parser.error("--repo requires --base and cannot take a separate patch")
+    elif args.base is not None or args.head is not None:
+        parser.error("--base and --head require --repo")
+    comparison = None
     try:
-        if args.patch == "-":
+        if args.repo is not None:
+            raw, comparison = diff_commits(args.repo, args.base, args.head or "HEAD")
+        elif args.patch in (None, "-"):
             raw = sys.stdin.buffer.read(LIMIT + 1)
         else:
             with Path(args.patch).open("rb") as stream:
                 raw = stream.read(LIMIT + 1)
-        report = audit(raw, strict_context=args.strict_context, roots=args.protected_root or ("inputs",), frames=args.frame or ("frame", "df"),
-                       denominators=args.denominator or ("denom", "denominator"),
-                       columns=args.analysis_column or ("score",),
-                       filters=args.filter_name or ("keep", "eligible"),
-                       windows=args.window_name or ("in_window",))
+        supplied = dict(roots=args.protected_root, frames=args.frame, denominators=args.denominator,
+                        columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
+        report = audit(raw, strict_context=args.strict_context, preset=args.preset,
+                       **{k: v for k, v in supplied.items() if v is not None})
+        if comparison:
+            report["comparison"] = comparison
     except (ValueError, OSError, RecursionError, OverflowError):
-        report = {"status": "error", "message": "Check input access, unified diff syntax, limits and policy."}
+        report = {"status": "error", "message": "Check the repository, commits, nonempty text diff, size limits and policy."}
     print(json.dumps(report, indent=2, allow_nan=False) if args.format == "json" else markdown(report))
     return 2 if report["status"] == "error" else 0
 

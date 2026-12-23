@@ -215,7 +215,89 @@ def expression_end(words, tokens, pairs, source, start):
     return i
 
 
-def extract(source, first, filters, windows):
+PIPES = {"|>", "%>%"}
+JOINS = {"left_join", "right_join", "inner_join", "full_join", "semi_join", "anti_join"}
+COUNTS = {"n_distinct", "n", "nrow"}
+READERS = {"read_sas": ("haven", "data_file"), "read_xpt": ("haven", "file"),
+           "read_parquet": ("arrow", "file")}
+RELATIONSHIP = {"one-to-one": 3, "one-to-many": 1, "many-to-one": 2, "many-to-many": 0}
+CALLS.update(JOINS, COUNTS, READERS)
+
+
+def field_name(words, literal=False):
+    if len(words) == 1:
+        name = words[0]
+        if literal:
+            return text_literal(words)
+        if SIMPLE_NAME.fullmatch(name) and name not in RESERVED and name != ".":
+            return name
+        if name.startswith(chr(96)):
+            return name[1:-1]
+    return None
+
+
+def join_keys(spec):
+    """Support explicit equality keys only, including simple left/right mappings."""
+    if not spec:
+        return None
+    single = text_literal(spec)
+    if single:
+        return frozenset([(single, single)])
+    if spec[:2] == ("dplyr", "::"):
+        spec = spec[2:]
+    if len(spec) < 4 or spec[0] not in ("c", "join_by") or spec[1] != "(" or spec[-1] != ")":
+        return None
+    literal = spec[0] == "c"
+    op = "=" if literal else "=="
+    keys = set()
+    start = 2
+    for i in range(2, len(spec)):
+        if spec[i] not in (",", ")"):
+            continue
+        if spec[i] == ")" and i != len(spec)-1:
+            return None
+        part = spec[start:i]
+        start = i+1
+        if len(part) == 3 and part[1] == op:
+            left = field_name(part[:1], literal) or field_name(part[:1])
+            right = field_name(part[2:], literal)
+        else:
+            left = right = field_name(part, literal)
+        if not left or not right or (left, right) in keys:
+            return None
+        keys.add((left, right))
+    return frozenset(keys) if keys else None
+
+
+def join_policy(name, spec, relationship):
+    keys = join_keys(spec)
+    check = 0 if relationship in (None, ("NULL",)) else RELATIONSHIP.get(text_literal(relationship))
+    if keys and check is not None:
+        return keys, name, check
+    return None
+
+
+def count_policy(name, args, named):
+    if name == "n":
+        return ("rows",) if not args and not named else None
+    if name == "nrow":
+        valid = (len(args) == 1 and not named) or (not args and set(named) == {"x"})
+        return ("rows",) if valid else None
+    flag = {None: False, ("TRUE",): True, ("FALSE",): False}.get(named.get("na.rm"))
+    if flag is None or not args or set(named) - {"na.rm"}:
+        return None
+    columns = []
+    for a in args:
+        if len(a) == 3 and a[1] == "$" and field_name(a[:1]) and field_name(a[2:]):
+            columns.append(a)
+        elif field_name(a):
+            columns.append(a)
+        else:
+            return None
+    return ("unique", frozenset(columns), flag)
+
+
+def extract(source, first, filters, windows, preset=None, denominators=("denom", "denominator")):
     tokens, pairs = tokenize(source)
     words = [t.text for t in tokens]
     breaks = [i for i, c in enumerate(source) if c == "\n"]
@@ -246,6 +328,19 @@ def extract(source, first, filters, windows):
             continue
         package = words[i-2] if prev == "::" and i >= 2 else ""
         args, named = arguments(words, i+2, end, pairs)
+        call_start = i-2 if package else i
+        expression_start = call_start
+        piped = call_start > 0 and words[call_start-1] in PIPES
+        if piped and (name in JOINS or name in READERS or name in COUNTS or name in ("mean", "filter", "subset")):
+            if call_start < 2:
+                raise SyntaxError("missing pipe input")
+            expression_start = call_start-2
+            if call_start >= 4 and words[call_start-3] == "$":
+                expression_start -= 2
+            source_arg = tuple(words[expression_start:call_start-1])
+            if words[call_start-1] == "%>%" and args and args[0] == (".",):
+                args = args[1:]
+            args.insert(0, source_arg)
         blocks = [(stop, desc) for stop, desc in blocks if stop >= i]
         if name == "test_that":
             blocks.append((end, args[0] if args else ()))
@@ -263,7 +358,9 @@ def extract(source, first, filters, windows):
             return args[pos] if pos is not None and pos < len(args) else None
 
         def add(rule, key, value):
-            begin = first + bisect_right(breaks, tokens[i].start)
+            # A literal or counted column on the left of a pipe can be the only changed line.
+            anchor = expression_start if piped and (name in READERS or name in COUNTS) else i
+            begin = first + bisect_right(breaks, tokens[anchor].start)
             last = first + bisect_right(breaks, tokens[end].start)
             facts.append(Fact(rule, (scope, *key), value, begin, last))
 
@@ -292,9 +389,40 @@ def extract(source, first, filters, windows):
             method = text_literal(get("method", 0 if "p" in named else 1))
             value = "BH" if method == "fdr" else method
             add("BSA-16", (p_values,), value if p_values and method in ADJUST else None)
-        elif (name == "subset" and package in ("", "base")) or (name == "filter" and package == "dplyr"):
-            obj = get("x" if name == "subset" else ".data", 0)
-            cond = get("subset", 0 if "x" in named else 1) if name == "subset" else args[1] if len(args) == 2 else ()
+        elif name in READERS and preset == "cdisc":
+            expected, label = READERS[name]
+            if package in ("", expected):
+                path = path_value(text_literal(get(label, 0)))
+                add("BSA-09", (), (name, path) if path else None)
+        elif name in JOINS and package in ("", "dplyr"):
+            positional = iter(args)
+            left = named["x"] if "x" in named else next(positional, None)
+            right = named["y"] if "y" in named else next(positional, None)
+            spec = named["by"] if "by" in named else next(positional, None)
+            value = join_policy(name, spec, named.get("relationship"))
+            if not left or not right or any(t in (".", "_", "...") for t in (*left, *right)):
+                value = None
+            add("BSA-13", (left, right), value)
+        elif name in COUNTS and package in ("", "base" if name == "nrow" else "dplyr"):
+            assigned = expression_start >= 2 and words[expression_start-1] in ("<-", "=")
+            label = words[expression_start-2] if assigned else ""
+            if name != "nrow" or label in denominators or label in ("n", "N"):
+                add("BSA-12", (label,), count_policy(name, args, named))
+        elif (name == "subset" and package in ("", "base")) or (
+                name == "filter" and (package == "dplyr" or piped and not package)):
+            label = "x" if name == "subset" else ".data"
+            obj = get(label, 0)
+            conditions = args[0 if label in named else 1:]
+            if name == "subset":
+                cond = named.get("subset", conditions[0] if conditions else ())
+            else:
+                cond = []
+                for part in conditions:
+                    if cond:
+                        cond.append("&")
+                    cond.extend(part)
+                if set(named) - {label}:
+                    cond = []
             rule, value = predicate(cond or ())
             add(rule, (name, obj), value if obj else None)
         elif name == "mean" and package in ("", "base"):

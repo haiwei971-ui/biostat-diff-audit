@@ -1,0 +1,12 @@
+--- a/analysis.R
++++ b/analysis.R
+@@ -1,5 +1,5 @@
+-visits <- haven::read_xpt("inputs/visits-01.xpt")
++visits <- haven::read_xpt("inputs/visits-02.xpt")
+ result <- visits |>
+-  dplyr::filter(SAFFL == "Y") |>
+-  dplyr::left_join(labels, by = c("USUBJID", "VISIT"), relationship = "many-to-one") |>
+-  dplyr::summarise(denom = dplyr::n_distinct(USUBJID))
++  dplyr::filter(ITTFL == "Y") |>
++  dplyr::inner_join(labels, by = "USUBJID") |>
++  dplyr::summarise(denom = dplyr::n())
