@@ -1,6 +1,7 @@
 """Extract facts from Python syntax trees without importing candidate code."""
 import ast
 import textwrap
+import warnings
 
 from .model import Fact, number, path_value
 
@@ -52,7 +53,9 @@ def drop_policy(call, used):
 def extract(source, first, frames):
     if not source.strip():
         return []
-    tree = ast.parse(textwrap.dedent(source))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        tree = ast.parse(textwrap.dedent(source))
     aliases = {"np": "numpy", "pd": "pandas"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):

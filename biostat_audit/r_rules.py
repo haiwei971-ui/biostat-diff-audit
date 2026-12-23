@@ -19,7 +19,7 @@ CALLS = {"skip", "skip_if", "skip_if_not", "expect_equal", "mean",
 
 
 def tokenize(source):
-    if re.search(r'\b[rR]["\']-*[({[]', source):
+    if re.search(r'\b[rR]["\']-*[({\[]', source):
         raise SyntaxError("raw string")
     tokens, match, stack = [], {}, []
     for token in TOKEN.finditer(source):
@@ -76,6 +76,7 @@ def extract(source, first):
             continue
         package = words[i-2] if prev == "::" and i >= 2 else ""
         args, named = arguments(words, i+2, end, pairs)
+        blocks = [(stop, desc) for stop, desc in blocks if stop >= i]
         if name == "test_that":
             blocks.append((end, args[0] if args else ()))
             continue
@@ -105,7 +106,7 @@ def extract(source, first):
                 left, right = get("object", 0), get("expected", 1)
                 add("BSA-03", (left, right), value if left and right else None)
             elif name in ENVIRONMENT:
-                add("BSA-02", (name,), tuple(words[i+2:end]))
+                add("BSA-02", (name,), None if guarded else tuple(words[i+2:end]))
             elif name == "skip":
                 add("BSA-01", (), None if guarded else "always")
             else:
@@ -118,7 +119,7 @@ def extract(source, first):
             obj = get("x", 0)
             flag = get("na.rm", 2)
             value = {None: False, ("FALSE",): False, ("TRUE",): True}.get(flag)
-            if not obj or "..." in words[i+2:end]:
+            if not obj or "..." in words[i+2:end] or any(k.startswith("na.") and k != "na.rm" for k in named):
                 value = None
             add("BSA-05", (obj,), value)
         elif name in ("write.csv", "write.csv2", "write.table", "saveRDS", "writeLines"):

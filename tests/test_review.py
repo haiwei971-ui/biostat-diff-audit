@@ -22,6 +22,18 @@ class Review(unittest.TestCase):
                    [('BSA-01', 'needs_context')])
         self.check('R', "x <- 1", "skip_if_not(FALSE)", [('BSA-01', 'review')])
 
+    def test_conditional_skip_changes(self):
+        self.check("R", "skip_on_cran()", "if (flag) skip_on_cran()",
+                   [("BSA-02", "needs_context")])
+        self.check("R", "if (flag) testthat::skip()", "testthat::skip()",
+                   [("BSA-01", "review")])
+
+    def test_file_removal(self):
+        raw = b"--- a/analysis.R\n+++ /dev/null\n@@ -1 +0,0 @@\n-mean(x)\n"
+        rec = audit(raw)
+        self.assertEqual(rec["status"], "needs_context")
+        self.assertEqual(rec["observations"][0]["old_line"], 1)
+
     def test_unrelated_change_preserves_skip(self):
         self.check("R", 'skip("x")\nx <- 1', 'skip("x")\nx <- 2', [])
 

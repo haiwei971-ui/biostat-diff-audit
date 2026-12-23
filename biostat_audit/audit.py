@@ -22,6 +22,8 @@ def compare(rule, old, new, roots):
     if old and a == b:
         return None
     if rule in ("BSA-01", "BSA-02"):
+        if rule == "BSA-01" and old and a is None:
+            return REVIEW, "Previously conditional skip is now unconditional"
         if old and a is None:
             return CONTEXT, "Prior skip condition unknown"
         return REVIEW, "Test skip introduced" if rule == "BSA-01" else "Environment skip introduced or changed"
@@ -114,7 +116,9 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
         record["hunks"] += 1
 
         def emit(rule, state, reason, line, old_line=None):
+            priority = "medium" if rule == "BSA-02" else "high"
             record["observations"].append(dict(
+                priority=priority if state == REVIEW else "unassessed",
                 rule=rule, status=state, file_index=hunk.file_id, old_line=old_line, new_line=line,
                 summary=reason, question=QUESTIONS[rule],
             ))
@@ -124,6 +128,9 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
                 return python_rules.extract(source, start, frames)
             return r_rules.extract(source, start)
 
+        if not hunk.new.strip() and hunk.removed:
+            emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
+            continue
         if hunk.language not in ("r", "py"):
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
