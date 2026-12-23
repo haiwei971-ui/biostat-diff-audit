@@ -23,6 +23,45 @@ def literal(node, default=None):
     return None
 
 
+def _path_parts(node, aliases):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        left = _path_parts(node.left, aliases)
+        right = _path_parts(node.right, aliases)
+        if left is not None and right is not None:
+            return left + right
+        return None
+    if isinstance(node, ast.Call) and not node.keywords and len(node.args) >= 1:
+        func_name = ast.unparse(node.func)
+        root, dot, rest = func_name.partition(".")
+        resolved = aliases.get(root, root) + dot + rest
+        if resolved in ("pathlib.Path", "Path", "pathlib.PurePosixPath", "PurePosixPath"):
+            parts = []
+            for item in node.args:
+                seg = literal(item)
+                if not isinstance(seg, str):
+                    return None
+                parts.append(seg)
+            return parts
+    return None
+
+
+def path_arg(node, aliases):
+    if node is None:
+        return None
+    direct = literal(node)
+    if isinstance(direct, str):
+        return path_value(direct)
+    if isinstance(node, ast.Call) or isinstance(node, ast.BinOp):
+        parts = _path_parts(node, aliases)
+        if parts:
+            if any(p.startswith(("/", "~", "$")) for p in parts[1:]):
+                return None
+            return path_value("/".join(parts))
+    return None
+
+
 def tolerance(node):
     if node is None:
         return "default"
@@ -97,6 +136,10 @@ def denominator(node, frames):
         if (field and type(drop) is bool and len(node.args) + len(node.keywords) <= 1
                 and all(k.arg == "dropna" for k in node.keywords)):
             return ("unique", *field, drop)
+    if isinstance(node.func, ast.Attribute) and node.func.attr == "count":
+        field = column(node.func.value, frames)
+        if field and not node.args and not node.keywords:
+            return ("non_null", *field)
     return None
 
 
@@ -126,6 +169,17 @@ def merge_policy(call, module):
     return (frozenset(names), how, check)
 
 
+def _numeric_fill(value_node):
+    sign = 1
+    if isinstance(value_node, ast.UnaryOp) and isinstance(value_node.op, (ast.USub, ast.UAdd)):
+        sign = -1 if isinstance(value_node.op, ast.USub) else 1
+        value_node = value_node.operand
+    n = literal(value_node)
+    if type(n) in (int, float) and number(str(n)) is not None:
+        return sign * n
+    return None
+
+
 def fill_policy(call, method, used):
     inplace = literal(arg(call, "inplace"), False)
     if type(inplace) is not bool or inplace:
@@ -144,15 +198,8 @@ def fill_policy(call, method, used):
         return (method, literal(limit)) if not call.args else None
     if len(call.args) + sum(k.arg == "value" for k in call.keywords) != 1:
         return None
-    value = arg(call, "value", 0)
-    sign = 1
-    if isinstance(value, ast.UnaryOp) and isinstance(value.op, (ast.USub, ast.UAdd)):
-        sign = -1 if isinstance(value.op, ast.USub) else 1
-        value = value.operand
-    n = literal(value)
-    if type(n) in (int, float) and number(str(n)) is not None:
-        return (method, sign*n, literal(limit))
-    return None
+    num = _numeric_fill(arg(call, "value", 0))
+    return (method, num, literal(limit)) if num is not None else None
 
 
 def parse_fragment(source):
@@ -231,21 +278,40 @@ def extract(source, first, frames, denominators, columns, preset=None):
                 field = column(func.value, frames)
                 if field and field[1] in columns:
                     add("BSA-15", field, fill_policy(node, func.attr, not isinstance(parent, ast.Expr)))
+                elif (func.attr == "fillna" and isinstance(func.value, ast.Name)
+                      and func.value.id in frames):
+                    val = arg(node, "value", 0)
+                    used = not isinstance(parent, ast.Expr)
+                    inplace = literal(arg(node, "inplace"), False)
+                    limit = arg(node, "limit")
+                    limit_ok = limit is None or (type(literal(limit)) is int and literal(limit) >= 1)
+                    if isinstance(val, ast.Dict):
+                        for k_node, v_node in zip(val.keys, val.values):
+                            col = literal(k_node)
+                            if isinstance(col, str) and col in columns:
+                                if not used and inplace is False:
+                                    pol = "inactive"
+                                elif type(inplace) is not bool or inplace or not limit_ok:
+                                    pol = None
+                                else:
+                                    num = _numeric_fill(v_node)
+                                    pol = ("fillna", num, literal(limit)) if num is not None else None
+                                add("BSA-15", (func.value.id, col), pol)
             elif preset == "cdisc" and name in ("pandas.read_sas", "pandas.read_parquet",
                                                 "pyreadstat.read_sas7bdat", "pyreadstat.read_xport"):
                 keyword = {"pandas.read_sas": "filepath_or_buffer", "pandas.read_parquet": "path"}.get(
                     name, "filename_path")
-                path = path_value(literal(arg(node, keyword, 0)))
+                path = path_arg(arg(node, keyword, 0), aliases)
                 add("BSA-09", (), (name, path) if path else None)
             elif preset == "cdisc" and name in ("read_sas", "read_parquet", "read_xport", "read_sas7bdat"):
                 add("BSA-09", (), None)
             elif name == "pandas.read_csv":
-                add("BSA-09", (), path_value(literal(arg(node, "filepath_or_buffer", 0))))
+                add("BSA-09", (), path_arg(arg(node, "filepath_or_buffer", 0), aliases))
             elif isinstance(func, ast.Attribute) and func.attr in ("to_csv", "to_parquet"):
                 kw = "path_or_buf" if func.attr == "to_csv" else "path"
                 dest = arg(node, kw, 0)
                 if dest is not None:
-                    add("BSA-10", (func.attr,), path_value(literal(dest)))
+                    add("BSA-10", (func.attr,), path_arg(dest, aliases))
             elif isinstance(func, ast.Attribute) and func.attr == "dropna":
                 receiver = ast.unparse(func.value)
                 policy = drop_policy(node, not isinstance(parent, ast.Expr))

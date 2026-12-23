@@ -121,6 +121,42 @@ def text_literal(arg):
     return None
 
 
+def path_arg(arg):
+    """Resolve a literal string or all-literal file.path(...) / base::file.path(...) call."""
+    direct = text_literal(arg)
+    if direct is not None:
+        return path_value(direct)
+    if not arg:
+        return None
+    inner = arg[2:] if len(arg) >= 5 and arg[:2] == ("base", "::") else arg
+    if len(inner) >= 4 and inner[0] == "file.path" and inner[1] == "(" and inner[-1] == ")":
+        body = inner[2:-1]
+        if not body:
+            return None
+        parts = []
+        depth = 0
+        left = 0
+        for idx, tok in enumerate(body):
+            if tok in ("(", "[", "{"):
+                depth += 1
+            elif tok in (")", "]", "}"):
+                depth -= 1
+            elif tok == "," and depth == 0:
+                seg = text_literal(body[left:idx])
+                if seg is None:
+                    return None
+                parts.append(seg)
+                left = idx + 1
+        last_seg = text_literal(body[left:])
+        if last_seg is None or depth != 0:
+            return None
+        parts.append(last_seg)
+        if any(p.startswith(("/", "~", "$")) for p in parts[1:]):
+            return None
+        return path_value("/".join(parts))
+    return None
+
+
 def seed_policy(args, named):
     fields = ["seed", "kind", "normal.kind", "sample.kind"]
     remaining = [f for f in fields if f not in named]
@@ -474,12 +510,12 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
         elif name in READERS and preset == "cdisc":
             expected, label = READERS[name]
             if package in ("", expected):
-                path = path_value(text_literal(get(label, 0)))
+                path = path_arg(get(label, 0))
                 add("BSA-09", (), (name, path) if path else None)
         elif name in PROTECTED_READERS:
             expected, label = PROTECTED_READERS[name]
             if package in ("", expected):
-                add("BSA-09", (), path_value(text_literal(get(label, 0))))
+                add("BSA-09", (), path_arg(get(label, 0)))
         elif name in JOINS and package in ("", "dplyr"):
             positional = iter(args)
             left = named["x"] if "x" in named else next(positional, None)
@@ -526,6 +562,6 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             if package and package != allowed:
                 continue
             dest = get(arg_name, pos)
-            value = path_value(text_literal(dest))
+            value = path_arg(dest)
             add("BSA-10", (name,), value)
     return facts
