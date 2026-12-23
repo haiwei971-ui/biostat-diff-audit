@@ -1,0 +1,21 @@
+id,repo,commit,rules,patch_sha256,expected,experimental_2,experimental_3,exact
+pharmaverse-1,pharmaverse/tern,c339dd3219,BSA-19,be0f07cf5e7cb1aa8ade729de4b9dda84d5fc3547814e06f7e9bf6765269d547,review,no_signal,BSA-19/review,1
+pharmaverse-2,pharmaverse/tern,edf6af3947,BSA-19,d3af4ed9f151c668a2dcd3f024f1c0a5f4165acf627aa8b1e63ee450aadc0b12,review,no_signal,BSA-19/review,1
+pharmaverse-3,pharmaverse/tern,9f8462bbf7,BSA-19,e621c246ce94ccefc11bf867f320b05e973edb59eff13d91a21c86c5e2d4b2d5,review,no_signal,BSA-19/review,1
+pharmaverse-4,pharmaverse/tern,1c298a00fb,BSA-19+BSA-17+BSA-18,241fb99e7336fed6af91671fd81dff5e411e40493655563b8e0d25e3fb1666ed,review,no_signal,BSA-19/review BSA-17/review BSA-18/review,1
+pharmaverse-5,pharmaverse/tern,ed2114fec4,BSA-19+BSA-17+BSA-18,7709b337a0db2abfb31f93bb69e68c71f73721a7ae393a2e4a46c6703c703692,review,no_signal,BSA-19/review BSA-17/review BSA-18/review,1
+pharmaverse-6,pharmaverse/tern,0937cf6039,BSA-19,bb8d269d8db2d29118732418f5fb1303ca4a3585dc67a7a60cba42386c21b9c3,no_signal,no_signal,no_signal,1
+pharmaverse-7,pharmaverse/tern,8d457cf407,BSA-19,a7f49b820bb45ea9ec32dd4daaea338b65c5892237a1042b29c90c636d4737db,no_signal,no_signal,no_signal,1
+pharmaverse-8,pharmaverse/tern,b47dea2f83,BSA-18,ea350e1e848ebed1735040a4a5f429baa5f3ec79db5794d6cb6f7f26a6b88ec6,no_signal,no_signal,no_signal,1
+pharmaverse-9,pharmaverse/tern,fb2084794c,BSA-19,e87c22cd7ac673ba841818e861462baaa57a1dea84d8969f4e8f54fd9b7cee34,no_signal,no_signal,no_signal,1
+pharmaverse-10,pharmaverse/tern,360c0143c3,BSA-18,ccfae2ba81985e31a65107602a578d7c6f8e4c370e63604eeb36c1170825f3e3,no_signal,no_signal,no_signal,1
+pharmaverse-11,pharmaverse/admiral,30989ef00a,BSA-18,15535e12aaa4a1750fb9ec18f36c0b3efe38c8c02c27e74b58ce457ce6b55309,needs_context,no_signal,BSA-18/needs_context,1
+pharmaverse-12,pharmaverse/tern,7f253c0c83,BSA-19,05fe42931b71008c95c6b608ba63363d60e07f16a71017cb64f0f3c3b413ffb4,needs_context,no_signal,BSA-19/needs_context,1
+pharmaverse-13,pharmaverse/admiral,d77f569b30,BSA-18,4845696d2b6136009229871449c3a419e58c7dfc1525d3b1cc09651f71eba336,no_signal,no_signal,no_signal,1
+pharmaverse-14,pharmaverse/tern,e062ba6191,BSA-02,4f873affadd6acb2def1e36cc40585bef90aeccc62a4066c7d62b1e0f9e7f154,review,BSA-02/review,BSA-02/review,1
+pharmaverse-15,pharmaverse/tern,c4d6063dfd,BSA-03,dd7f3ec76490c6a6cc4b6886f60f86bae8965ea2fe1716942e8e4acceae5fe9d,review,BSA-03/review,BSA-03/review,1
+pharmaverse-16,pharmaverse/admiral,833a601531,BSA-05,86cc9aee5c74bf02a8db535848c8583f6a0496ac67ab9fda68d15b6ddff35f31,review,BSA-05/review,BSA-05/review,1
+pharmaverse-17,pharmaverse/tern,5b929efde5,BSA-07,a365692a647b1a1bac05fbff67bf180a062a1dcc6acc556344b75b3e3a7c04e2,review,BSA-07/review,BSA-07/review,1
+pharmaverse-18,pharmaverse/tern,2e9a5d7e9f,BSA-11,dc95fba6589d9e3383d713cf20eb985fe6114a10039b7cb922264e74af6f9dbc,no_signal,no_signal,no_signal,1
+pharmaverse-19,pharmaverse/admiral,0c3ed38ac7,BSA-13,e35b22853c7853ba09b3b7111371e84bbdd539a17fa836dd0ceca267c42eb249,needs_context,BSA-13/needs_context,BSA-13/needs_context,1
+pharmaverse-20,pharmaverse/admiral,0b4c257f7e,BSA-03,4574eb7d77b77bae7694dea10280f829ab2ca0b47a6fe84b164d7f079ef26e16,no_signal,BSA-03/needs_context,no_signal,1

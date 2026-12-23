@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from .audit import audit
-from .patch import LIMIT
+from .patch import LIMIT, parse as parse_patch
 from .repository import diff_commits
 from .qc import checklist
 
@@ -52,6 +52,8 @@ def main():
     parser.add_argument("--base", help="Base commit for --repo")
     parser.add_argument("--head", help="Target commit for --repo, defaults to HEAD")
     parser.add_argument("--preset", choices=("cdisc",), help="Review statistical dataset references")
+    parser.add_argument("--local-index", action="store_true",
+                        help="Print local file_index-to-path mapping to stderr (never stored in report)")
     args = parser.parse_args()
     if args.repo is not None:
         if args.patch is not None or not args.base:
@@ -73,6 +75,12 @@ def main():
                        **{k: v for k, v in supplied.items() if v is not None})
         if comparison:
             report["comparison"] = comparison
+        if args.local_index:
+            seen = set()
+            for hunk in parse_patch(raw):
+                if hunk.file_id not in seen:
+                    seen.add(hunk.file_id)
+                    print(f"# file {hunk.file_id}\t{hunk.label}", file=sys.stderr)
     except (ValueError, OSError, RecursionError, OverflowError):
         report = {"status": "error", "message": "Check the repository, commits, nonempty text diff, size limits and policy."}
     print(json.dumps(report, indent=2, allow_nan=False) if args.format == "json" else markdown(report))

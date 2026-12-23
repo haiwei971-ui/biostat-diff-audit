@@ -171,7 +171,9 @@ def predicate(expr, window=False):
     if not expr or stack:
         return rule, None
     result = []
-    for w in expr:
+    for i, w in enumerate(expr):
+        if w == "!" and i + 1 < len(expr) and expr[i + 1] == "!":
+            return rule, None
         n = number(w.removesuffix("L")) if w[0] in ".0123456789" else None
         if n is not None:
             result.append(n)
@@ -217,11 +219,22 @@ def expression_end(words, tokens, pairs, source, start):
 
 PIPES = {"|>", "%>%"}
 JOINS = {"left_join", "right_join", "inner_join", "full_join", "semi_join", "anti_join"}
-COUNTS = {"n_distinct", "n", "nrow"}
+COUNTS = {"n_distinct", "n", "nrow", "length"}
 READERS = {"read_sas": ("haven", "data_file"), "read_xpt": ("haven", "file"),
            "read_parquet": ("arrow", "file")}
+PROTECTED_READERS = {
+    "read.csv": ("utils", "file"), "read.csv2": ("utils", "file"), "read.delim": ("utils", "file"),
+    "readRDS": ("base", "file"), "read_csv": ("readr", "file"), "read_tsv": ("readr", "file"),
+}
+WRITERS = {
+    "write.csv": ("utils", "file", 1), "write.csv2": ("utils", "file", 1),
+    "write.table": ("utils", "file", 1), "saveRDS": ("base", "file", 1),
+    "writeLines": ("base", "con", 1), "write_csv": ("readr", "file", 1),
+    "write_tsv": ("readr", "file", 1), "write_xpt": ("haven", "path", 1),
+    "write_parquet": ("arrow", "sink", 1),
+}
 RELATIONSHIP = {"one-to-one": 3, "one-to-many": 1, "many-to-one": 2, "many-to-many": 0}
-CALLS.update(JOINS, COUNTS, READERS)
+CALLS.update(JOINS, COUNTS, READERS, PROTECTED_READERS, WRITERS)
 
 
 def field_name(words, literal=False):
@@ -277,12 +290,76 @@ def join_policy(name, spec, relationship):
     return None
 
 
-def count_policy(name, args, named):
+def pipe_step_span(words, close_to_open, end_idx):
+    if end_idx < 0:
+        raise SyntaxError("missing pipe input")
+    if words[end_idx] in (")", "]") and end_idx in close_to_open:
+        left = close_to_open[end_idx]
+        if left > 0 and SIMPLE_NAME.fullmatch(words[left - 1]) and words[left - 1] not in RESERVED:
+            left -= 1
+            if left >= 2 and words[left - 1] == "::" and SIMPLE_NAME.fullmatch(words[left - 2]):
+                left -= 2
+    else:
+        left = end_idx
+    while left >= 2 and words[left - 1] == "$" and SIMPLE_NAME.fullmatch(words[left - 2]):
+        left -= 2
+    return left, end_idx + 1
+
+
+def pipe_origin(words, close_to_open, pipe_idx):
+    imm_start, imm_end = pipe_step_span(words, close_to_open, pipe_idx - 1)
+    root_start, root_end = imm_start, imm_end
+    while root_start > 0 and words[root_start - 1] in PIPES:
+        root_start, root_end = pipe_step_span(words, close_to_open, root_start - 2)
+    return imm_start, imm_end, root_start, root_end
+
+
+def distinct_step_columns(words, start, end, pairs):
+    idx = start + 2 if end - start >= 4 and words[start + 1] == "::" and words[start] == "dplyr" else start
+    if idx != start and words[start] != "dplyr":
+        return None
+    if idx + 1 >= end or words[idx] != "distinct" or words[idx + 1] != "(" or pairs.get(idx + 1) != end - 1:
+        return None
+    args, named = arguments(words, idx + 2, end - 1, pairs)
+    if set(named) - {".keep_all"}:
+        return None
+    if ".keep_all" in named and named[".keep_all"] not in (("TRUE",), ("FALSE",)):
+        return None
+    if not args:
+        return None
+    cols = []
+    for a in args:
+        if len(a) == 3 and a[1] == "$" and field_name(a[:1]) and field_name(a[2:]):
+            cols.append(a)
+        elif field_name(a):
+            cols.append(a)
+        else:
+            return None
+    return ("unique", frozenset(cols), False)
+
+
+def count_policy(name, args, named, prior_distinct=None):
     if name == "n":
         return ("rows",) if not args and not named else None
     if name == "nrow":
         valid = (len(args) == 1 and not named) or (not args and set(named) == {"x"})
-        return ("rows",) if valid else None
+        if not valid:
+            return None
+        return prior_distinct if prior_distinct is not None else ("rows",)
+    if name == "length":
+        if len(args) != 1 or named:
+            return None
+        inner = args[0]
+        if inner[:2] == ("base", "::"):
+            inner = inner[2:]
+        if len(inner) >= 4 and inner[0] == "unique" and inner[1] == "(" and inner[-1] == ")":
+            target = inner[2:-1]
+            if (len(target) == 3 and target[1] == "$" and field_name(target[:1]) and field_name(target[2:])) or field_name(target):
+                return ("unique", frozenset([target]), False)
+            return None
+        if (len(inner) == 3 and inner[1] == "$" and field_name(inner[:1]) and field_name(inner[2:])) or field_name(inner):
+            return ("rows",)
+        return None
     flag = {None: False, ("TRUE",): True, ("FALSE",): False}.get(named.get("na.rm"))
     if flag is None or not args or set(named) - {"na.rm"}:
         return None
@@ -299,6 +376,7 @@ def count_policy(name, args, named):
 
 def extract(source, first, filters, windows, preset=None, denominators=("denom", "denominator")):
     tokens, pairs = tokenize(source)
+    close_to_open = {close_idx: open_idx for open_idx, close_idx in pairs.items()}
     words = [t.text for t in tokens]
     breaks = [i for i, c in enumerate(source) if c == "\n"]
     from .survival import findings
@@ -331,14 +409,17 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
         args, named = arguments(words, i+2, end, pairs)
         call_start = i-2 if package else i
         expression_start = call_start
+        chain_start = call_start
+        prior_distinct = None
         piped = call_start > 0 and words[call_start-1] in PIPES
-        if piped and (name in JOINS or name in READERS or name in COUNTS or name in ("mean", "filter", "subset")):
-            if call_start < 2:
-                raise SyntaxError("missing pipe input")
-            expression_start = call_start-2
-            if call_start >= 4 and words[call_start-3] == "$":
-                expression_start -= 2
-            source_arg = tuple(words[expression_start:call_start-1])
+        if piped and (name in JOINS or name in READERS or name in PROTECTED_READERS
+                      or name in COUNTS or name in ("mean", "filter", "subset")):
+            imm_start, imm_end, root_start, root_end = pipe_origin(words, close_to_open, call_start - 1)
+            expression_start = imm_start
+            chain_start = root_start
+            if name == "nrow":
+                prior_distinct = distinct_step_columns(words, imm_start, imm_end, pairs)
+            source_arg = tuple(words[root_start:root_end])
             if words[call_start-1] == "%>%" and args and args[0] == (".",):
                 args = args[1:]
             args.insert(0, source_arg)
@@ -360,7 +441,7 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
 
         def add(rule, key, value):
             # A literal or counted column on the left of a pipe can be the only changed line.
-            anchor = expression_start if piped and (name in READERS or name in COUNTS) else i
+            anchor = expression_start if piped and (name in READERS or name in PROTECTED_READERS or name in COUNTS) else i
             begin = first + bisect_right(breaks, tokens[anchor].start)
             last = first + bisect_right(breaks, tokens[end].start)
             facts.append(Fact(rule, (scope, *key), value, begin, last))
@@ -395,6 +476,10 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             if package in ("", expected):
                 path = path_value(text_literal(get(label, 0)))
                 add("BSA-09", (), (name, path) if path else None)
+        elif name in PROTECTED_READERS:
+            expected, label = PROTECTED_READERS[name]
+            if package in ("", expected):
+                add("BSA-09", (), path_value(text_literal(get(label, 0))))
         elif name in JOINS and package in ("", "dplyr"):
             positional = iter(args)
             left = named["x"] if "x" in named else next(positional, None)
@@ -404,11 +489,14 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             if not left or not right or any(t in (".", "_", "...") for t in (*left, *right)):
                 value = None
             add("BSA-13", (left, right), value)
-        elif name in COUNTS and package in ("", "base" if name == "nrow" else "dplyr"):
-            assigned = expression_start >= 2 and words[expression_start-1] in ("<-", "=")
-            label = words[expression_start-2] if assigned else ""
-            if name != "nrow" or label in denominators or label in ("n", "N"):
-                add("BSA-12", (label,), count_policy(name, args, named))
+        elif name in COUNTS and package in ("", "base" if name in ("nrow", "length") else "dplyr"):
+            assigned = chain_start >= 2 and words[chain_start-1] in ("<-", "=")
+            label = words[chain_start-2] if assigned else ""
+            if name == "length":
+                if label in denominators:
+                    add("BSA-12", (label,), count_policy(name, args, named))
+            elif name != "nrow" or label in denominators or label in ("n", "N"):
+                add("BSA-12", (label,), count_policy(name, args, named, prior_distinct))
         elif (name == "subset" and package in ("", "base")) or (
                 name == "filter" and (package == "dplyr" or piped and not package)):
             label = "x" if name == "subset" else ".data"
@@ -433,11 +521,11 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             if not obj or "..." in words[i+2:end] or any(k.startswith("na.") and k != "na.rm" for k in named):
                 value = None
             add("BSA-05", (obj,), value)
-        elif name in ("write.csv", "write.csv2", "write.table", "saveRDS", "writeLines"):
-            allowed = "base" if name in ("saveRDS", "writeLines") else "utils"
+        elif name in WRITERS:
+            allowed, arg_name, pos = WRITERS[name]
             if package and package != allowed:
                 continue
-            dest = get("con" if name == "writeLines" else "file", 1)
+            dest = get(arg_name, pos)
             value = path_value(text_literal(dest))
             add("BSA-10", (name,), value)
     return facts

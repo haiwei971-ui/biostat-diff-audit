@@ -1,0 +1,306 @@
+[
+  {
+    "id": "pharmaverse-1",
+    "repo": "pharmaverse/tern",
+    "sha": "c339dd32193d41b9de7ef8cd6907155ba0eb02e1",
+    "file": "tests/testthat/test-coxreg.R",
+    "minus": "mod <- coxph(Surv(time, status) ~ armcd * AGE, data = get_bladder())",
+    "plus": "mod <- coxph(Surv(time, status) ~ armcd * age, data = get_bladder())",
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "review",
+    "reason": "Cox interaction covariate changed from AGE to age",
+    "patch_sha256": "be0f07cf5e7cb1aa8ade729de4b9dda84d5fc3547814e06f7e9bf6765269d547"
+  },
+  {
+    "id": "pharmaverse-2",
+    "repo": "pharmaverse/tern",
+    "sha": "edf6af394758a8f31ec135444be2133c99c7fb28",
+    "file": "R/t_forest_tte.R",
+    "minus": "summary(coxph(Surv(tte, is_event) ~ col_by + strata(strata_data), ties = ties))",
+    "plus": "summary(coxph(Surv(tte, is_event) ~ col_by, ties = ties), conf.int = conf_int)",
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "review",
+    "reason": "Stratification term removed in unstratified Cox summary branch",
+    "patch_sha256": "d3af4ed9f151c668a2dcd3f024f1c0a5f4165acf627aa8b1e63ee450aadc0b12"
+  },
+  {
+    "id": "pharmaverse-3",
+    "repo": "pharmaverse/tern",
+    "sha": "9f8462bbf7358701a1759c7719b3924275ee12fa",
+    "file": "tests/testthat/test-coxreg.R",
+    "minus": "mod <- coxph(Surv(time, status) ~ armcd * age, data = get_bladder())",
+    "plus": "mod <- coxph(Surv(time, status) ~ arm * age, data = get_bladder())",
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "review",
+    "reason": "Treatment interaction variable changed from armcd to arm in coxph",
+    "patch_sha256": "e621c246ce94ccefc11bf867f320b05e973edb59eff13d91a21c86c5e2d4b2d5"
+  },
+  {
+    "id": "pharmaverse-4",
+    "repo": "pharmaverse/tern",
+    "sha": "1c298a00fba89cdfd1ebb6f15a9db5344870256e",
+    "file": "R/t_forest_tte.R",
+    "minus": "cox_sum  <- suppressWarnings(summary(coxph(Surv(time_to_event, event) ~ arm",
+    "plus": "cox_sum  <- summary(coxph(Surv(tte, is_event) ~ col_by, ties = ties))",
+    "rules": [
+      "BSA-19",
+      "BSA-17",
+      "BSA-18"
+    ],
+    "label": "review",
+    "reason": "Simultaneous change to Surv time variable, event indicator and Cox covariate",
+    "patch_sha256": "241fb99e7336fed6af91671fd81dff5e411e40493655563b8e0d25e3fb1666ed"
+  },
+  {
+    "id": "pharmaverse-5",
+    "repo": "pharmaverse/tern",
+    "sha": "ed2114fec4a2153ed11cc0fd4d8bb51de9fe1526",
+    "file": "R/t_tte.R",
+    "slice": [
+      "surv_km_fit <- survival::survfit(",
+      "conf.type = \"plain\""
+    ],
+    "lead": 0,
+    "tail": 1,
+    "rules": [
+      "BSA-19",
+      "BSA-17",
+      "BSA-18"
+    ],
+    "label": "review",
+    "reason": "Multi-line Kaplan-Meier survfit changed time variable, event indicator and arm term",
+    "patch_sha256": "7709b337a0db2abfb31f93bb69e68c71f73721a7ae393a2e4a46c6703c703692"
+  },
+  {
+    "id": "pharmaverse-6",
+    "repo": "pharmaverse/tern",
+    "sha": "0937cf6039c2771bb7fead858ffa7035665089ee",
+    "file": "tests/testthat/test-coxph.R",
+    "slice": [
+      "formula = Surv(time = futime, event = fustat) ~ factor(rx) + strata(ecog.ps)",
+      "data = survival::ovarian"
+    ],
+    "lead": 1,
+    "tail": 1,
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "no_signal",
+    "reason": "Namespace qualification of coxph, Surv and strata(ecog.ps) only",
+    "patch_sha256": "bb8d269d8db2d29118732418f5fb1303ca4a3585dc67a7a60cba42386c21b9c3"
+  },
+  {
+    "id": "pharmaverse-7",
+    "repo": "pharmaverse/tern",
+    "sha": "8d457cf4077043674717eced4e822726889bbf08",
+    "file": "R/survival_coxph_pairwise.R",
+    "minus": "formula_cox <- survival::Surv(tte, is_event) ~ arm",
+    "plus": "formula_cox <- Surv(tte, is_event) ~ arm",
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "no_signal",
+    "reason": "Removed survival:: prefix from standalone Surv response formula",
+    "patch_sha256": "a7f49b820bb45ea9ec32dd4daaea338b65c5892237a1042b29c90c636d4737db"
+  },
+  {
+    "id": "pharmaverse-8",
+    "repo": "pharmaverse/tern",
+    "sha": "b47dea2f832e7f3b789f92f194c33efd271c9abd",
+    "file": "tests/testthat/test-g_km.R",
+    "minus": "mutate(is_event = CNSR == 0)",
+    "plus": "dplyr::mutate(is_event = CNSR == 0)",
+    "rules": [
+      "BSA-18"
+    ],
+    "label": "no_signal",
+    "reason": "Qualified mutate(is_event = CNSR == 0) with dplyr:: namespace",
+    "patch_sha256": "ea350e1e848ebed1735040a4a5f429baa5f3ec79db5794d6cb6f7f26a6b88ec6"
+  },
+  {
+    "id": "pharmaverse-9",
+    "repo": "pharmaverse/tern",
+    "sha": "fb2084794cdda41773946a3aeef7640223834e66",
+    "file": "R/coxph.R",
+    "minus": "Surv(time = AVAL, event = 1 - CNSR) ~ arm(ARMCD)",
+    "plus": "Surv(time = AVAL, event = 1 - CNSR) ~ study_arm(ARMCD)",
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "no_signal",
+    "reason": "Survival formula text changed inside stop() diagnostic string only",
+    "patch_sha256": "e87c22cd7ac673ba841818e861462baaa57a1dea84d8969f4e8f54fd9b7cee34"
+  },
+  {
+    "id": "pharmaverse-10",
+    "repo": "pharmaverse/tern",
+    "sha": "360c0143c336a71a266ad6544b7ac1ea78841cbf",
+    "file": "R/survival_coxph_pairwise.R",
+    "minus": "mutate(is_event = CNSR == 0)",
+    "plus": null,
+    "rules": [
+      "BSA-18"
+    ],
+    "label": "no_signal",
+    "reason": "Roxygen example line mentioning CNSR == 0 removed",
+    "patch_sha256": "ccfae2ba81985e31a65107602a578d7c6f8e4c370e63604eeb36c1170825f3e3"
+  },
+  {
+    "id": "pharmaverse-11",
+    "repo": "pharmaverse/admiral",
+    "sha": "30989ef00ad1dcc941d6c143ff0e52b5e9095b9d",
+    "file": "R/derive_param_tte.R",
+    "slice": [
+      "data[[i]] <- mutate(",
+      ".keep = \"none\""
+    ],
+    "lead": 0,
+    "tail": 1,
+    "rules": [
+      "BSA-18"
+    ],
+    "label": "needs_context",
+    "reason": "CNSR derivation in admiral::derive_param_tte switched to dynamic !!cnsr_val injection",
+    "patch_sha256": "15535e12aaa4a1750fb9ec18f36c0b3efe38c8c02c27e74b58ce457ce6b55309"
+  },
+  {
+    "id": "pharmaverse-12",
+    "repo": "pharmaverse/tern",
+    "sha": "7f253c0c83959ec84c57ef12fae62ce5baa8e3f6",
+    "file": "R/cox_regression.R",
+    "minus": "coxph(formula = as.formula(x), data = data, ties = control$ties)",
+    "plus": "survival::coxph(formula = stats::as.formula(x), data = data, ties = control$ties)",
+    "rules": [
+      "BSA-19"
+    ],
+    "label": "needs_context",
+    "reason": "Cox model formula constructed dynamically via as.formula(x)",
+    "patch_sha256": "05fe42931b71008c95c6b608ba63363d60e07f16a71017cb64f0f3c3b413ffb4"
+  },
+  {
+    "id": "pharmaverse-13",
+    "repo": "pharmaverse/admiral",
+    "sha": "d77f569b3035588e3447baf0a4afb189ffc0bc56",
+    "file": "R/derive_param_tte.R",
+    "minus": null,
+    "plus": "# check that censor == 0 is used for events (strongly recommended by CDISC) #",
+    "rules": [
+      "BSA-18"
+    ],
+    "label": "no_signal",
+    "reason": "Comment added in admiral::derive_param_tte explaining CDISC censor == 0 convention",
+    "patch_sha256": "4845696d2b6136009229871449c3a419e58c7dfc1525d3b1cc09651f71eba336"
+  },
+  {
+    "id": "pharmaverse-14",
+    "repo": "pharmaverse/tern",
+    "sha": "e062ba6191b14a693036b55a5b930e5817f0cd44",
+    "file": "tests/testthat/test-g_km.R",
+    "minus": null,
+    "plus": "skip_on_ci()",
+    "rules": [
+      "BSA-02"
+    ],
+    "label": "review",
+    "reason": "CI skip introduced in Kaplan-Meier g_km test",
+    "patch_sha256": "4f873affadd6acb2def1e36cc40585bef90aeccc62a4066c7d62b1e0f9e7f154"
+  },
+  {
+    "id": "pharmaverse-15",
+    "repo": "pharmaverse/tern",
+    "sha": "c4d6063dfde0821f4ed48f4461b5df6af8939acd",
+    "file": "tests/testthat/test-survival_coxph_pairwise.R",
+    "minus": "expect_equal(result, expected, tolerance = 0.0000001)",
+    "plus": "expect_equal(result, expected, tolerance = 0.000001)",
+    "rules": [
+      "BSA-03"
+    ],
+    "label": "review",
+    "reason": "Explicit testthat tolerance relaxed 10x in pairwise Cox survival test",
+    "patch_sha256": "dd7f3ec76490c6a6cc4b6886f60f86bae8965ea2fe1716942e8e4acceae5fe9d"
+  },
+  {
+    "id": "pharmaverse-16",
+    "repo": "pharmaverse/admiral",
+    "sha": "833a60153134a77f13b25e9fa5f0e4766e644738",
+    "file": "tests/testthat/test-derive_summary_records.R",
+    "slice": [
+      "actual_output <- input %>%",
+      "type = \"AVERAGE\""
+    ],
+    "lead": 0,
+    "tail": 3,
+    "rules": [
+      "BSA-05"
+    ],
+    "label": "review",
+    "reason": "Summary derivation expression introduces mean(..., na.rm = TRUE)",
+    "patch_sha256": "86cc9aee5c74bf02a8db535848c8583f6a0496ac67ab9fda68d15b6ddff35f31"
+  },
+  {
+    "id": "pharmaverse-17",
+    "repo": "pharmaverse/tern",
+    "sha": "5b929efde5dfb8529761a8ca57415f67ed9d154c",
+    "file": "tests/testthat/test-test_proportion_diff.R",
+    "minus": "set.seed(",
+    "plus": "set.seed(",
+    "rules": [
+      "BSA-07"
+    ],
+    "label": "review",
+    "reason": "R random number generator seed configuration changed",
+    "patch_sha256": "a365692a647b1a1bac05fbff67bf180a062a1dcc6acc556344b75b3e3a7c04e2"
+  },
+  {
+    "id": "pharmaverse-18",
+    "repo": "pharmaverse/tern",
+    "sha": "2e9a5d7e9f396c7b8c1dc4578e95de84e38f23b1",
+    "file": "tests/testthat/test-survival_coxph_pairwise.R",
+    "minus": "df <- adtte_f %>% dplyr::filter(ARMCD == \"ARM A\")",
+    "plus": "df <- adtte_f |> dplyr::filter(ARMCD == \"ARM A\")",
+    "rules": [
+      "BSA-11"
+    ],
+    "label": "no_signal",
+    "reason": "Magrittr pipe replaced by native R pipe without changing ARMCD selection predicate",
+    "patch_sha256": "dc95fba6589d9e3383d713cf20eb985fe6114a10039b7cb922264e74af6f9dbc"
+  },
+  {
+    "id": "pharmaverse-19",
+    "repo": "pharmaverse/admiral",
+    "sha": "0c3ed38ac7aa77c9a0a99cab73e0a9e58f9ea942",
+    "file": "R/derive_suppqual_vars.R",
+    "slice": [
+      "join_var <- dataset %>%",
+      "select(dplyr::matches(new_var))"
+    ],
+    "lead": 0,
+    "tail": 0,
+    "rules": [
+      "BSA-13"
+    ],
+    "label": "needs_context",
+    "reason": "SUPPQUAL left_join uses dynamic dataset element and runtime by_vars vector",
+    "patch_sha256": "e35b22853c7853ba09b3b7111371e84bbdd539a17fa836dd0ceca267c42eb249"
+  },
+  {
+    "id": "pharmaverse-20",
+    "repo": "pharmaverse/admiral",
+    "sha": "0b4c257f7e1963c18dabd54753f9aa72b864da25",
+    "file": "tests/testthat/test-derive_summary_records.R",
+    "minus": "expect_equal(group_vars(actual_output), group_vars(input))",
+    "plus": "expect_equal(dplyr::group_vars(actual_output), dplyr::group_vars(input))",
+    "rules": [
+      "BSA-03"
+    ],
+    "label": "no_signal",
+    "reason": "Namespace qualification inside expect_equal with no explicit tolerance",
+    "patch_sha256": "4574eb7d77b77bae7694dea10280f829ab2ca0b47a6fe84b164d7f079ef26e16"
+  }
+]

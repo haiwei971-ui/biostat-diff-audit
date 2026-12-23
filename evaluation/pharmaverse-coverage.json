@@ -1,0 +1,2042 @@
+[
+  {
+    "id": "pharmaverse-1",
+    "repo": "pharmaverse/tern",
+    "sha": "c339dd32193d41b9de7ef8cd6907155ba0eb02e1",
+    "file": "tests/testthat/test-coxreg.R",
+    "source_sha256": "9a79c06db4040863233e830529ca12969785affa92012ae14555a1411df2ed32",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "67a8285efde4841e4508bcdea538e40a23e86db2d182bd63b0d7f82bbda2200f",
+      "hunks": 3,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 588,
+          "new_start": 586
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 541
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 572
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 590
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 598
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "BSA-19",
+        "BSA-19"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "6c297e9fa21695ee14e1b7029037a2eee515b05505efd219db9be45a0133c8b5",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 590
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 598
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-19",
+        "BSA-19"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-2",
+    "repo": "pharmaverse/tern",
+    "sha": "edf6af394758a8f31ec135444be2133c99c7fb28",
+    "file": "R/t_forest_tte.R",
+    "source_sha256": "f5f1e433b0fc6fd89e650f06048b83a9547d36dcee8668a76aa3eea64734ba3e",
+    "direct_parsed_hunks": 5,
+    "original": {
+      "sha256": "77f42de28dc9122ac4b3f9777adde7b6cac5eb7938b24efbdfda9f9df95608eb",
+      "hunks": 12,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 102
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 149
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 243
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 260
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 330
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 378
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 405
+        }
+      ],
+      "parsed_hunks": 5,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "c70f99ae077d46bdebb50210955541a2dfae0bfcb7e3e10f2e9e1a7d95c8b77a",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-3",
+    "repo": "pharmaverse/tern",
+    "sha": "9f8462bbf7358701a1759c7719b3924275ee12fa",
+    "file": "tests/testthat/test-coxreg.R",
+    "source_sha256": "062da0dec62b58bc08d51d208a8d28c6889ee4a44248f6e977528f7bc80dcccf",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "d96d35babc296ce2d819651159c1556af2f4f90b32f3817bce91b72d396602d1",
+      "hunks": 18,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 84,
+          "new_start": 85
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-test-block",
+          "old_start": 99,
+          "new_start": 124
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-test-block",
+          "old_start": 147,
+          "new_start": 172
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-test-block",
+          "old_start": 187,
+          "new_start": 214
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 7,
+          "method": "r-test-block",
+          "old_start": 197,
+          "new_start": 247
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 8,
+          "method": "r-test-block",
+          "old_start": 265,
+          "new_start": 316
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 9,
+          "method": "r-test-block",
+          "old_start": 282,
+          "new_start": 438
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 10,
+          "method": "r-test-block",
+          "old_start": 300,
+          "new_start": 458
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 11,
+          "method": "r-test-block",
+          "old_start": 365,
+          "new_start": 537
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 12,
+          "method": "r-test-block",
+          "old_start": 382,
+          "new_start": 568
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 13,
+          "method": "r-test-block",
+          "old_start": 408,
+          "new_start": 596
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 14,
+          "method": "r-test-block",
+          "old_start": 436,
+          "new_start": 646
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 15,
+          "method": "r-test-block",
+          "old_start": 568,
+          "new_start": 689
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 16,
+          "method": "r-test-block",
+          "old_start": 619,
+          "new_start": 759
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 17,
+          "method": "r-test-block",
+          "old_start": 637,
+          "new_start": 779
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 18,
+          "method": "r-test-block",
+          "old_start": 699,
+          "new_start": 843
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 38
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 352
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 375
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 352
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 375
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 465
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 466
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 466
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 600
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 608
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 600
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 608
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 600
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 608
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 460,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 483,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 460,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 483,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 706
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 706
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 703,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 711,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 724,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 703,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 711,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 725,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 703,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 711,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 725,
+          "new_line": null
+        }
+      ],
+      "parsed_hunks": 16,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "BSA-17",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18",
+        "BSA-19",
+        "BSA-17",
+        "BSA-18",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18",
+        "BSA-17",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18",
+        "BSA-17",
+        "BSA-18",
+        "BSA-19",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-17",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18",
+        "BSA-18"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "c2ffdb13b14360e80fe63361d4715e9958ce1a1a69c5db8811cd7513c29defc6",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 706
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 706
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-17",
+        "BSA-18"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-4",
+    "repo": "pharmaverse/tern",
+    "sha": "1c298a00fba89cdfd1ebb6f15a9db5344870256e",
+    "file": "R/t_forest_tte.R",
+    "source_sha256": "9ddd959b3e5d39e2c336637b3d13d690834dcc30644ab14b54ef7c9c3310f188",
+    "direct_parsed_hunks": 3,
+    "original": {
+      "sha256": "2e4620343cce5e9ce76c742ef56312f01e22dc16c8e251f0b0170bbe5e3fff77",
+      "hunks": 6,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 71
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 310
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 324
+        }
+      ],
+      "parsed_hunks": 3,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "ea87fd714aaef588879572490551792d832d63273f4ca17b5bfa229e2977e035",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 204
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 204
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 204
+        },
+        {
+          "rule": "BSA-19",
+          "status": "review",
+          "old_line": 248,
+          "new_line": 215
+        },
+        {
+          "rule": "BSA-17",
+          "status": "review",
+          "old_line": 248,
+          "new_line": 215
+        },
+        {
+          "rule": "BSA-18",
+          "status": "review",
+          "old_line": 248,
+          "new_line": 215
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-19",
+        "BSA-17",
+        "BSA-18"
+      ],
+      "signals": [
+        "BSA-19",
+        "BSA-17",
+        "BSA-18"
+      ]
+    }
+  },
+  {
+    "id": "pharmaverse-5",
+    "repo": "pharmaverse/tern",
+    "sha": "ed2114fec4a2153ed11cc0fd4d8bb51de9fe1526",
+    "file": "R/t_tte.R",
+    "source_sha256": "6c9b0b3c0bf85f3ebc614053e8139d69e05849556e85eb0e22929ca981293bfb",
+    "direct_parsed_hunks": 3,
+    "original": {
+      "sha256": "7896860d4660fc581c0df7d385fced2ee3fa817214789ab555d8c4fc44342e6f",
+      "hunks": 3,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-19",
+          "status": "review",
+          "old_line": 132,
+          "new_line": 119
+        },
+        {
+          "rule": "BSA-17",
+          "status": "review",
+          "old_line": 133,
+          "new_line": 120
+        },
+        {
+          "rule": "BSA-18",
+          "status": "review",
+          "old_line": 133,
+          "new_line": 120
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 160
+        },
+        {
+          "rule": "BSA-18",
+          "status": "review",
+          "old_line": 175,
+          "new_line": 186
+        },
+        {
+          "rule": "BSA-11",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 155
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 178,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        }
+      ],
+      "parsed_hunks": 3,
+      "status": "review",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-19",
+        "BSA-11",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-18"
+      ],
+      "signals": [
+        "BSA-19",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18"
+      ]
+    },
+    "expanded": {
+      "sha256": "b996280b423971da719a079d53f8515cd449ed92e2e8ed210c2bbc95dd1246a2",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-19",
+          "status": "review",
+          "old_line": 132,
+          "new_line": 119
+        },
+        {
+          "rule": "BSA-17",
+          "status": "review",
+          "old_line": 133,
+          "new_line": 120
+        },
+        {
+          "rule": "BSA-18",
+          "status": "review",
+          "old_line": 133,
+          "new_line": 120
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 160
+        },
+        {
+          "rule": "BSA-18",
+          "status": "review",
+          "old_line": 175,
+          "new_line": 186
+        },
+        {
+          "rule": "BSA-11",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 155
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 178,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 176,
+          "new_line": null
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-19",
+        "BSA-11",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-18"
+      ],
+      "signals": [
+        "BSA-19",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18"
+      ]
+    }
+  },
+  {
+    "id": "pharmaverse-6",
+    "repo": "pharmaverse/tern",
+    "sha": "0937cf6039c2771bb7fead858ffa7035665089ee",
+    "file": "tests/testthat/test-coxph.R",
+    "source_sha256": "d4caef83824b99c815764a2efc8f7176bb012d3bde453cae3a7b2777dc43ac2e",
+    "direct_parsed_hunks": 1,
+    "original": {
+      "sha256": "f52f1df11a5f74b163eb1d20b0185b69ed2df4f33aa75e6ea0dafe9f037f66b7",
+      "hunks": 4,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 48,
+          "new_start": 51
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 27
+        },
+        {
+          "rule": "BSA-03",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 61
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 106
+        }
+      ],
+      "parsed_hunks": 2,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "BSA-03",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "1ffd07db2cb348d16a9246cf36c23cb7dc40f060905eb5b281583784e4c166b5",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-03",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 61
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-03"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-7",
+    "repo": "pharmaverse/tern",
+    "sha": "8d457cf4077043674717eced4e822726889bbf08",
+    "file": "R/survival_coxph_pairwise.R",
+    "source_sha256": "16d1ce789844b5a720bd368b17c7c792eb88c8997e650e042ca3b957c8667c37",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "22e9228bf804e554650ea02d4d52984ab4c18f65bce142a954d6dd72ff697627",
+      "hunks": 2,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-next-function",
+          "old_start": 19,
+          "new_start": 19
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 79
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "db9943d3d66f7f89be5e752ffcdff3aedfaedfa1577f9b163d4bb45b67a8470e",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 83,
+          "new_line": 93
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-19"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-8",
+    "repo": "pharmaverse/tern",
+    "sha": "b47dea2f832e7f3b789f92f194c33efd271c9abd",
+    "file": "tests/testthat/test-g_km.R",
+    "source_sha256": "f9ee4b256a8acac5f497ce7c74c4564451acee2d4808eb190544ef15aff78d11",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "69cfee238e7e170d426e5835de093326e9af6baa7e71fc11267d4287f3c23108",
+      "hunks": 3,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 3
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 21
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 39
+        }
+      ],
+      "parsed_hunks": 0,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "b03143a4d24431443bd6be84f9d5685888299bd8832d66b9e3e78bc3b15111ec",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-9",
+    "repo": "pharmaverse/tern",
+    "sha": "fb2084794cdda41773946a3aeef7640223834e66",
+    "file": "R/coxph.R",
+    "source_sha256": "08e85bc6c356909a02b1b24bcb192b7a3fa751c1f8e44f2899e3c25e45412b25",
+    "direct_parsed_hunks": 3,
+    "original": {
+      "sha256": "0702f7ce5ef45258b8595df5e32451e149bc40422e9643431d8fe2b59746c354",
+      "hunks": 4,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 595
+        }
+      ],
+      "parsed_hunks": 3,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "de0e91eb2655aa5f01d589ba0a41c5d499715e0e96033f6d1ce387bbd8bf9531",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-10",
+    "repo": "pharmaverse/tern",
+    "sha": "360c0143c336a71a266ad6544b7ac1ea78841cbf",
+    "file": "R/survival_coxph_pairwise.R",
+    "source_sha256": "00c99b154421017388abc601ab92ea0702eed2a8ed75ebcd94498bdaec0f3ec6",
+    "direct_parsed_hunks": 3,
+    "original": {
+      "sha256": "03d2589022c5ce0a37c6531516126d3b8f004a4735bcaceaca6caef1d0dbbbdd",
+      "hunks": 7,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-next-function",
+          "old_start": 41,
+          "new_start": 42
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-next-function",
+          "old_start": 265,
+          "new_start": 306
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 185
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 339
+        }
+      ],
+      "parsed_hunks": 5,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "5808bbfab43e0316ade7290531ee2dfc86a6ef4db5347668b7c0412fa9d83ced",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-11",
+    "repo": "pharmaverse/admiral",
+    "sha": "30989ef00ad1dcc941d6c143ff0e52b5e9095b9d",
+    "file": "R/derive_param_tte.R",
+    "source_sha256": "5bb2e375b98939c23581b588763af60905a635ebdfd7629db7eb13b5be2c4e6c",
+    "direct_parsed_hunks": 9,
+    "original": {
+      "sha256": "f6fbcc38f238b5a76103cff78ef83f32048e1eaca20895d5f1ddcc65cef101b5",
+      "hunks": 23,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1042
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1104
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1119
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1210
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1231
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1243
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1368
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1380
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1406
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1463
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1652
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1664
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1714
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1757
+        }
+      ],
+      "parsed_hunks": 9,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "2ac06167d8e6cdae9b791e77169c3e1a37ff6807a4cb13b0feacd4ecb2fd072b",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 959,
+          "new_line": 1480
+        },
+        {
+          "rule": "BSA-11",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1424
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-18",
+        "BSA-11"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-12",
+    "repo": "pharmaverse/tern",
+    "sha": "7f253c0c83959ec84c57ef12fae62ce5baa8e3f6",
+    "file": "R/cox_regression.R",
+    "source_sha256": "449dc89fd3f7860c596336c53bc95954f6db2933f6e04681cba3c32d71b61ef2",
+    "direct_parsed_hunks": 3,
+    "original": {
+      "sha256": "f6e4dd8838251725866cf42d536a5dad92ed905f5f9bd1af8090fdaac0c54cc2",
+      "hunks": 7,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 112
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 153
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 193
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 242,
+          "new_line": 616
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 689
+        }
+      ],
+      "parsed_hunks": 3,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage",
+        "BSA-19",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "eb0dea5dd14654c58660667a852ff5064bddcef83d3d22ce9d9d98d1707dabc4",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 242,
+          "new_line": 616
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-19"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-13",
+    "repo": "pharmaverse/admiral",
+    "sha": "d77f569b3035588e3447baf0a4afb189ffc0bc56",
+    "file": "R/derive_param_tte.R",
+    "source_sha256": "24f06351fe278a0bb6790a1c2b3e1fec9e1140d6d97c57e11661684b4f809846",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "006a04e488e7da73af9cf8557db485be702804930f35155aad53e83fc80f904f",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 181
+        }
+      ],
+      "parsed_hunks": 0,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "e02ac56985ae8f69479f30c633809e4936d71991458bbe75faf99f134a670a67",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-14",
+    "repo": "pharmaverse/tern",
+    "sha": "e062ba6191b14a693036b55a5b930e5817f0cd44",
+    "file": "tests/testthat/test-g_km.R",
+    "source_sha256": "6b298ae7e02bffdd8bd88f304428b56ed458f351b0a2922dee74625df8131437",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "191250faaefe1682418d5865b065099eef17a4a351418fc730ebb5a09b4a1911",
+      "hunks": 6,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-test-block",
+          "old_start": 15,
+          "new_start": 17
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 31,
+          "new_start": 35
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-test-block",
+          "old_start": 50,
+          "new_start": 56
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-test-block",
+          "old_start": 88,
+          "new_start": 95
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-test-block",
+          "old_start": 105,
+          "new_start": 113
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 20
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 38
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 59
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 98
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 116
+        }
+      ],
+      "parsed_hunks": 5,
+      "status": "review",
+      "needs_context": true,
+      "context_rules": [
+        "coverage"
+      ],
+      "signals": [
+        "BSA-02",
+        "BSA-02",
+        "BSA-02",
+        "BSA-02",
+        "BSA-02"
+      ]
+    },
+    "expanded": {
+      "sha256": "68070daeaaf30a4c8990965979985fb00e10e4d4e79964aba380133364a250ab",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 2
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 20
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 38
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 59
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 98
+        },
+        {
+          "rule": "BSA-02",
+          "status": "review",
+          "old_line": null,
+          "new_line": 116
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": [
+        "BSA-02",
+        "BSA-02",
+        "BSA-02",
+        "BSA-02",
+        "BSA-02",
+        "BSA-02"
+      ]
+    }
+  },
+  {
+    "id": "pharmaverse-15",
+    "repo": "pharmaverse/tern",
+    "sha": "c4d6063dfde0821f4ed48f4461b5df6af8939acd",
+    "file": "tests/testthat/test-survival_coxph_pairwise.R",
+    "source_sha256": "f4ccf00114a3e38fe2c4172424d09846bd09c364f589ba7a475f60caaa18d3d7",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "b9dd13dd2ad0adbdbb4e515ca177011b36d6c34d81730385d55c1705420c5be9",
+      "hunks": 8,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-test-block",
+          "old_start": 19,
+          "new_start": 19
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-test-block",
+          "old_start": 45,
+          "new_start": 45
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 70,
+          "new_start": 70
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-test-block",
+          "old_start": 96,
+          "new_start": 96
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-test-block",
+          "old_start": 126,
+          "new_start": 126
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-test-block",
+          "old_start": 159,
+          "new_start": 160
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 7,
+          "method": "r-test-block",
+          "old_start": 192,
+          "new_start": 194
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 8,
+          "method": "r-test-block",
+          "old_start": 228,
+          "new_start": 231
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 26,
+          "new_line": 26
+        },
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 52,
+          "new_line": 52
+        },
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 77,
+          "new_line": 77
+        },
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 103,
+          "new_line": 103
+        }
+      ],
+      "parsed_hunks": 8,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": [
+        "BSA-03",
+        "BSA-03",
+        "BSA-03",
+        "BSA-03"
+      ]
+    },
+    "expanded": {
+      "sha256": "8f0aca3134b26fb784b0d24d6780914951aea003bfd3a95318d36a544a129d2a",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 26,
+          "new_line": 26
+        },
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 52,
+          "new_line": 52
+        },
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 77,
+          "new_line": 77
+        },
+        {
+          "rule": "BSA-03",
+          "status": "review",
+          "old_line": 103,
+          "new_line": 103
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": [
+        "BSA-03",
+        "BSA-03",
+        "BSA-03",
+        "BSA-03"
+      ]
+    }
+  },
+  {
+    "id": "pharmaverse-16",
+    "repo": "pharmaverse/admiral",
+    "sha": "833a60153134a77f13b25e9fa5f0e4766e644738",
+    "file": "tests/testthat/test-derive_summary_records.R",
+    "source_sha256": "ff264ec04f15ee409c4d62c779aaeeda08674ad5753becaff2bd999c281f3c67",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "e86838fe682fc6a7b0fecce3eb8bb0cd674a1f892a0ca6f56ccfbafdb86be6d6",
+      "hunks": 1,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-test-block",
+          "old_start": 194,
+          "new_start": 194
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "BSA-05",
+          "status": "review",
+          "old_line": null,
+          "new_line": 226
+        },
+        {
+          "rule": "BSA-05",
+          "status": "review",
+          "old_line": null,
+          "new_line": 277
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": [
+        "BSA-05",
+        "BSA-05"
+      ]
+    },
+    "expanded": {
+      "sha256": "172892c31f16f095273561afbbcd6097f38d061184d3c2f30b0d6a115832f10b",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-05",
+          "status": "review",
+          "old_line": null,
+          "new_line": 226
+        },
+        {
+          "rule": "BSA-05",
+          "status": "review",
+          "old_line": null,
+          "new_line": 277
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": [
+        "BSA-05",
+        "BSA-05"
+      ]
+    }
+  },
+  {
+    "id": "pharmaverse-17",
+    "repo": "pharmaverse/tern",
+    "sha": "5b929efde5dfb8529761a8ca57415f67ed9d154c",
+    "file": "tests/testthat/test-test_proportion_diff.R",
+    "source_sha256": "05e1ad49d90e6ce2a6d3779dcfee25f3ace0246e6c104de0f93d7ca7ff760aa5",
+    "direct_parsed_hunks": 1,
+    "original": {
+      "sha256": "b87f841058f1b55efcd74b5557d91fa67f67f70571b3bff2d21e001cabc38414",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 4,
+          "new_line": 4
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 20,
+          "new_line": 20
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 34,
+          "new_line": 34
+        },
+        {
+          "rule": "BSA-07",
+          "status": "needs_context",
+          "old_line": 50,
+          "new_line": 53
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 66,
+          "new_line": 88
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 94,
+          "new_line": 116
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-07"
+      ],
+      "signals": [
+        "BSA-07",
+        "BSA-07",
+        "BSA-07",
+        "BSA-07",
+        "BSA-07"
+      ]
+    },
+    "expanded": {
+      "sha256": "1bf912cf5ca49d3ad290f47ff1ca591065c9ad047b4845a4f84b68d36fdb7d3a",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 4,
+          "new_line": 4
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 20,
+          "new_line": 20
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 34,
+          "new_line": 34
+        },
+        {
+          "rule": "BSA-07",
+          "status": "needs_context",
+          "old_line": 50,
+          "new_line": 53
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 66,
+          "new_line": 88
+        },
+        {
+          "rule": "BSA-07",
+          "status": "review",
+          "old_line": 94,
+          "new_line": 116
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-07"
+      ],
+      "signals": [
+        "BSA-07",
+        "BSA-07",
+        "BSA-07",
+        "BSA-07",
+        "BSA-07"
+      ]
+    }
+  },
+  {
+    "id": "pharmaverse-18",
+    "repo": "pharmaverse/tern",
+    "sha": "2e9a5d7e9f396c7b8c1dc4578e95de84e38f23b1",
+    "file": "tests/testthat/test-survival_coxph_pairwise.R",
+    "source_sha256": "c17a6f25f6ab60fd600cb96a14b93f82cf7e432610711dd1539e345bde053fca",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "96bb901dc7b3beb4649dc872482f8287aa07c548510b0b2f61757e38c976f3f3",
+      "hunks": 9,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-test-block",
+          "old_start": 18,
+          "new_start": 18
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-test-block",
+          "old_start": 37,
+          "new_start": 37
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-test-block",
+          "old_start": 56,
+          "new_start": 56
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-test-block",
+          "old_start": 75,
+          "new_start": 75
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-test-block",
+          "old_start": 95,
+          "new_start": 95
+        }
+      ],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 1
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 124
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 216
+        },
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 262
+        }
+      ],
+      "parsed_hunks": 5,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "coverage",
+        "coverage",
+        "coverage"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "35e9caaeb225ee57be07ab81f52e75092a4620012d17be431a0a898999978f05",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-11",
+          "status": "needs_context",
+          "old_line": 128,
+          "new_line": 128
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-11"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-19",
+    "repo": "pharmaverse/admiral",
+    "sha": "0c3ed38ac7aa77c9a0a99cab73e0a9e58f9ea942",
+    "file": "R/derive_suppqual_vars.R",
+    "source_sha256": "3084d3c8e2eb5c2ea79ef472208d4c69595652d975fea313358eeb09a2630ce3",
+    "direct_parsed_hunks": 1,
+    "original": {
+      "sha256": "976cd2d3f7ef0785d3e31db82289df9f2a95386065ca160654d1fcd5e6866e92",
+      "hunks": 2,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "coverage",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 114
+        },
+        {
+          "rule": "BSA-13",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 129
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "coverage",
+        "BSA-13"
+      ],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "74daa7f7cb62dd5f53d78f882bba545bb1cc15f7e7b81981118aeca1bf193ade",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [
+        {
+          "rule": "BSA-13",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 129
+        }
+      ],
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "context_rules": [
+        "BSA-13"
+      ],
+      "signals": []
+    }
+  },
+  {
+    "id": "pharmaverse-20",
+    "repo": "pharmaverse/admiral",
+    "sha": "0b4c257f7e1963c18dabd54753f9aa72b864da25",
+    "file": "tests/testthat/test-derive_summary_records.R",
+    "source_sha256": "bdcd1085226d61c1ec4734a02c7fac34c33f05baa905dd5e72dd9616ba81ee0b",
+    "direct_parsed_hunks": 0,
+    "original": {
+      "sha256": "90c17e20252fdbd2c5e1ea517a74baadba9c958d601bd0a152bb3af2f49fdac9",
+      "hunks": 1,
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-test-block",
+          "old_start": 9,
+          "new_start": 9
+        }
+      ],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "e353eb41d4a4c8af882301c305a149c873cecbf286748b917c2b17c4739c8c89",
+      "hunks": 1,
+      "recovery": [],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
+      "signals": []
+    }
+  }
+]

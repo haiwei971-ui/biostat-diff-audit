@@ -86,8 +86,8 @@ Expect one BSA-13 review covering keys, join type and loss of a uniqueness check
 | BSA-06 | New or broader row exclusion | `frame.dropna(subset=["score"])` |
 | BSA-07 | R fixed seed or generator settings change | A fixed set.seed call is removed |
 | BSA-08 | NumPy generator or fixed seed changes | default_rng(17) to default_rng() |
-| BSA-09 | Protected CSV or preset dataset reference changes | Fixed snapshot to a mutable alias |
-| BSA-10 | R write targets a protected directory | `write.csv(x, "inputs/result.csv")` |
+| BSA-09 | Protected file or preset dataset reference changes | Fixed snapshot to a mutable alias |
+| BSA-10 | R or pandas write targets a protected directory | `write.csv(x, "inputs/result.csv")` or `df.to_csv("inputs/out.csv")` |
 | BSA-11 | R analysis selection changes | Conjunction becomes disjunction |
 | BSA-12 | R or Python denominator definition changes | Count unique IDs instead of rows |
 | BSA-13 | dplyr or pandas join keys, join type or uniqueness checks change | A missing key or relaxed validation |
@@ -130,7 +130,7 @@ The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_reco
 | `no_signal` | No supported signal was found in the parsed changes. | 0 |
 | `error` | Invalid input, unreadable patch or invalid policy. | 2 |
 
-A report can contain both findings and unresolved observations. Check the JSON `needs_context` flag as well as the top-level status. An observation includes a one-based file index in patch order and source line numbers where available. Source lines and filenames are omitted. The report carries UTC time, identifiers for the rule set and SHA-256 digests of the input and policy. Keep the source patch, trusted revision, selected policy and review decision in the appropriate controlled location.
+A report can contain both findings and unresolved observations. Check the JSON `needs_context` flag as well as the top-level status. An observation includes a one-based file index in patch order and source line numbers where available. Source lines and filenames are omitted; JSON records per-file `path_sha256` entries under `file_digests`, and `--local-index` prints the one-based file mapping to `stderr` only for local terminal navigation. The report carries UTC time, identifiers for the rule set and SHA-256 digests of the input and policy. Keep the source patch, trusted revision, selected policy and review decision in the appropriate controlled location.
 
 This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/ai-diff-audit). For a combined review, run both tools on identical patch bytes and retain their reports separately. No product dependency or shared schema is required.
 
@@ -139,7 +139,7 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 - The unit of comparison is a hunk. Python uses the built-in AST. R uses a limited token scanner with balanced delimiters, backtick-quoted names, raw character constants and literal argument matching. It does not implement the full R grammar or prove that an expression runs.
 - Use focused patches. An incomplete function, dynamically computed path or unsupported file can trigger a context request. Other indirect calls, name shadowing, changing imports, cross-hunk moves and runtime branches can still escape detection or cause false positives. A parsed hunk count is not a measure of semantic coverage.
 - Only selected calls and argument patterns are covered. Unqualified supported R calls are assumed to use their usual package definitions. The pilot assumes conventional np and pd aliases unless an import is visible. It cannot infer study populations or approved tolerances.
-- Limits are 2,000,000 input bytes, 50,000 lines, 32,000 characters per line and 500 file pairs. Supply standard non-combined unified text patches with file headers. Binary diffs, quoted Git paths and metadata-only changes are unsupported.
+- Limits are 2,000,000 input bytes, 50,000 lines, 32,000 characters per line and 500 file pairs. Supply standard non-combined unified text patches with file headers. In `diff --git` inputs, binary diffs, mode-only changes, pure renames and quoted UTF-8 paths are recorded as `coverage` context requests rather than aborting the scan. Combined merge diffs and non-UTF-8 text patches remain unsupported.
 - The tool cannot identify authorship, infer misconduct, approve changes or establish regulatory compliance. It is an engineering experiment. Do not use its output as a release gate, electronic signature or validated audit trail.
 
 ## Optional local installation
@@ -153,7 +153,7 @@ python3 -B -m unittest discover -v
 python3 -B -m evaluation.evaluate
 ```
 
-The scanner matched project labels on the 120 original synthetic patches, 48 additional survival examples and 10 selected statements from public commits. The public excerpts cover earlier rules only. The scanner parsed all hunks in **10/10 original GitHub patches** and **10/10 full-context patches**. In the original inputs, 18 of 30 hunks parsed directly and 12 needed boundary recovery. Two fully parsed files still needed information about skip conditions or tolerances. See [the paired replay](docs/evaluation.md#parser-replay-on-the-same-ten-files). These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
+The scanner matched project labels on the 120 original synthetic patches, 48 additional survival examples, 10 selected statements from general public commits and **20 historical commits from Pharmaverse (`pharmaverse/admiral` and `pharmaverse/tern`)**. On the 20 Pharmaverse excerpts—13 targeting survival and censoring checks (`BSA-17`, `BSA-18`, `BSA-19`) and 7 targeting core statistical QC checks under `--preset cdisc`—the current scanner matched **20/20** exact decisions (compared with 12/20 for the pre-survival 16-rule revision). Across the 20 whole-file Pharmaverse patches (121 GitHub `-U3` hunks), direct parsing covered 32/121 hunks, default paired boundary recovery reached **73/121 hunks** (+41 recovered), and full-context after-image replay parsed **20/20 complete files**. On the 10 general public patches, the scanner parsed all hunks in **10/10 original GitHub patches** (18/30 direct, 12 recovered) and **10/10 full-context patches**. See [the Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay), [20 Pharmaverse results](evaluation/pharmaverse-results.csv), [per-case general results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md). These samples have no independent adjudication.
 
 The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x and the survival package for the time-to-event examples. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 

@@ -35,8 +35,9 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 
 第一条命令无需真实数据。示例预期在第 1、3、4、5 行依次给出 BSA-09、BSA-11、BSA-13、BSA-12，分别对应输入快照、筛选、合并和计数单位。第二条命令适用于可信的本地 Git 仓库，使用 `git diff -W` 比较已经提交的版本。默认目标为 HEAD，也可用 `--head` 指定。不纳入未提交改动。Git 能否识别完整函数取决于文件类型和配置。
 
-- R 支持常见的 `|>` 和 `%>%` 管道、六类 dplyr 连接、显式相等键、`n_distinct()`、`n()` 和指定分母变量上的 `nrow()`。复杂的动态选择和跨步骤数据流仍需人工核对。
-- `--preset cdisc` 增加对 R 的 SAS、XPT、Parquet 读取调用以及 pandas 和 pyreadstat 部分读取调用的检查。它还预设部分目录、数据帧、分析列和分母变量名，具体见[配置表](statistical-review.md)。可以用对应选项覆盖各项默认值。
+- R 支持单步与多步 `|>` / `%>%` 管道回溯、六类 dplyr 连接、显式相等键、`n_distinct()`、`n()`、`distinct(...) |> nrow()`、`length(unique(...))` 以及指定分母变量上的 `nrow()` / `length()`。复杂的动态选择、`rlang` `!!` 注入和跨步骤数据流会转为 `needs_context` 提示人工核对。
+- `--preset cdisc` 增加对 R 的 SAS、XPT、Parquet 读取调用以及 pandas 和 pyreadstat 部分读取调用的检查；默认规则同时对称检查 R（`read.csv`、`readRDS`、`readr::read_csv`、`write_xpt`、`write_parquet` 等）与 Python（`read_csv`、`to_csv`、`to_parquet`）对受保护目录的读写。预设的目录、数据帧、分析列和分母变量名见[配置表](statistical-review.md)，可用对应选项覆盖。
+- 本地 Git 模式遇到二进制图片、纯权限变更、纯重命名或带空格/中文转义路径的 `diff --git` 条目时会记为 `coverage`（`needs_context`）继续完成审计，而不会直接报错中断。需要本地终端核对文件序号时可加 `--local-index`（仅输出至 `stderr`，不写入标准输出报告）。
 - 预设只检查源码中的输入引用和规则线索，不验证文件内容、CDISC 标准符合性或 GxP 合规性。
 
 ## 复核重点
@@ -51,8 +52,8 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 | BSA-06 | pandas 新增或扩大按行删除 | 受影响的分母和排除原因 |
 | BSA-07 | R 固定种子变更、删除或生成器设置改变 | 随机源、种子与重复运行证据 |
 | BSA-08 | NumPy 固定种子丢失、改变或生成器切换 | 运行环境与重复计算差异 |
-| BSA-09 | 受保护 CSV 或预设数据集引用变化 | 经批准的输入清单和版本 |
-| BSA-10 | R 写操作指向受保护路径 | 实际存储权限与写入目标 |
+| BSA-09 | 受保护文件或预设数据集引用变化 | 经批准的输入清单和版本 |
+| BSA-10 | R 或 pandas 写操作指向受保护路径 | 实际存储权限与写入目标 |
 | BSA-11 | R 分析集筛选条件改变 | 纳入与排除的记录数及理由 |
 | BSA-12 | R 或 Python 分母定义改变 | 统计单位、重复记录、标识缺失情况 |
 | BSA-13 | dplyr 或 pandas 合并键、连接方式改变或唯一性约束放宽 | 重复键、未匹配比例与合并后行数 |
@@ -81,7 +82,12 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 
 原有 120 个合成案例覆盖前 16 条规则，48 个应提示、48 个应静默、24 个应请求上下文。逐条核对规则、状态和额外提示后，全部与预设标签一致。来自 6 个公开项目的 10 条语句摘录也与预设标签一致，仅涉及 4 条规则。标签由项目方拟定，尚未经过独立专家盲评。
 
-另有 [48 个生存分析案例](../evaluation/survival-results.csv)，包含 18 个应提示、18 个应静默和 12 个应请求上下文的例子。新版 48 个判断均符合预设，旧版为 18 个。所有合成案例共 168 个。现有 10 个公开摘录没有覆盖新增的生存分析规则，仍需独立标注的真实项目验证。
+另有 [48 个合成生存分析案例](../evaluation/survival-results.csv)，包含 18 个应提示、18 个应静默和 12 个应请求上下文的例子；新版 48 个判断均符合预设（旧版仅匹配 18 个静默对照），所有合成案例共 168 个。
+
+此外，新增了 **[20 个 Pharmaverse（`pharmaverse/admiral` 与 `pharmaverse/tern`）真实历史提交评测](../evaluation/pharmaverse-results.csv)**（见[完整报告与复现脚本](evaluation.md#pharmaverse-historical-commit-replay)）：
+- **规则与仓库覆盖**：5 个提交来自 `pharmaverse/admiral`，15 个来自 `pharmaverse/tern`（20 个不同 commit SHA，零重复），其中 **13 个直接检验生存分析规则（`BSA-17`、`BSA-18`、`BSA-19`）**（涵盖 `coxph` 协变量/分层项删改、`survfit` 时间/事件/分组同步重构、`survival::strata` / `survival::Surv` / `dplyr::mutate(is_event = CNSR == 0)` 命名空间限定静默对照、`admiral::derive_param_tte` 中 `CNSR = !!cnsr_val` 动态注入与 `coxph(formula = as.formula(x))` 上下文请求），其余 7 个检验 `BSA-02`、`BSA-03`、`BSA-05`、`BSA-07`、`BSA-11`、`BSA-13`。
+- **摘录对比结果**：在 `--preset cdisc` 下，当前 19 规则扫描器取得 **20/20 精确匹配**（9/9 应提示、0/8 误报、3/3 上下文请求）；生存规则上线前的 16 规则版本（`80f8624`）在同一批输入上仅为 **12/20**（漏掉全部 5 个生存模型正例与 2 个动态生存上下文请求，并在无显式容差的 `expect_equal` 上产生 1 次多余上下文提示）。
+- **整文件补丁解析与恢复**：20 份原始 GitHub `-U3` 整文件补丁共 121 个差异块，直接解析 **32/121**，启用默认配对边界恢复后提升至 **73/121**（恢复 41 个差异块，例如 `tern` 成对 Cox 测试全部 **8/8** 差异块完整恢复），补齐固定提交后像（模拟 `git diff -W` 完整函数上下文）后 **20/20 份真实 R 源码与测试文件全部 100% 解析**。`admiral` 与 `tern` 为通用开源 R 包而非具体临床试验受控 TLG 脚本，标签仍由项目方拟定，不能据此外推真实项目误报率或合规结论。
 
 ### 同一批文件的修复前后对照
 

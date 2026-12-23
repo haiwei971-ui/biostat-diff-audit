@@ -85,50 +85,208 @@ def python_plan(lines, lead, tail):
     return Plan("python-indent", "if True:\n", offset=-1)
 
 
-def r_plan(lines, lead, tail):
+def _test_header_at(tokens, idx):
+    cur = idx
+    if [t.text for t in tokens[cur:cur+2]] == ["testthat", "::"]:
+        cur += 2
+    header = [t.text for t in tokens[cur:cur+5]]
+    if (len(header) != 5 or header[:2] != ["test_that", "("] or header[3:] != [",", "{"]
+            or r_rules.text_literal((header[2],)) is None):
+        return None
+    return cur + 4  # index of '{'
+
+
+def _next_function_at(tokens, idx):
+    if (idx + 3 < len(tokens)
+            and r_rules.field_name((tokens[idx].text,))
+            and tokens[idx + 1].text in ("<-", "=")
+            and tokens[idx + 2].text == "function"
+            and tokens[idx + 3].text == "("):
+        return idx + 3  # index of '('
+    return None
+
+
+def _check_changed_complete(all_tokens, on_changed_line, extra_open_parens=0):
+    changed = [t for t in all_tokens if on_changed_line(t)]
+    if not changed:
+        return
+    last = changed[-1]
+    if last.text in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::"}:
+        raise SyntaxError("incomplete edited statement")
+    if last.text == ",":
+        last_idx = all_tokens.index(last)
+        depth = extra_open_parens + sum((t.text == "(") - (t.text == ")") for t in all_tokens[:last_idx])
+        if depth <= 0:
+            raise SyntaxError("incomplete edited statement")
+
+
+def r_plan(lines, lead, tail, changed_zero_based):
     source = "\n".join(lines)
     start = sum(len(s)+1 for s in lines[:lead])
     stop = len(source) - len("\n".join(lines[-tail:]))
-    tokens = list(r_rules.lex(source))
-    # A stand-alone }) can be the end of the previous test. Balance it with
-    # an empty group, never with a delimiter from an edited line.
-    prefix = ""
-    if lines[0].strip() == "})":
-        prefix = "({"
-        tokens = tokens[2:]
-    if [t.text for t in tokens[:2]] == ["testthat", "::"]:
-        tokens = tokens[2:]
-    header = [t.text for t in tokens[:5]]
-    if (len(header) != 5 or header[:2] != ["test_that", "("] or header[3:] != [",", "{"]
-            or tokens[4].end > start or r_rules.text_literal((header[2],)) is None):
-        raise SyntaxError("missing unchanged test header")
-    stack = []
-    for token in tokens:
-        w = token.text
+    breaks = [idx for idx, ch in enumerate(source) if ch == "\n"]
+    from bisect import bisect_right
+
+    def on_changed_line(tok):
+        first_ln = bisect_right(breaks, tok.start)
+        last_ln = bisect_right(breaks, max(tok.start, token_end(tok)))
+        return any(ln in changed_zero_based for ln in range(first_ln, last_ln + 1))
+
+    def token_end(tok):
+        return max(tok.start, tok.end - 1)
+
+    all_tokens = list(r_rules.lex(source))
+    for token in all_tokens:
         if token.start < start < token.end or token.start < stop < token.end:
             raise SyntaxError("cross-boundary R literal")
+        first_ln = bisect_right(breaks, token.start)
+        last_ln = bisect_right(breaks, token_end(token))
+        if first_ln != last_ln and len({ln in changed_zero_based for ln in range(first_ln, last_ln + 1)}) > 1:
+            raise SyntaxError("cross-boundary R literal")
+
+    # 1. Check for a balanced top-level edit followed by an unchanged trailing `name <- function(...` header.
+    if all_tokens:
+        fn_stack = []
+        fn_ok = True
+        trailing_fn = False
+        i = 0
+        while i < len(all_tokens):
+            if not fn_stack and all_tokens[i].start >= stop:
+                open_idx = _next_function_at(all_tokens, i)
+                if open_idx is not None:
+                    trailing_fn = True
+                    fn_stack.append(all_tokens[open_idx])
+                    i = open_idx + 1
+                    continue
+            tok = all_tokens[i]
+            if tok.text in r_rules.CLOSERS:
+                fn_stack.append(tok)
+                if len(fn_stack) > 100:
+                    fn_ok = False
+                    break
+            elif tok.text in r_rules.PAIRS:
+                if not fn_stack or fn_stack.pop().text != r_rules.PAIRS[tok.text]:
+                    fn_ok = False
+                    break
+            i += 1
+        if fn_ok and trailing_fn and fn_stack and all(not on_changed_line(t) for t in fn_stack):
+            _check_changed_complete(all_tokens, on_changed_line)
+            last_w = all_tokens[-1].text
+            pad = ""
+            if last_w == "," and fn_stack[-1].text == "(":
+                pad = " .__arg__"
+            elif last_w in ("|>", "%>%"):
+                pad = " .__tail__()"
+            elif last_w in (r_rules.CONTINUE - {","}) | {"::"}:
+                pad = " NULL"
+            closers = "".join(r_rules.CLOSERS[t.text] for t in reversed(fn_stack))
+            body = " {}" if "}" not in closers else ""
+            return Plan("r-next-function", "", pad + closers + body)
+
+    # 2. An unchanged column-zero `})` (either closing a preceding test in `lead`
+    # or closing the edited test in `tail`) can be balanced with inert opening
+    # delimiters only when every unmatched closer lies on an unchanged line.
+    prefix = ""
+    saw_test = False
+    tokens = all_tokens
+    unchanged_close_lines = [
+        k for k in (*range(lead), *range(len(lines) - tail, len(lines)))
+        if (lines[k].strip() == "})" if k < lead else lines[k].rstrip() == "})")
+    ]
+    close_line = unchanged_close_lines[0] if unchanged_close_lines else None
+    if close_line is not None:
+        cutoff = sum(len(s)+1 for s in lines[:close_line+1])
+        lead_count = sum(1 for t in tokens if t.end <= cutoff)
+        pre_stack = []
+        unmatched_closers = []
+        for t in tokens[:lead_count]:
+            if t.text in r_rules.CLOSERS:
+                pre_stack.append(t)
+            elif t.text in r_rules.PAIRS:
+                if pre_stack:
+                    if pre_stack.pop().text != r_rules.PAIRS[t.text]:
+                        raise SyntaxError("crossed test boundary")
+                else:
+                    if on_changed_line(t):
+                        raise SyntaxError("unclosed edited expression")
+                    unmatched_closers.append(t.text)
+        if pre_stack or len(unmatched_closers) < 2 or unmatched_closers[-2:] != ["}", ")"]:
+            raise SyntaxError("missing unchanged test header")
+        prefix = "".join(r_rules.PAIRS[c] for c in reversed(unmatched_closers))
+        saw_test = close_line >= len(lines) - tail
+        tokens = tokens[lead_count:]
+
+    _check_changed_complete(all_tokens, on_changed_line, prefix.count("("))
+
+    if not tokens and not saw_test:
+        raise SyntaxError("missing unchanged test header")
+
+    stack = []
+    current_test_unchanged = False
+    i = 0
+    while i < len(tokens):
+        if not stack:
+            brace_idx = _test_header_at(tokens, i)
+            if brace_idx is None:
+                raise SyntaxError("missing unchanged test header")
+            saw_test = True
+            current_test_unchanged = not any(on_changed_line(t) for t in tokens[i:brace_idx+1])
+            stack.append(tokens[brace_idx - 3])  # '('
+            stack.append(tokens[brace_idx])      # '{'
+            i = brace_idx + 1
+            continue
+        token = tokens[i]
+        w = token.text
         if w in r_rules.CLOSERS:
             stack.append(token)
             if len(stack) > 100:
                 raise SyntaxError("nesting limit")
         elif w in r_rules.PAIRS:
-            if len(stack) <= 2 or stack.pop().text != r_rules.PAIRS[w]:
+            if not stack or stack.pop().text != r_rules.PAIRS[w]:
                 raise SyntaxError("crossed test boundary")
-    if len(stack) < 2 or any(t.start < stop for t in stack[2:]):
-        raise SyntaxError("unclosed edited expression")
-    changed = [t for t in tokens if start <= t.start < stop]
-    if changed and changed[-1].text in r_rules.CONTINUE | {"|>", "%>%", "::"}:
-        raise SyntaxError("incomplete edited statement")
-    return Plan("r-test-block", prefix, "\n" + "".join(r_rules.CLOSERS[t.text] for t in reversed(stack)))
+            if len(stack) == 1:
+                if i + 1 >= len(tokens) or tokens[i + 1].text != ")":
+                    raise SyntaxError("crossed test boundary")
+                stack.pop()
+                i += 2
+                continue
+        i += 1
+
+    if not saw_test:
+        raise SyntaxError("missing unchanged test header")
+    if stack:
+        if len(stack) < 2 or not current_test_unchanged:
+            raise SyntaxError("missing unchanged test header")
+        if any(on_changed_line(t) for t in stack[2:]):
+            raise SyntaxError("unclosed edited expression")
+    tail_pad = ""
+    if tokens and not on_changed_line(tokens[-1]):
+        last_w = tokens[-1].text
+        if last_w in ("|>", "%>%"):
+            tail_pad = " .__tail__()"
+        elif last_w in (r_rules.CONTINUE - {","}) | {"::"}:
+            tail_pad = " NULL"
+        elif last_w == "," and not (stack and stack[-1].text == "("):
+            raise SyntaxError("incomplete trailing expression")
+    suffix = tail_pad + ("\n" + "".join(r_rules.CLOSERS[t.text] for t in reversed(stack)) if stack else "")
+    if not prefix and not suffix:
+        raise SyntaxError("no boundary recovery needed")
+    return Plan("r-test-block", prefix, suffix)
 
 
 def recover(hunk, extract):
     left, right = hunk.old.split("\n"), hunk.new.split("\n")
     lead, tail = edges(hunk, left, right)
-    planner = python_plan if hunk.language == "py" else r_plan
-    plan = planner(left, lead, tail)
-    if plan != planner(right, lead, tail):
-        raise SyntaxError("asymmetric context")
+    if hunk.language == "py":
+        plan = python_plan(left, lead, tail)
+        if plan != python_plan(right, lead, tail):
+            raise SyntaxError("asymmetric context")
+    else:
+        old_changed = {n - hunk.old_start for n in hunk.removed}
+        new_changed = {n - hunk.new_start for n in hunk.added}
+        plan = r_plan(left, lead, tail, old_changed)
+        if plan != r_plan(right, lead, tail, new_changed):
+            raise SyntaxError("asymmetric context")
     def parse(source, start):
         if plan.method == "python-indent":
             source = textwrap.dedent(source)

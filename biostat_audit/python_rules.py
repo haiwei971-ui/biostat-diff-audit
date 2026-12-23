@@ -236,6 +236,11 @@ def extract(source, first, frames, denominators, columns, preset=None):
                 add("BSA-09", (), None)
             elif name == "pandas.read_csv":
                 add("BSA-09", (), path_value(literal(arg(node, "filepath_or_buffer", 0))))
+            elif isinstance(func, ast.Attribute) and func.attr in ("to_csv", "to_parquet"):
+                kw = "path_or_buf" if func.attr == "to_csv" else "path"
+                dest = arg(node, kw, 0)
+                if dest is not None:
+                    add("BSA-10", (func.attr,), path_value(literal(dest)))
             elif isinstance(func, ast.Attribute) and func.attr == "dropna":
                 receiver = ast.unparse(func.value)
                 policy = drop_policy(node, not isinstance(parent, ast.Expr))

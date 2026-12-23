@@ -9,20 +9,42 @@ MODELS = {"coxph", "survfit", "survreg"}
 TYPES = {"left", "right", "counting", "interval", "interval2"}
 DERIVE = {"ifelse", "if_else", "case_when", "is.na", "as.integer", "as.numeric", "as.logical"}
 TERMS = {"strata", "cluster", "offset", "frailty", "tt", "I", "log", "factor", "poly", "ns", "pspline"}
+ALLOWED_PACKAGES = {
+    "strata": "survival", "cluster": "survival", "frailty": "survival", "tt": "survival",
+    "pspline": "survival", "Surv": "survival", "offset": "stats", "poly": "stats",
+    "ns": "splines", "I": "base", "log": "base", "factor": "base",
+    "ifelse": "base", "is.na": "base", "as.integer": "base", "as.numeric": "base",
+    "as.logical": "base", "if_else": "dplyr", "case_when": "dplyr",
+}
+EVENT_TARGETS = ("CNSR", "event", "EVENT", "status", "is_event", "IS_EVENT")
+DERIVE_WRAPPERS = {"mutate": ("", "dplyr"), "transmute": ("", "dplyr"), "exprs": ("", "rlang", "admiral")}
 OPS = {"+", "-", "*", "/", "^", ":", "!", "==", "!=", ">=", "<=", ">", "<", "&", "|",
        "(", ")", ",", "=", "$", "~"}
 NAME = re.compile(r"[A-Za-z_.][\w.]*")
 
 
 def expression(words, allowed=()):
-    """Normalize literals only. No evaluation, data access or algebraic rewrites."""
+    """Normalize literals and canonical package prefixes only. No evaluation or algebraic rewrites."""
     if not words or len(words) > 2048 or words[-1] in r.CONTINUE | {"~", ":"}:
         return None
+    normalized = []
+    idx = 0
+    while idx < len(words):
+        if (idx + 3 < len(words) and words[idx + 1] == "::" and words[idx + 3] == "("
+                and words[idx + 2] in allowed
+                and ALLOWED_PACKAGES.get(words[idx + 2]) == words[idx]):
+            idx += 2
+            continue
+        normalized.append(words[idx])
+        idx += 1
+    words = tuple(normalized)
     out = []
     for i, word in enumerate(words):
         if word == "(" and i and NAME.fullmatch(words[i-1]) and words[i-1] not in allowed:
             return None
         if word in (".", "...", "_", ":::"):
+            return None
+        if word == "!" and i + 1 < len(words) and words[i + 1] == "!":
             return None
         if word in OPS or NAME.fullmatch(word) or word.startswith(chr(96)):
             out.append(word)
@@ -101,16 +123,21 @@ def findings(source, first, tokens, words, pairs, breaks):
         if i in pairs:
             enclosing.append((pairs[i], i))
             continue
-        if name in ("CNSR", "event", "EVENT", "status") and words[i+1] in ("<-", "="):
+        if name in EVENT_TARGETS and words[i+1] in ("<-", "="):
             opening = enclosing[-1][1] if enclosing else None
             if opening is not None and words[opening] != "{":
-                if words[opening] != "(" or not opening or words[opening-1] not in ("mutate", "transmute"):
+                wrapper = words[opening-1] if words[opening] == "(" and opening else ""
+                if wrapper not in DERIVE_WRAPPERS:
                     continue
-                if opening >= 3 and words[opening-2] == "::" and words[opening-3] != "dplyr":
+                pkg = words[opening-3] if opening >= 3 and words[opening-2] == "::" else ""
+                if pkg not in DERIVE_WRAPPERS[wrapper]:
                     continue
             stop = r.expression_end(words, tokens, pairs, source, i+2)
             rhs = tuple(words[i+2:stop])
-            if name == "CNSR" or "CNSR" in rhs:
+            is_bool_event = name in ("is_event", "IS_EVENT") and (
+                rhs in (("TRUE",), ("FALSE",)) or any(w in ("!", "==", "!=", "<", "<=", ">", ">=") for w in rhs)
+            )
+            if name == "CNSR" or "CNSR" in rhs or is_bool_event:
                 target = tuple(words[i-2:i+1]) if i >= 2 and words[i-1] == "$" else (name,)
                 add("BSA-18", ("coding", target), expression(rhs, DERIVE), i, stop-1)
             continue

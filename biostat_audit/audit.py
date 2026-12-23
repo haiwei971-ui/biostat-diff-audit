@@ -186,11 +186,18 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         "policy_sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest(),
         "rules": list(RULES), "files": 0, "hunks": 0, "parsed_hunks": 0,
         "preset": preset, "context_mode": "strict" if strict_context else "paired-1",
-        "recovered_hunks": 0, "boundary_recovery": [],
+        "recovered_hunks": 0, "boundary_recovery": [], "file_digests": [],
         "observations": [], "reviewer_decision": None,
     }
+    seen_files = set()
     for hunk in patch.parse(raw):
         record["files"] = hunk.file_id
+        if hunk.file_id not in seen_files:
+            seen_files.add(hunk.file_id)
+            record["file_digests"].append(dict(
+                file_index=hunk.file_id,
+                path_sha256=hashlib.sha256(hunk.label.encode("utf-8")).hexdigest(),
+            ))
         record["hunks"] += 1
 
         def emit(rule, state, reason, line, old_line=None):
@@ -206,6 +213,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 return python_rules.extract(source, start, frames, denominators, columns, preset)
             return r_rules.extract(source, start, filters, windows, preset, denominators)
 
+        if hunk.language == "non-text":
+            emit("coverage", CONTEXT, "Binary or metadata-only file change skipped", None)
+            continue
         if hunk.language not in ("r", "py"):
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
@@ -227,6 +237,16 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         record["parsed_hunks"] += 1
         if not hunk.new.strip() and hunk.removed:
             emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
+        had_explicit_tol = any(
+            f.rule == "BSA-03" and f.value != "default"
+            and any(n in hunk.removed for n in range(f.start, f.end + 1))
+            for f in old
+        )
+        had_explicit_allclose = any(
+            f.rule == "BSA-04" and f.value != ("default", "default")
+            and any(n in hunk.removed for n in range(f.start, f.end + 1))
+            for f in old
+        )
         for prior, current, ambiguous in match(old, new, hunk):
             if current is None:
                 if prior.rule != "BSA-07":
@@ -237,6 +257,11 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                     emit(prior.rule, REVIEW, "Fixed R seed removed", None, prior.start)
                 continue
             rule = "BSA-14" if prior and prior.rule == "BSA-14" else current.rule
+            if prior is None and not ambiguous:
+                if rule == "BSA-03" and current.value == "default" and not had_explicit_tol:
+                    continue
+                if rule == "BSA-04" and current.value == ("default", "default") and not had_explicit_allclose:
+                    continue
             result = (CONTEXT, "Several possible call matches") if ambiguous else compare(
                 rule, prior, current, roots)
             if result:
