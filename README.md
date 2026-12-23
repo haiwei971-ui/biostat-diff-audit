@@ -38,7 +38,22 @@ python3 -B -m biostat_audit /path/to/change.diff --format json
 
 Use `-` for stdin. Repeat `--protected-root` to replace the default root `inputs`. Repeat `--frame` to replace the default pandas receiver names `frame` and `df`. These settings should come from a trusted reviewer. Use repository-relative POSIX roots. The scanner does not resolve symlinks.
 
-## Checks in this experiment
+## Reproduce a join that adds two rows
+
+```diff
+- out = left.merge(right, on=["id", "visit"], how="left", validate="m:1")
++ out = left.merge(right, on="id", how="inner")
+```
+
+Each table has three key pairs (1, 1), (1, 2) and (2, 1). Joining on both columns yields three rows. Joining on ID alone yields five because each of the two rows for ID 1 matches twice. Keeping the many-to-one check would have caught the duplicate right keys.
+
+```bash
+python3 -B -m biostat_audit examples/merge.diff
+```
+
+Expect one BSA-13 review covering keys, join type and loss of a uniqueness check. The [optional pandas example](evaluation/semantics.py) verifies the counts on synthetic values.
+
+## 16 checks in this experiment
 
 | Rule | Review signal | Example |
 | --- | --- | --- |
@@ -48,10 +63,33 @@ Use `-` for stdin. Repeat `--protected-root` to replace the default root `inputs
 | BSA-04 | Looser NumPy assert_allclose limits | Larger `atol` with unchanged `rtol` |
 | BSA-05 | Mean excludes missing observations | `na.rm = TRUE` |
 | BSA-06 | New or broader row exclusion | `frame.dropna(subset=["score"])` |
+| BSA-07 | R fixed seed or generator settings change | A fixed set.seed call is removed |
+| BSA-08 | NumPy generator or fixed seed changes | default_rng(17) to default_rng() |
 | BSA-09 | Protected CSV input reference changes | Fixed snapshot to a mutable alias |
 | BSA-10 | R write targets a protected directory | `write.csv(x, "inputs/result.csv")` |
+| BSA-11 | R analysis selection changes | Conjunction becomes disjunction |
+| BSA-12 | Python denominator definition changes | Count unique IDs instead of rows |
+| BSA-13 | pandas join keys, join type or uniqueness checks change | A missing key or relaxed validation |
+| BSA-14 | R window unit, cutoff or boundary changes | Day 28 included then excluded |
+| BSA-15 | pandas fill policy introduced or changed | Constant fill or forward to backward fill |
+| BSA-16 | Explicit R p.adjust method changes | BH to none, with fdr treated as an alias of BH |
 
-The identifiers match the initial design. Seed changes and rules BSA-11 through BSA-16 remain outside this pilot.
+### Set the review scope
+
+| Repeatable option | Default | Applies to |
+| --- | --- | --- |
+| --filter-name | keep, eligible | R predicate assignments |
+| --window-name | in_window | R time comparisons |
+| --denominator | denom, denominator | Python names assigned a row count or a unique count |
+| --analysis-column | score | Literal columns on configured frames used with fillna, ffill or bfill |
+
+Each supplied option replaces its own defaults. For example, to review a count called total and fill operations on a column called value, use the following command.
+
+```bash
+python3 -B -m biostat_audit change.diff --denominator total --analysis-column value
+```
+
+R also recognizes simple subset and dplyr::filter predicates. A time field such as day or week takes precedence over the general filter rule. A literal change in a time predicate is a cue to check units and boundaries. The scanner cannot prove that two predicates are logically equivalent. Python recognizes explicit on keys in pandas.merge and similar method calls on named objects. Dynamic keys, index joins, computed fill values and unknown methods may require context. A user-defined merge method can resemble pandas. Only visible local imports are considered.
 
 ## Read a report
 
@@ -80,6 +118,6 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 python3 -B -m unittest discover -v
 ```
 
-The tests include fixed synthetic patches and separate challenge examples. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
+Run the synthetic evaluation with python3 -B -m evaluation.evaluate. The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 
 A useful contribution is a small synthetic before/after pair, the expected decision and a justification. Include an example that should stay quiet when possible. Keep participant records, credentials, proprietary code, identifiers and confidential analysis plans out of public issues.

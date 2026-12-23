@@ -1,0 +1,6 @@
+--- a/join.py
++++ b/join.py
+@@ -1,2 +1,2 @@
+ import pandas as pd
+-out = left.merge(right, on=["id", "visit"], how="left", validate="m:1")
++out = left.merge(right, on="id", how="inner")

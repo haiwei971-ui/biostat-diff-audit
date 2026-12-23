@@ -50,12 +50,130 @@ def drop_policy(call, used):
     return (how, frozenset(names))
 
 
-def extract(source, first, frames):
+def unpacked(call):
+    return any(isinstance(a, ast.Starred) for a in call.args) or any(k.arg is None for k in call.keywords)
+
+
+def generator(call, family):
+    node = arg(call, "seed", 0)
+    if len(call.args) + len(call.keywords) > 1 or any(k.arg != "seed" for k in call.keywords):
+        return None
+    if node is None or isinstance(node, ast.Constant) and node.value is None:
+        return (family, "unseeded")
+    n = literal(node)
+    if type(n) is int and n >= 0 and (family != "RandomState" or n < 2**32):
+        return (family, n)
+    return None
+
+
+def column(node, frames):
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id in frames:
+        field = literal(node.slice)
+        if isinstance(field, str):
+            return node.value.id, field
+    return None
+
+
+def denominator(node, frames):
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute):
+        obj = node.value.value
+        if (node.value.attr == "shape" and type(literal(node.slice)) is int and literal(node.slice) == 0
+                and isinstance(obj, ast.Name) and obj.id in frames):
+            return ("rows", obj.id)
+    if not isinstance(node, ast.Call) or unpacked(node):
+        return None
+    if isinstance(node.func, ast.Name) and node.func.id == "len" and len(node.args) == 1 and not node.keywords:
+        obj = node.args[0]
+        if isinstance(obj, ast.Name) and obj.id in frames:
+            return ("rows", obj.id)
+    if isinstance(node.func, ast.Attribute) and node.func.attr == "nunique":
+        field = column(node.func.value, frames)
+        drop = literal(arg(node, "dropna", 0), True)
+        if (field and type(drop) is bool and len(node.args) + len(node.keywords) <= 1
+                and all(k.arg == "dropna" for k in node.keywords)):
+            return ("unique", *field, drop)
+    return None
+
+
+CARDINALITY = {
+    "1:1": 3, "one_to_one": 3, "1:m": 1, "one_to_many": 1,
+    "m:1": 2, "many_to_one": 2, "m:m": 0, "many_to_many": 0, None: 0,
+}
+
+
+def merge_policy(call, module):
+    # Track only explicit key joins. Infer neither index semantics nor implicit common columns.
+    offset = 1 if module else 0
+    if len(call.args) > offset + 3 or any(arg(call, k) is not None for k in
+                                        ("left_index", "right_index", "left_on", "right_on")):
+        return None
+    keys = arg(call, "on", 2 + offset)
+    names = tuple(literal(n) for n in keys.elts) if isinstance(keys, ast.List) else (literal(keys),)
+    how = literal(arg(call, "how", 1 + offset), "inner")
+    validate = arg(call, "validate")
+    if validate is not None and not isinstance(validate, ast.Constant):
+        return None
+    check = CARDINALITY.get(literal(validate))
+    if (not names or not all(isinstance(s, str) for s in names) or len(set(names)) != len(names)
+            or how not in ("inner", "left", "right", "outer", "left_anti", "right_anti")
+            or check is None):
+        return None
+    return (frozenset(names), how, check)
+
+
+def fill_policy(call, method, used):
+    inplace = literal(arg(call, "inplace"), False)
+    if type(inplace) is not bool or inplace:
+        return None  # Chained assignment depends on pandas version.
+    if not used:
+        return "inactive"
+    limit = arg(call, "limit")
+    if limit is not None and (type(literal(limit)) is not int or literal(limit) < 1):
+        return None
+    allowed = {"limit", "inplace"}
+    if method == "fillna":
+        allowed.add("value")
+    if any(k.arg not in allowed for k in call.keywords):
+        return None
+    if method != "fillna":
+        return (method, literal(limit)) if not call.args else None
+    if len(call.args) + sum(k.arg == "value" for k in call.keywords) != 1:
+        return None
+    value = arg(call, "value", 0)
+    sign = 1
+    if isinstance(value, ast.UnaryOp) and isinstance(value.op, (ast.USub, ast.UAdd)):
+        sign = -1 if isinstance(value.op, ast.USub) else 1
+        value = value.operand
+    n = literal(value)
+    if type(n) in (int, float) and number(str(n)) is not None:
+        return (method, sign*n, literal(limit))
+    return None
+
+
+def parse_fragment(source):
+    try:
+        return ast.parse(textwrap.dedent(source))
+    except IndentationError:
+        # A column-zero comment can prevent dedenting an otherwise complete function body.
+        # Only retry when the tokenizer confirms there are no multiline strings.
+        import io
+        import tokenize
+        try:
+            tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+            if any(t.type == tokenize.STRING and t.start[0] != t.end[0] for t in tokens):
+                raise SyntaxError("unsupported indentation")
+        except tokenize.TokenError as exc:
+            raise SyntaxError("partial fragment") from exc
+        lines = ["" if s.lstrip().startswith("#") else s for s in source.split("\n")]
+        return ast.parse(textwrap.dedent("\n".join(lines)))
+
+
+def extract(source, first, frames, denominators, columns):
     if not source.strip():
         return []
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
-        tree = ast.parse(textwrap.dedent(source))
+        tree = parse_fragment(source)
     aliases = {"np": "numpy", "pd": "pandas"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -70,10 +188,14 @@ def extract(source, first, frames):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             scope = (*scope, node.name)
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
-            target = ast.dump(node.targets[0] if isinstance(node, ast.Assign) else node.target)
+            lhs = node.targets[0] if isinstance(node, ast.Assign) else node.target
+            target = ast.dump(lhs)
+            if isinstance(lhs, ast.Name) and lhs.id in denominators and node.value is not None:
+                facts.append(Fact("BSA-12", (*scope, target), denominator(node.value, frames),
+                                  first + node.lineno - 1, first + node.end_lineno - 1))
         if isinstance(node, ast.Call):
             def add(rule, key, value):
-                if any(isinstance(z, ast.Starred) for z in node.args) or any(k.arg is None for k in node.keywords):
+                if unpacked(node):
                     value = None
                 facts.append(Fact(rule, (*scope, target, *key), value,
                                   first + node.lineno - 1, first + node.end_lineno - 1))
@@ -88,6 +210,22 @@ def extract(source, first, frames):
                 else:
                     limits = tuple(tolerance(arg(node, k, i)) for k, i in (("rtol", 2), ("atol", 3)))
                     add("BSA-04", (ast.dump(actual), ast.dump(desired)), None if None in limits else limits)
+            elif name in ("numpy.random.default_rng", "numpy.random.RandomState"):
+                add("BSA-08", (), generator(node, name.rsplit(".", 1)[1]))
+            elif name in ("default_rng", "RandomState"):
+                add("BSA-08", (), None)
+            elif name == "pandas.merge" or isinstance(func, ast.Attribute) and func.attr == "merge":
+                module = name == "pandas.merge"
+                left = arg(node, "left", 0) if module else func.value
+                right = arg(node, "right", 1 if module else 0)
+                if isinstance(left, ast.Name) and isinstance(right, ast.Name):
+                    add("BSA-13", (left.id, right.id), merge_policy(node, module))
+                else:
+                    add("BSA-13", (), None)
+            elif isinstance(func, ast.Attribute) and func.attr in ("fillna", "ffill", "bfill"):
+                field = column(func.value, frames)
+                if field and field[1] in columns:
+                    add("BSA-15", field, fill_policy(node, func.attr, not isinstance(parent, ast.Expr)))
             elif name == "pandas.read_csv":
                 add("BSA-09", (), path_value(literal(arg(node, "filepath_or_buffer", 0))))
             elif isinstance(func, ast.Attribute) and func.attr == "dropna":

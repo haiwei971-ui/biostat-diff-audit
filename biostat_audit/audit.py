@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from . import patch, python_rules, r_rules
 from .model import QUESTIONS, path_value, protected
 
-RULESET = "experimental-1"
+RULESET = "experimental-2"
 RULES = tuple(k for k in QUESTIONS if k != "coverage")
 CONTEXT = "needs_context"
 REVIEW = "review"
@@ -21,6 +21,41 @@ def compare(rule, old, new, roots):
         return CONTEXT, "Unresolved argument, condition or receiver"
     if old and a == b:
         return None
+    if rule in ("BSA-07", "BSA-08"):
+        if old is None:
+            return None
+        if a is None:
+            return CONTEXT, "Prior random source unresolved"
+        fields = []
+        if a[0] != b[0]:
+            fields.append("generator configuration changed")
+        if a[1] != b[1] and a[1] != "unseeded":
+            fields.append("fixed seed removed" if b[1] == "unseeded" else "fixed seed changed")
+        return (REVIEW, ", ".join(fields).capitalize()) if fields else None
+    if rule == "BSA-15":
+        if b == "inactive":
+            return None
+        if old and a is None:
+            return CONTEXT, "Previous fill policy unresolved"
+        return REVIEW, "Analysis column fill introduced or changed"
+    if rule in ("BSA-11", "BSA-12", "BSA-13", "BSA-14", "BSA-16"):
+        if old is None or a is None:
+            return CONTEXT, "No comparable baseline for this expression"
+        if rule == "BSA-13":
+            changes = []
+            if a[0] != b[0]:
+                changes.append("keys")
+            if a[1] != b[1]:
+                changes.append("join type")
+            if a[2] & ~b[2]:
+                changes.append("uniqueness check relaxed")
+            return (REVIEW, "Merge changed " + ", ".join(changes)) if changes else None
+        return REVIEW, {
+            "BSA-11": "Selection predicate changed",
+            "BSA-12": "Denominator count definition changed",
+            "BSA-14": "Time window predicate changed",
+            "BSA-16": "Multiple comparison adjustment method changed",
+        }[rule]
     if rule in ("BSA-01", "BSA-02"):
         if rule == "BSA-01" and old and a is None:
             return REVIEW, "Previously conditional skip is now unconditional"
@@ -71,11 +106,15 @@ def match(before, after, hunk):
     def grouped(items):
         index = defaultdict(list)
         for item in items:
-            index[(item.rule, item.key)].append(item)
+            # A filter can acquire its first time boundary in this patch.
+            group = "predicate" if item.rule in ("BSA-11", "BSA-14") else item.rule
+            index[(group, item.key)].append(item)
         return index
 
     left = grouped(before)
-    for key, candidates in grouped(after).items():
+    right = grouped(after)
+    for key in dict.fromkeys([*right, *left]):
+        candidates = right[key]
         pool = left[key]
         unchanged = defaultdict(list)
         for item in pool:
@@ -88,21 +127,40 @@ def match(before, after, hunk):
                 consumed.add(id(unchanged[item.value].pop()))
             elif any(n in hunk.added for n in range(item.start, item.end + 1)):
                 unmatched.append(item)
+            elif len(pool) == len(candidates) == 1 and any(
+                    n in hunk.removed for n in range(pool[0].start, pool[0].end + 1)):
+                # Removing a whole argument line need not add any lines.
+                unmatched.append(item)
         remainder = [v for v in pool if id(v) not in consumed]
+        if not unmatched and key[0] == "BSA-07":
+            for item in remainder:
+                if any(n in hunk.removed for n in range(item.start, item.end + 1)):
+                    yield item, None, False
         for item in unmatched:
             ambiguous = len(remainder) > 1 or (remainder and len(unmatched) > 1)
             prior = remainder[0] if len(remainder) == 1 and not ambiguous else None
             yield prior, item, ambiguous
 
 
-def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
+def audit(raw, *, roots=("inputs",), frames=("frame", "df"), denominators=("denom", "denominator"),
+          columns=("score",), filters=("keep", "eligible"), windows=("in_window",)):
     roots = tuple(sorted(set(roots)))
     frames = tuple(sorted(set(frames)))
     if not roots or any(path_value(r) != r or r == "." for r in roots):
         raise ValueError("Invalid protected root")
     if not frames or any(not s.isidentifier() for s in frames):
         raise ValueError("Invalid frame name")
-    policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames)
+    denominators, columns, filters, windows = (tuple(sorted(set(group))) for group in
+                                               (denominators, columns, filters, windows))
+    if not all((denominators, columns, filters, windows)) or set(filters) & set(windows):
+        raise ValueError("Invalid analysis policy")
+    if any(not s.isidentifier() for s in denominators) or any(
+            not s.replace(".", "_").isidentifier() for s in (*filters, *windows)):
+        raise ValueError("Invalid policy name")
+    if any(not s or not s.isprintable() for s in columns):
+        raise ValueError("Invalid analysis column")
+    policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
+                  denominators=denominators, columns=columns, filters=filters, windows=windows)
     record = {
         "schema": "biostat-review/1", "ruleset": RULESET, "mode": "advisory",
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -116,7 +174,7 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
         record["hunks"] += 1
 
         def emit(rule, state, reason, line, old_line=None):
-            priority = "medium" if rule == "BSA-02" else "high"
+            priority = "medium" if rule in ("BSA-02", "BSA-07", "BSA-08") else "high"
             record["observations"].append(dict(
                 priority=priority if state == REVIEW else "unassessed",
                 rule=rule, status=state, file_index=hunk.file_id, old_line=old_line, new_line=line,
@@ -125,12 +183,9 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
 
         def extract(source, start):
             if hunk.language == "py":
-                return python_rules.extract(source, start, frames)
-            return r_rules.extract(source, start)
+                return python_rules.extract(source, start, frames, denominators, columns)
+            return r_rules.extract(source, start, filters, windows)
 
-        if not hunk.new.strip() and hunk.removed:
-            emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
-            continue
         if hunk.language not in ("r", "py"):
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
@@ -141,11 +196,20 @@ def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
             emit("coverage", CONTEXT, "Incomplete or unsupported source fragment", hunk.new_start or None)
             continue
         record["parsed_hunks"] += 1
+        if not hunk.new.strip() and hunk.removed:
+            emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
         for prior, current, ambiguous in match(old, new, hunk):
+            if current is None:
+                if prior.value is None:
+                    emit(prior.rule, CONTEXT, "Unresolved seed call removed", None, prior.start)
+                elif prior.value[1] != "unseeded":
+                    emit(prior.rule, REVIEW, "Fixed R seed removed", None, prior.start)
+                continue
+            rule = "BSA-14" if prior and prior.rule == "BSA-14" else current.rule
             result = (CONTEXT, "Several possible call matches") if ambiguous else compare(
-                current.rule, prior, current, roots)
+                rule, prior, current, roots)
             if result:
-                emit(current.rule, *result, current.start, prior.start if prior else None)
+                emit(rule, *result, current.start, prior.start if prior else None)
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses

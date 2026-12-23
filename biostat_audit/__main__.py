@@ -19,7 +19,7 @@ def markdown(report):
         "", f"Policy SHA-256 \u0060{report['policy_sha256']}\u0060",
     ]
     for row in report["observations"]:
-        line = row["new_line"] or "n/a"
+        line = row["new_line"] or ("old " + str(row["old_line"]) if row["old_line"] else "n/a")
         lines.extend(["", f"## {row['rule']} · {row['status']} · file {row['file_index']} · line {line}",
                       "", row["summary"], "", row["question"]])
     lines += ["", "Scope is limited to supported changes. Human review is pending."]
@@ -32,6 +32,10 @@ def main():
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
     parser.add_argument("--protected-root", action="append", help="Repeatable. Replaces inputs")
     parser.add_argument("--frame", action="append", help="Repeatable. Replaces frame and df")
+    parser.add_argument("--denominator", action="append", help="Repeatable. Replaces denom and denominator")
+    parser.add_argument("--analysis-column", action="append", help="Repeatable. Replaces score")
+    parser.add_argument("--filter-name", action="append", help="Repeatable. Replaces keep and eligible")
+    parser.add_argument("--window-name", action="append", help="Repeatable. Replaces in_window")
     args = parser.parse_args()
     try:
         if args.patch == "-":
@@ -39,7 +43,11 @@ def main():
         else:
             with Path(args.patch).open("rb") as stream:
                 raw = stream.read(LIMIT + 1)
-        report = audit(raw, roots=args.protected_root or ("inputs",), frames=args.frame or ("frame", "df"))
+        report = audit(raw, roots=args.protected_root or ("inputs",), frames=args.frame or ("frame", "df"),
+                       denominators=args.denominator or ("denom", "denominator"),
+                       columns=args.analysis_column or ("score",),
+                       filters=args.filter_name or ("keep", "eligible"),
+                       windows=args.window_name or ("in_window",))
     except (ValueError, OSError, RecursionError, OverflowError):
         report = {"status": "error", "message": "Check input access, unified diff syntax, limits and policy."}
     print(json.dumps(report, indent=2, allow_nan=False) if args.format == "json" else markdown(report))

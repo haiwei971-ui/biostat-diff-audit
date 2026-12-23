@@ -11,8 +11,16 @@ QUESTIONS = {
     "BSA-04": "Which absolute and relative errors should pass near zero and at scale?",
     "BSA-05": "Does the analysis plan allow excluding missing values at this step?",
     "BSA-06": "How do row counts and unique units change in each group?",
+    "BSA-07": "Which R seed and generator settings reproduce this step?",
+    "BSA-08": "How do the generator family and seed affect repeat runs?",
     "BSA-09": "Which input snapshot and manifest were approved for this run?",
     "BSA-10": "Is this write intended and how is read-only storage enforced?",
+    "BSA-11": "Which records enter or leave the analysis set and why?",
+    "BSA-12": "Should this denominator count records or distinct units?",
+    "BSA-13": "How do duplicate keys, unmatched rows and output counts change?",
+    "BSA-14": "Which units and boundary values define this time window?",
+    "BSA-15": "Which values were filled and how many original observations remain?",
+    "BSA-16": "Which adjustment method and comparison family were specified?",
     "coverage": "Supply complete supported source context for manual review.",
 }
 

@@ -1,5 +1,6 @@
 """Conservative token scanner for a small subset of R calls, not an R evaluator."""
 import re
+from decimal import Decimal
 from bisect import bisect_right
 
 from .model import Fact, number, path_value
@@ -14,7 +15,7 @@ ENVIRONMENT = {
     "skip_on_cran", "skip_on_os", "skip_on_ci", "skip_on_covr", "skip_on_bioc",
     "skip_if_not_installed", "skip_on_github_actions", "skip_on_appveyor",
 }
-CALLS = {"skip", "skip_if", "skip_if_not", "expect_equal", "mean",
+CALLS = {"set.seed", "p.adjust", "subset", "filter", "skip", "skip_if", "skip_if_not", "expect_equal", "mean",
          "write.csv", "write.table", "write.csv2", "saveRDS", "writeLines"} | ENVIRONMENT
 
 
@@ -59,13 +60,129 @@ def arguments(words, start, end, pairs):
     return args, named
 
 
-def extract(source, first):
+TIME = re.compile(r"(?:^|[._])(?:day|week|month|year|hour|minute|second)s?$", re.I)
+OPS = {"<", "<=", ">", ">=", "==", "!="}
+CONTINUE = OPS | {"&", "|", "+", "-", "*", "/", "$", "!", "<-", "=", ","}
+ADJUST = {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"}
+
+
+def text_literal(arg):
+    if arg and len(arg) == 1 and arg[0][0] in ("'", '"') and "\\" not in arg[0]:
+        return arg[0][1:-1]
+    return None
+
+
+def seed_policy(args, named):
+    fields = ["seed", "kind", "normal.kind", "sample.kind"]
+    remaining = [f for f in fields if f not in named]
+    if len(args) > len(remaining) or set(named).difference(fields):
+        return None
+    values = {**named, **dict(zip(remaining, args))}
+    seed = values.get("seed")
+    if seed == ("NULL",):
+        value = "unseeded"
+    elif seed and len(seed) == 1:
+        value = number(seed[0].removesuffix("L"))
+        if value is None or value > 2147483647 or value != value.to_integral_value():
+            return None
+    else:
+        return None
+    kinds = []
+    for key in fields[1:]:
+        item = values.get(key)
+        if item is not None and item != ("NULL",):
+            label = text_literal(item)
+            if label is None:
+                return None
+            kinds.append((key, label))
+    return tuple(kinds), value
+
+
+def predicate(expr, window=False):
+    """Only compare simple expressions. Avoid interpreting arbitrary R functions."""
+    window = window or any(TIME.search(w) for w in expr)
+    rule = "BSA-14" if window else "BSA-11"
+    if not expr or len(expr) > 2048 or expr[-1] in CONTINUE:
+        return rule, None
+    stack, pairs = [], {}
+    for i, w in enumerate(expr):
+        if w == "(":
+            if i and (expr[i-1][-1].isalnum() or expr[i-1] in (")", "]")):
+                return rule, None
+            stack.append(i)
+        if w == ")":
+            if not stack:
+                return rule, None
+            pairs[stack.pop()] = i
+    # Strip only parentheses that enclose the entire expression.
+    start, stop = 0, len(expr)
+    while pairs.get(start) == stop - 1:
+        start, stop = start + 1, stop - 1
+    expr = expr[start:stop]
+    if not expr or stack:
+        return rule, None
+    result = []
+    for w in expr:
+        n = number(w.removesuffix("L")) if w[0] in ".0123456789" else None
+        if n is not None:
+            result.append(n)
+        elif w[0] in ("'", '"'):
+            result.append(("text", w[1:-1]))
+        elif w in CONTINUE or w in ("(", ")") or re.fullmatch(r"[A-Za-z_.][\w.]*", w):
+            result.append(w)
+        else:
+            return rule, None
+    if window:
+        if any(w in ("*", "/") or (w in ("+", "-") and i and result[i-1] not in OPS)
+               for i, w in enumerate(result)):
+            return rule, None
+        comparisons = [i for i, w in enumerate(result) if w in OPS]
+        for i in comparisons:
+            # Limit time comparisons to literal bounds, including negative values.
+            left = result[i-1] if i else None
+            j = i + 1
+            if j < len(result) and result[j] in ("-", "+"):
+                j += 1
+            if not (isinstance(left, Decimal) or j < len(result) and isinstance(result[j], Decimal)):
+                return rule, None
+        if not comparisons:
+            return rule, None
+    return rule, tuple(result)
+
+
+def expression_end(words, tokens, pairs, source, start):
+    i = start
+    while i < len(words):
+        if words[i] in (";", ",", "}", "]", ")"):
+            break
+        if (i > start and words[i-1] not in CONTINUE
+                and "\n" in source[tokens[i-1].end():tokens[i].start()]):
+            break
+        i = pairs.get(i, i) + 1
+    return i
+
+
+def extract(source, first, filters, windows):
     tokens, pairs = tokenize(source)
     words = [t.group() for t in tokens]
     breaks = [i for i, c in enumerate(source) if c == "\n"]
     facts = []
     blocks = []
+    enclosing = []
     for i, name in enumerate(words[:-1]):
+        while enclosing and enclosing[-1][0] <= i:
+            enclosing.pop()
+        if i in pairs:
+            enclosing.append((pairs[i], name))
+        if (name in filters or name in windows) and words[i+1] in ("<-", "="):
+            if (i and words[i-1] in ("$", "@", "::")) or (enclosing and enclosing[-1][1] != "{"):
+                continue
+            stop = expression_end(words, tokens, pairs, source, i+2)
+            rule, value = predicate(words[i+2:stop], name in windows)
+            scope = tuple(desc for end, desc in blocks if end > i and desc is not None)
+            facts.append(Fact(rule, (scope, name), value, first + bisect_right(breaks, tokens[i].start()),
+                              first + bisect_right(breaks, tokens[stop-1].start())))
+            continue
         if words[i+1] != "(":
             continue
         end = pairs[i+1]
@@ -115,6 +232,18 @@ def extract(source, first):
                     add("BSA-01", (), None)
                 elif (condition == ("TRUE",)) == (name == "skip_if"):
                     add("BSA-01", (), None if guarded else "always")
+        elif name == "set.seed" and package in ("", "base"):
+            add("BSA-07", (), None if guarded else seed_policy(args, named))
+        elif name == "p.adjust" and package in ("", "stats"):
+            p_values = get("p", 0)
+            method = text_literal(get("method", 0 if "p" in named else 1))
+            value = "BH" if method == "fdr" else method
+            add("BSA-16", (p_values,), value if p_values and method in ADJUST else None)
+        elif (name == "subset" and package in ("", "base")) or (name == "filter" and package == "dplyr"):
+            obj = get("x" if name == "subset" else ".data", 0)
+            cond = get("subset", 0 if "x" in named else 1) if name == "subset" else args[1] if len(args) == 2 else ()
+            rule, value = predicate(cond or ())
+            add(rule, (name, obj), value if obj else None)
         elif name == "mean" and package in ("", "base"):
             obj = get("x", 0)
             flag = get("na.rm", 2)

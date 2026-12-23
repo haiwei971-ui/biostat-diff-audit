@@ -1,4 +1,4 @@
-"""Replay labeled synthetic inputs. Deferred rules are counted separately."""
+"""Replay labeled synthetic inputs. The upstream smoke check has its own runner."""
 import difflib
 import json
 import unittest
@@ -32,7 +32,7 @@ class FixtureTests(unittest.TestCase):
         cases = load("design")
         self.assertEqual(len(cases), 37)
         in_scope = [c for c in cases if c["rule"] in RULES]
-        self.assertEqual(len(in_scope), 20)
+        self.assertEqual(len(in_scope), 36)
         for label in ("review", "control"):
             self.assertCountEqual([c["rule"] for c in in_scope if c["label"] == label], RULES)
         for case in in_scope:
