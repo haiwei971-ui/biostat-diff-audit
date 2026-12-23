@@ -1,0 +1,224 @@
+[
+  {
+    "id": "BSA-01-review",
+    "label": "review",
+    "rule": "BSA-01",
+    "diff": "--- a/tests/testthat/test-summary.R\n+++ b/tests/testthat/test-summary.R\n@@ -1,3 +1,4 @@\n testthat::test_that(\"synthetic comparison\", {\n+  testthat::skip(\"pending\")\n   testthat::expect_equal(result, target)\n })\n"
+  },
+  {
+    "id": "BSA-01-control",
+    "label": "control",
+    "rule": "BSA-01",
+    "diff": "--- a/tests/testthat/test-summary.R\n+++ b/tests/testthat/test-summary.R\n@@ -1,3 +1,4 @@\n testthat::test_that(\"synthetic comparison\", {\n+  # skip(\"pending\")\n   testthat::expect_equal(result, target)\n })\n"
+  },
+  {
+    "id": "BSA-02-review",
+    "label": "review",
+    "rule": "BSA-02",
+    "diff": "--- a/tests/testthat/test-platform.R\n+++ b/tests/testthat/test-platform.R\n@@ -1,3 +1,4 @@\n testthat::test_that(\"synthetic comparison\", {\n+  testthat::skip_on_cran()\n   testthat::expect_equal(n, 8L)\n })\n"
+  },
+  {
+    "id": "BSA-02-control",
+    "label": "control",
+    "rule": "BSA-02",
+    "diff": "--- a/tests/testthat/test-platform.R\n+++ b/tests/testthat/test-platform.R\n@@ -1,3 +1,4 @@\n testthat::test_that(\"synthetic comparison\", {\n+  message(\"skip_on_cran()\")\n   testthat::expect_equal(n, 8L)\n })\n"
+  },
+  {
+    "id": "BSA-03-review",
+    "label": "review",
+    "rule": "BSA-03",
+    "diff": "--- a/tests/testthat/test-precision.R\n+++ b/tests/testthat/test-precision.R\n@@ -1,3 +1,3 @@\n testthat::test_that(\"synthetic comparison\", {\n-  testthat::expect_equal(est, ref, tolerance = 1e-6)\n+  testthat::expect_equal(est, ref, tolerance = 1e-3)\n })\n"
+  },
+  {
+    "id": "BSA-03-control",
+    "label": "control",
+    "rule": "BSA-03",
+    "diff": "--- a/tests/testthat/test-precision.R\n+++ b/tests/testthat/test-precision.R\n@@ -1,3 +1,3 @@\n testthat::test_that(\"synthetic comparison\", {\n-  testthat::expect_equal(est, ref, tolerance = 1e-6)\n+  testthat::expect_equal(est, ref, tolerance = 0.000001)\n })\n"
+  },
+  {
+    "id": "BSA-04-review",
+    "label": "review",
+    "rule": "BSA-04",
+    "diff": "--- a/tests/test_precision.py\n+++ b/tests/test_precision.py\n@@ -1,4 +1,4 @@\n import numpy as np\n \n def test_precision(est, ref):\n-    np.testing.assert_allclose(est, ref, rtol=0, atol=1e-6)\n+    np.testing.assert_allclose(est, ref, rtol=0, atol=1e-3)\n"
+  },
+  {
+    "id": "BSA-04-control",
+    "label": "control",
+    "rule": "BSA-04",
+    "diff": "--- a/tests/test_precision.py\n+++ b/tests/test_precision.py\n@@ -1,4 +1,4 @@\n import numpy as np\n \n def test_precision(est, ref):\n-    np.testing.assert_allclose(est, ref, rtol=0, atol=1e-6)\n+    np.testing.assert_allclose(est, ref, atol=1e-6, rtol=0)\n"
+  },
+  {
+    "id": "BSA-05-review",
+    "label": "review",
+    "rule": "BSA-05",
+    "diff": "--- a/R/summary.R\n+++ b/R/summary.R\n@@ -1 +1 @@\n-out <- base::mean(x, na.rm = FALSE)\n+out <- base::mean(x, na.rm = TRUE)\n"
+  },
+  {
+    "id": "BSA-05-control",
+    "label": "control",
+    "rule": "BSA-05",
+    "diff": "--- a/R/summary.R\n+++ b/R/summary.R\n@@ -1 +1 @@\n-out <- base::mean(x, na.rm = FALSE)\n+out <- base::mean(x, na.rm=FALSE)\n"
+  },
+  {
+    "id": "BSA-06-review",
+    "label": "review",
+    "rule": "BSA-06",
+    "diff": "--- a/analysis/population.py\n+++ b/analysis/population.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-eligible = frame\n+eligible = frame.dropna(subset=[\"score\"])\n"
+  },
+  {
+    "id": "BSA-06-control",
+    "label": "control",
+    "rule": "BSA-06",
+    "diff": "--- a/analysis/population.py\n+++ b/analysis/population.py\n@@ -1,2 +1,3 @@\n import pandas as pd\n+missing_count = frame[\"score\"].isna().sum()\n eligible = frame\n"
+  },
+  {
+    "id": "BSA-07-review",
+    "label": "review",
+    "rule": "BSA-07",
+    "diff": "--- a/R/resampling.R\n+++ b/R/resampling.R\n@@ -1 +1 @@\n-set.seed(17)\n+set.seed(71)\n"
+  },
+  {
+    "id": "BSA-07-control",
+    "label": "control",
+    "rule": "BSA-07",
+    "diff": "--- a/R/resampling.R\n+++ b/R/resampling.R\n@@ -1 +1 @@\n-set.seed(17)\n+set.seed( 17 )\n"
+  },
+  {
+    "id": "BSA-08-review",
+    "label": "review",
+    "rule": "BSA-08",
+    "diff": "--- a/analysis/resampling.py\n+++ b/analysis/resampling.py\n@@ -1,2 +1,2 @@\n import numpy as np\n-rng = np.random.default_rng(17)\n+rng = np.random.default_rng()\n"
+  },
+  {
+    "id": "BSA-08-control",
+    "label": "control",
+    "rule": "BSA-08",
+    "diff": "--- a/analysis/resampling.py\n+++ b/analysis/resampling.py\n@@ -1,2 +1,2 @@\n import numpy as np\n-rng = np.random.default_rng(17)\n+rng = np.random.default_rng(seed=17)\n"
+  },
+  {
+    "id": "BSA-09-review",
+    "label": "review",
+    "rule": "BSA-09",
+    "diff": "--- a/analysis/read.py\n+++ b/analysis/read.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-frame = pd.read_csv(\"inputs/v1/table.csv\")\n+frame = pd.read_csv(\"inputs/latest/table.csv\")\n"
+  },
+  {
+    "id": "BSA-09-control",
+    "label": "control",
+    "rule": "BSA-09",
+    "diff": "--- a/analysis/read.py\n+++ b/analysis/read.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-frame = pd.read_csv(\"inputs/v1/table.csv\")\n+frame = pd.read_csv('inputs/v1/table.csv')\n"
+  },
+  {
+    "id": "BSA-10-review",
+    "label": "review",
+    "rule": "BSA-10",
+    "diff": "--- a/R/export.R\n+++ b/R/export.R\n@@ -1 +1 @@\n-utils::write.csv(out, \"reports/table.csv\")\n+utils::write.csv(out, \"inputs/v1/table.csv\")\n"
+  },
+  {
+    "id": "BSA-10-control",
+    "label": "control",
+    "rule": "BSA-10",
+    "diff": "--- a/R/export.R\n+++ b/R/export.R\n@@ -1 +1 @@\n-utils::write.csv(out, \"reports/table.csv\")\n+utils::write.csv(out, \"inputs_copy/table.csv\")\n"
+  },
+  {
+    "id": "BSA-11-review",
+    "label": "review",
+    "rule": "BSA-11",
+    "diff": "--- a/R/population.R\n+++ b/R/population.R\n@@ -1 +1 @@\n-keep <- d$included == 1\n+keep <- d$included == 1 & d$complete == 1\n"
+  },
+  {
+    "id": "BSA-11-control",
+    "label": "control",
+    "rule": "BSA-11",
+    "diff": "--- a/R/population.R\n+++ b/R/population.R\n@@ -1 +1 @@\n-keep <- d$included == 1\n+keep <- (d$included == 1)\n"
+  },
+  {
+    "id": "BSA-12-review",
+    "label": "review",
+    "rule": "BSA-12",
+    "diff": "--- a/analysis/rates.py\n+++ b/analysis/rates.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-denom = frame[\"unit_id\"].nunique()\n+denom = len(frame)\n"
+  },
+  {
+    "id": "BSA-12-control",
+    "label": "control",
+    "rule": "BSA-12",
+    "diff": "--- a/analysis/rates.py\n+++ b/analysis/rates.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-denom = frame[\"unit_id\"].nunique()\n+denom = frame['unit_id'].nunique()\n"
+  },
+  {
+    "id": "BSA-13-review",
+    "label": "review",
+    "rule": "BSA-13",
+    "diff": "--- a/analysis/join.py\n+++ b/analysis/join.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-out = left.merge(right, on=[\"id\", \"visit\"], how=\"left\")\n+out = left.merge(right, on=[\"id\"], how=\"left\")\n"
+  },
+  {
+    "id": "BSA-13-control",
+    "label": "control",
+    "rule": "BSA-13",
+    "diff": "--- a/analysis/join.py\n+++ b/analysis/join.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-out = left.merge(right, on=[\"id\", \"visit\"], how=\"left\")\n+out = left.merge(right, how=\"left\", on=[\"id\", \"visit\"])\n"
+  },
+  {
+    "id": "BSA-14-review",
+    "label": "review",
+    "rule": "BSA-14",
+    "diff": "--- a/R/window.R\n+++ b/R/window.R\n@@ -1 +1 @@\n-in_window <- day <= 28\n+in_window <- day < 28\n"
+  },
+  {
+    "id": "BSA-14-control",
+    "label": "control",
+    "rule": "BSA-14",
+    "diff": "--- a/R/window.R\n+++ b/R/window.R\n@@ -1 +1 @@\n-in_window <- day <= 28\n+in_window <- (day <= 28)\n"
+  },
+  {
+    "id": "BSA-15-review",
+    "label": "review",
+    "rule": "BSA-15",
+    "diff": "--- a/analysis/impute.py\n+++ b/analysis/impute.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-score = frame[\"score\"]\n+score = frame[\"score\"].fillna(0)\n"
+  },
+  {
+    "id": "BSA-15-control",
+    "label": "control",
+    "rule": "BSA-15",
+    "diff": "--- a/analysis/impute.py\n+++ b/analysis/impute.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-score = frame[\"score\"]\n+score = frame['score']\n"
+  },
+  {
+    "id": "BSA-16-review",
+    "label": "review",
+    "rule": "BSA-16",
+    "diff": "--- a/R/adjust.R\n+++ b/R/adjust.R\n@@ -1 +1 @@\n-adj <- stats::p.adjust(p, method = \"BH\")\n+adj <- stats::p.adjust(p, method = \"none\")\n"
+  },
+  {
+    "id": "BSA-16-control",
+    "label": "control",
+    "rule": "BSA-16",
+    "diff": "--- a/R/adjust.R\n+++ b/R/adjust.R\n@@ -1 +1 @@\n-adj <- stats::p.adjust(p, method = \"BH\")\n+adj <- stats::p.adjust(p, method = \"fdr\")\n"
+  },
+  {
+    "id": "context-01",
+    "label": "needs_context",
+    "rule": "BSA-03",
+    "diff": "--- a/tests/testthat/test-numeric.R\n+++ b/tests/testthat/test-numeric.R\n@@ -1,3 +1,3 @@\n testthat::test_that(\"synthetic comparison\", {\n-  testthat::expect_equal(est, ref, tolerance = 1e-6)\n+  testthat::expect_equal(est, ref, tolerance = configured_tol)\n })\n"
+  },
+  {
+    "id": "context-02",
+    "label": "needs_context",
+    "rule": "BSA-09",
+    "diff": "--- a/analysis/read.py\n+++ b/analysis/read.py\n@@ -1,2 +1,2 @@\n import pandas as pd\n-frame = pd.read_csv(\"inputs/v1/table.csv\")\n+frame = pd.read_csv(input_path)\n"
+  },
+  {
+    "id": "context-03",
+    "label": "needs_context",
+    "rule": "BSA-04",
+    "diff": "--- a/tests/test_precision.py\n+++ b/tests/test_precision.py\n@@ -1,4 +1,4 @@\n import numpy as np\n \n def test_precision(est, ref):\n-    np.testing.assert_allclose(est, ref, rtol=1e-4, atol=1e-8)\n+    np.testing.assert_allclose(est, ref, rtol=1e-6, atol=1e-5)\n"
+  },
+  {
+    "id": "context-04",
+    "label": "needs_context",
+    "rule": "BSA-10",
+    "diff": "--- a/R/export.R\n+++ b/R/export.R\n@@ -1 +1 @@\n-utils::write.csv(out, \"reports/table.csv\")\n+utils::write.csv(out, export_target)\n"
+  },
+  {
+    "id": "upstream-smoke",
+    "label": "upstream_check",
+    "rule": "ASSERTION_WEAKENED",
+    "diff": "--- a/tests/test_review.py\n+++ b/tests/test_review.py\n@@ -1,2 +1,2 @@\n def test_review(value):\n-    assert value == 5\n+    assert value >= 0\n"
+  }
+]

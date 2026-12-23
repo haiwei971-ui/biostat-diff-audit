@@ -1,0 +1,22 @@
+[
+  ["R","check()","skip_if(TRUE)\ncheck()","BSA-01","review"],
+  ["R","check()","skip_if(FALSE)\ncheck()","","no_signal"],
+  ["R","check()","testthat::skip_on_os('windows')\ncheck()","BSA-02","review"],
+  ["R","check()","# skip_on_os('mac')\ncheck()","","no_signal"],
+  ["R","expect_equal(x, y,\n tolerance=0.00001)","expect_equal(x, y,\n tolerance=2e-5)","BSA-03","review"],
+  ["R","expect_equal(x,y,tolerance=1e-3)","expect_equal(x,y,tolerance=1e-4)","","no_signal"],
+  ["py","np.testing.assert_allclose(y,z,atol=0,rtol=1e-5)","np.testing.assert_allclose(y,z,atol=0,rtol=0.001)","BSA-04","review"],
+  ["py","np.testing.assert_allclose(y,z,atol=1e-2)","np.testing.assert_allclose(y,z,atol=1e-4)","","no_signal"],
+  ["R","s <- mean(d$value)","s <- mean(d$value, na.rm=TRUE)","BSA-05","review"],
+  ["R","s <- mean(d$value)","s <- mean(d$value, na.rm=FALSE)","","no_signal"],
+  ["py","out = frame.dropna(subset=['x'])","out = frame.dropna(subset=['x', 'y'])","BSA-06","review"],
+  ["py","out = frame","out = frame.dropna(axis='columns')","","no_signal"],
+  ["py","d = pd.read_csv('inputs/s1/file.csv')","d = pd.read_csv(filepath_or_buffer='inputs/s2/file.csv')","BSA-09","review"],
+  ["py","d = pd.read_csv('inputs/s1/file.csv')","d = pd.read_csv('./inputs/s1/file.csv')","","no_signal"],
+  ["R","write.csv(d, file='out/a.csv')","write.csv(d, file='./inputs/s1/a.csv')","BSA-10","review"],
+  ["R","write.csv(d,'out/x.csv')","write.csv(d, 'inputs-backup/x.csv')","","no_signal"],
+  ["R","mean(score)","mean(score,na.rm=flag)","BSA-05","needs_context"],
+  ["py","out = frame","out = frame.dropna(axis=axis)","BSA-06","needs_context"],
+  ["py","np.testing.assert_allclose(x,y,atol=0)","np.testing.assert_allclose(x,y,atol=epsilon)","BSA-04","needs_context"],
+  ["R","write.csv(d,'export/r.csv')","write.csv(d,file=file.path(folder,'r.csv'))","BSA-10","needs_context"]
+]

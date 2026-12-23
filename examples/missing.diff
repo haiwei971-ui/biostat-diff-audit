@@ -1,0 +1,6 @@
+--- a/analysis/population.py
++++ b/analysis/population.py
+@@ -1,2 +1,2 @@
+ import pandas as pd
+-eligible = frame
++eligible = frame.dropna(subset=["score"])
