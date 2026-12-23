@@ -20,8 +20,8 @@ class PhaseTwo(unittest.TestCase):
         rows = list(evaluate(synthetic()))
         self.assertEqual(len(rows), 120)
         self.assertEqual(len({r["id"] for r in rows}), len(rows))
-        self.assertEqual(set(RULES), {r["rule"] for r in rows})
-        self.assertEqual(len(RULES), 16)
+        self.assertEqual(set(RULES[:16]), {r["rule"] for r in rows})
+        self.assertEqual(len(RULES), 19)
         for r in rows:
             with self.subTest(case=r["id"]):
                 self.assertTrue(r["exact"], r)

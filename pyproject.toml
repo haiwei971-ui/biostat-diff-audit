@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biostat-diff-audit"
+version = "0.0.0.dev0"
+description = "Advisory static review of R and Python statistical code changes"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+biostat-diff-audit = "biostat_audit.__main__:main"
+
+[tool.setuptools]
+packages = ["biostat_audit"]

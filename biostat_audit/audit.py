@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from . import fragments, patch, presets, python_rules, r_rules
 from .model import QUESTIONS, path_value, protected
 
-RULESET = "experimental-2"
+RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k != "coverage")
 CONTEXT = "needs_context"
 REVIEW = "review"
@@ -21,6 +21,14 @@ def compare(rule, old, new, roots):
         return CONTEXT, "Unresolved argument, condition or receiver"
     if old and a == b:
         return None
+    if rule in ("BSA-17", "BSA-18", "BSA-19"):
+        if old is None or a is None:
+            return CONTEXT, "Missing comparable survival expression"
+        return REVIEW, {
+            "BSA-17": "Survival time, interval, origin or censoring type changed",
+            "BSA-18": "Event expression or censoring derivation changed",
+            "BSA-19": "Survival model response or formula terms changed",
+        }[rule]
     if rule in ("BSA-07", "BSA-08"):
         if old is None:
             return None
@@ -134,7 +142,7 @@ def match(before, after, hunk):
                 # Removing a whole argument line need not add any lines.
                 unmatched.append(item)
         remainder = [v for v in pool if id(v) not in consumed]
-        if not unmatched and key[0] == "BSA-07":
+        if not unmatched and key[0] in ("BSA-07", "BSA-17", "BSA-18", "BSA-19"):
             for item in remainder:
                 if any(n in hunk.removed for n in range(item.start, item.end + 1)):
                     yield item, None, False
@@ -221,7 +229,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
         for prior, current, ambiguous in match(old, new, hunk):
             if current is None:
-                if prior.value is None:
+                if prior.rule != "BSA-07":
+                    emit(prior.rule, CONTEXT, "Previous survival expression no longer paired", None, prior.start)
+                elif prior.value is None:
                     emit(prior.rule, CONTEXT, "Unresolved seed call removed", None, prior.start)
                 elif prior.value[1] != "unseeded":
                     emit(prior.rule, REVIEW, "Fixed R seed removed", None, prior.start)

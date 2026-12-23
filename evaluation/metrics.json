@@ -325,6 +325,92 @@
       }
     }
   },
+  "survival": {
+    "total": {
+      "n": 48,
+      "exact": 48,
+      "tp": 18,
+      "fn": 0,
+      "fp": 0,
+      "positives": 18,
+      "controls": 18,
+      "context": 12,
+      "context_exact": 12,
+      "fnr": 0.0,
+      "fpr": 0.0,
+      "unresolved": 12,
+      "coverage_requests": 0,
+      "errors": 0
+    },
+    "suite": {
+      "survival": {
+        "n": 48,
+        "exact": 48,
+        "tp": 18,
+        "fn": 0,
+        "fp": 0,
+        "positives": 18,
+        "controls": 18,
+        "context": 12,
+        "context_exact": 12,
+        "fnr": 0.0,
+        "fpr": 0.0,
+        "unresolved": 12,
+        "coverage_requests": 0,
+        "errors": 0
+      }
+    },
+    "rule": {
+      "BSA-17": {
+        "n": 16,
+        "exact": 16,
+        "tp": 6,
+        "fn": 0,
+        "fp": 0,
+        "positives": 6,
+        "controls": 6,
+        "context": 4,
+        "context_exact": 4,
+        "fnr": 0.0,
+        "fpr": 0.0,
+        "unresolved": 4,
+        "coverage_requests": 0,
+        "errors": 0
+      },
+      "BSA-18": {
+        "n": 16,
+        "exact": 16,
+        "tp": 6,
+        "fn": 0,
+        "fp": 0,
+        "positives": 6,
+        "controls": 6,
+        "context": 4,
+        "context_exact": 4,
+        "fnr": 0.0,
+        "fpr": 0.0,
+        "unresolved": 4,
+        "coverage_requests": 0,
+        "errors": 0
+      },
+      "BSA-19": {
+        "n": 16,
+        "exact": 16,
+        "tp": 6,
+        "fn": 0,
+        "fp": 0,
+        "positives": 6,
+        "controls": 6,
+        "context": 4,
+        "context_exact": 4,
+        "fnr": 0.0,
+        "fpr": 0.0,
+        "unresolved": 4,
+        "coverage_requests": 0,
+        "errors": 0
+      }
+    }
+  },
   "public": {
     "total": {
       "n": 10,

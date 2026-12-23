@@ -301,7 +301,8 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
     tokens, pairs = tokenize(source)
     words = [t.text for t in tokens]
     breaks = [i for i, c in enumerate(source) if c == "\n"]
-    facts = []
+    from .survival import findings
+    facts = findings(source, first, tokens, words, pairs, breaks)
     blocks = []
     enclosing = []
     for i, name in enumerate(words[:-1]):

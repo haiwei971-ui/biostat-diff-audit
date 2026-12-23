@@ -45,3 +45,20 @@ stopifnot(nrow(paired) == 3L, nrow(pooled) == 5L)
 stopifnot(identical(visits$id |> unique() |> length(), 2L))
 stopifnot(nrow(visits) == 3L)
 cat("Synthetic R pipe, join multiplicity and count contrast passed.\n")
+
+# Fixed synthetic examples only. Never evaluate input patch code.
+if (requireNamespace("survival", quietly = TRUE)) {
+  times <- c(2, 4, 6, 8)
+  code <- c(0L, 1L, 0L, 0L)
+  a <- survival::Surv(times, code == 0L)
+  b <- survival::Surv(times, code == 1L)
+  stopifnot(sum(unclass(a)[, "status"]) == 3L, sum(unclass(b)[, "status"]) == 1L)
+  ab <- survival::Surv(times - 1, times, code == 0L)
+  stopifnot(identical(attr(ab, "type"), "counting"), ncol(ab) == 3L)
+  before <- terms(survival::Surv(times, code == 0L) ~ arm + age)
+  after <- terms(survival::Surv(times, code == 0L) ~ arm)
+  stopifnot(length(attr(before, "term.labels")) == 2L, length(attr(after, "term.labels")) == 1L)
+  cat("Survival package", as.character(packageVersion("survival")), "synthetic event, interval and formula checks passed.\n")
+} else {
+  cat("Optional survival package unavailable. Skipped survival semantics.\n")
+}

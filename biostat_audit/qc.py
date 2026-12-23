@@ -1,0 +1,47 @@
+"""Curated review prompts. No patch text or runtime values enter the checklist."""
+
+TASKS = {
+    "BSA-01": "List skipped tests and record a run in which each test executed.",
+    "BSA-02": "Confirm the affected platforms and attach a replacement test run.",
+    "BSA-03": "Reproduce values just inside and outside the tolerance with the pinned testthat edition.",
+    "BSA-04": "Compare absolute and relative tolerances near zero and at the expected scale.",
+    "BSA-05": "Reconcile missing and observed counts before and after each summary.",
+    "BSA-06": "Compare excluded records and distinct units by group against the analysis plan.",
+    "BSA-07": "Repeat the calculation using the recorded R seed and RNG settings.",
+    "BSA-08": "Reproduce draws using the same NumPy version, generator family and seed.",
+    "BSA-09": "Match the input snapshot and digest to the approved manifest.",
+    "BSA-10": "Check storage permissions and confirm the write destination with its owner.",
+    "BSA-11": "Reconcile the units entering and leaving each analysis set.",
+    "BSA-12": "Compare unique units, row counts and missing identifiers in every denominator.",
+    "BSA-13": "Compare duplicate keys, unmatched records and join multiplicity on both sides.",
+    "BSA-14": "Test values on each boundary and verify the time unit and inclusivity.",
+    "BSA-15": "Reconcile the original and filled values, including missing counts.",
+    "BSA-16": "Verify the comparison family, adjustment method and number of tests.",
+    "BSA-17": "Check the time origin, unit, start and stop boundaries and censoring type against the specification.",
+    "BSA-18": "Reconcile events, censoring and missing statuses by group using the documented code mapping.",
+    "BSA-19": "Compare the response, adjustment set, strata and interactions with the approved formula.",
+    "coverage": "Supply complete source context and repeat the comparison for the uncovered range.",
+}
+
+
+def checklist(report):
+    rows = report["observations"]
+    lines = ["", "## QC checklist", "", "**Pending human review**", "",
+             "- [ ] Confirm the two revisions, analysis plan version, input digest and policy digest."]
+    if report["recovered_hunks"]:
+        lines.append("- [ ] Check all recovered boundaries against the original complete functions.")
+    if report["parsed_hunks"] < report["hunks"]:
+        lines.append("- [ ] Resolve unparsed hunks before drawing a conclusion.")
+    if not rows:
+        lines.append("- [ ] Check unsupported calls and omitted context even though no signal was reported.")
+    for n, row in enumerate(rows, 1):
+        line = row["new_line"]
+        location = f"new line {line}" if line else f"old line {row['old_line'] or 'unknown'}"
+        lines += [f"- [ ] **{n}. {row['rule']}** · {row['status']} · file {row['file_index']}, "
+                  f"{location} · {TASKS[row['rule']]}",
+                  "  - Evidence reference and rationale ____________________"]
+    lines += ["- [ ] Record unresolved items and the independent reviewer’s disposition in the controlled record.",
+              "", "**Reviewer** ____________________  **Date (UTC)** ____________________",
+              "", "**Decision and follow-up reference** ____________________",
+              "", "This checklist records review prompts only. It provides no automatic approval or electronic signature."]
+    return lines

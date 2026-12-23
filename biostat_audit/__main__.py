@@ -7,6 +7,7 @@ from pathlib import Path
 from .audit import audit
 from .patch import LIMIT
 from .repository import diff_commits
+from .qc import checklist
 
 
 def markdown(report):
@@ -32,7 +33,7 @@ def markdown(report):
         line = row["new_line"] or ("old " + str(row["old_line"]) if row["old_line"] else "n/a")
         lines.extend(["", f"## {row['rule']} · {row['status']} · file {row['file_index']} · line {line}",
                       "", row["summary"], "", row["question"]])
-    lines += ["", "Scope is limited to supported changes. Human review is pending."]
+    lines.extend(checklist(report))
     return "\n".join(lines)
 
 

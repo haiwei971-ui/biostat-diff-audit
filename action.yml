@@ -1,0 +1,54 @@
+name: Harvey Biostat Diff Audit
+description: Produce an advisory Markdown QC checklist and JSON report from a patch or two commits.
+inputs:
+  patch:
+    description: Workspace-relative unified diff path. Mutually exclusive with base.
+    required: false
+    default: ''
+  base:
+    description: Base commit in the local checkout. Required when patch is empty.
+    required: false
+    default: ''
+  head:
+    description: Target revision for repository mode. Defaults to HEAD.
+    required: false
+    default: ''
+  preset:
+    description: Optional cdisc preset.
+    required: false
+    default: ''
+  strict-context:
+    description: Set true to disable paired boundary recovery.
+    required: false
+    default: 'false'
+outputs:
+  status:
+    description: Advisory status of review, needs_context or no_signal.
+    value: ${{ steps.audit.outputs.status }}
+  needs-context:
+    description: True if any observation requires more context.
+    value: ${{ steps.audit.outputs.needs-context }}
+  observation-count:
+    description: Count of all review and context observations.
+    value: ${{ steps.audit.outputs.observation-count }}
+  patch-sha256:
+    description: Digest of the input bytes.
+    value: ${{ steps.audit.outputs.patch-sha256 }}
+  report-json:
+    description: Path to JSON for the rest of this job.
+    value: ${{ steps.audit.outputs.report-json }}
+  report-markdown:
+    description: Path to the QC checklist for the rest of this job.
+    value: ${{ steps.audit.outputs.report-markdown }}
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        BSA_PATCH: ${{ inputs.patch }}
+        BSA_BASE: ${{ inputs.base }}
+        BSA_HEAD: ${{ inputs.head }}
+        BSA_PRESET: ${{ inputs.preset }}
+        BSA_STRICT: ${{ inputs.strict-context }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/action_runner.py"

@@ -34,7 +34,7 @@ class FixtureTests(unittest.TestCase):
         in_scope = [c for c in cases if c["rule"] in RULES]
         self.assertEqual(len(in_scope), 36)
         for label in ("review", "control"):
-            self.assertCountEqual([c["rule"] for c in in_scope if c["label"] == label], RULES)
+            self.assertCountEqual([c["rule"] for c in in_scope if c["label"] == label], RULES[:16])
         for case in in_scope:
             with self.subTest(case=case["id"]):
                 control = case["label"] == "control"

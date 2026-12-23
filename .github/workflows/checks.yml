@@ -23,8 +23,44 @@ jobs:
       - name: Install R and testthat from Ubuntu packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y r-base-core r-cran-testthat
+          sudo apt-get install --no-install-recommends -y r-base-core r-cran-testthat r-cran-survival
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: Rscript --vanilla -e 'stopifnot(requireNamespace("survival", quietly = TRUE))'
       - run: Rscript --vanilla tests/semantics.R
+  action-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: qc
+        with:
+          patch: examples/survival.diff
+          preset: cdisc
+      - name: Verify report files and outputs
+        env:
+          JSON_FILE: ${{ steps.qc.outputs.report-json }}
+          MARKDOWN_FILE: ${{ steps.qc.outputs.report-markdown }}
+          STATUS: ${{ steps.qc.outputs.status }}
+          COUNT: ${{ steps.qc.outputs.observation-count }}
+          DIGEST: ${{ steps.qc.outputs.patch-sha256 }}
+          CONTEXT: ${{ steps.qc.outputs.needs-context }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os, pathlib
+          path = pathlib.Path
+          report = json.loads(path(os.environ["JSON_FILE"]).read_text())
+          md = path(os.environ["MARKDOWN_FILE"]).read_text()
+          digest = hashlib.sha256(path("examples/survival.diff").read_bytes()).hexdigest()
+          assert report["status"] == os.environ["STATUS"] == "review"
+          assert os.environ["COUNT"] == "3" and os.environ["CONTEXT"] == "false"
+          assert digest == os.environ["DIGEST"] == report["patch_sha256"] and digest in md
+          assert {x["rule"] for x in report["observations"]} == {"BSA-17", "BSA-18", "BSA-19"}
+          assert "## QC checklist" in md and md.count("- [ ]") >= 5
+          assert report["reviewer_decision"] is None
+          print("Checked all six outputs, Markdown QC checklist and JSON for three survival changes.")
+          PY

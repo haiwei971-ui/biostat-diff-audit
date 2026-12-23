@@ -21,6 +21,9 @@ QUESTIONS = {
     "BSA-14": "Which units and boundary values define this time window?",
     "BSA-15": "Which values were filled and how many original observations remain?",
     "BSA-16": "Which adjustment method and comparison family were specified?",
+    "BSA-17": "Which time scale, origin, interval bounds and censoring mode were specified?",
+    "BSA-18": "Which values denote events and censoring in the approved mapping?",
+    "BSA-19": "Which response, covariates, strata and interactions belong in this model?",
     "coverage": "Supply complete supported source context for manual review.",
 }
 

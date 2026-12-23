@@ -41,6 +41,12 @@ def synthetic():
             yield "phase2", f"{rule}-new-{i}", rule, status, make_patch(ext, old+"\n", new+"\n")
 
 
+def survival():
+    for rule, cases in read(HERE / "survival.json").items():
+        for i, (status, old, new) in enumerate(cases, 1):
+            yield "survival", f"{rule}-case-{i}", rule, status, make_patch("R", old+"\n", new+"\n")
+
+
 def extract(case, data):
     """Select the first matching deleted and/or added line for one pinned commit."""
     if data["sha"] != case["sha"]:
@@ -116,7 +122,7 @@ def main():
     parser.add_argument("--cache", type=Path, help="Also replay pinned public excerpts from this directory")
     parser.add_argument("--details", action="store_true", help="Include per-case observations")
     args = parser.parse_args()
-    inputs = {"synthetic": synthetic()}
+    inputs = {"synthetic": synthetic(), "survival": survival()}
     if args.cache:
         inputs["public"] = public(args.cache)
     output = {}
