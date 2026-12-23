@@ -1,0 +1,145 @@
+"""Compare observations on both sides of each text hunk."""
+import hashlib
+import json
+from collections import defaultdict
+from datetime import datetime, timezone
+
+from . import patch, python_rules, r_rules
+from .model import QUESTIONS, path_value, protected
+
+RULESET = "experimental-1"
+RULES = tuple(k for k in QUESTIONS if k != "coverage")
+CONTEXT = "needs_context"
+REVIEW = "review"
+
+
+def compare(rule, old, new, roots):
+    """Return a state and a data-minimized explanation. None means no change of interest."""
+    a = old.value if old else None
+    b = new.value
+    if b is None:
+        return CONTEXT, "Unresolved argument, condition or receiver"
+    if old and a == b:
+        return None
+    if rule in ("BSA-01", "BSA-02"):
+        if old and a is None:
+            return CONTEXT, "Prior skip condition unknown"
+        return REVIEW, "Test skip introduced" if rule == "BSA-01" else "Environment skip introduced or changed"
+    if rule in ("BSA-03", "BSA-04"):
+        if old is None or a is None:
+            return CONTEXT, "Missing comparable assertion or prior tolerance"
+        pairs = [("tolerance", a, b)] if rule == "BSA-03" else list(zip(("rtol", "atol"), a, b))
+        changes = [(k, x, y) for k, x, y in pairs if x != y]
+        if any("default" in (x, y) for k, x, y in changes):
+            return CONTEXT, "Effective default tolerance requires version context"
+        if any(y > x for k, x, y in changes):
+            if any(y < x for k, x, y in changes):
+                return CONTEXT, "Absolute and relative limits move in opposite directions"
+            return REVIEW, ", ".join(f"{k} {x} -> {y}" for k, x, y in changes)
+    elif rule == "BSA-05" and b:
+        if old and a is None:
+            return CONTEXT, "Prior missing-value handling unknown"
+        return REVIEW, "Missing values excluded by mean"
+    elif rule == "BSA-06" and b != "inactive":
+        if old is None or a == "inactive":
+            return REVIEW, "Row exclusion introduced"
+        if a is None or a[0] != b[0]:
+            return CONTEXT, "Compare missing-row criteria"
+        if a[1] == "*" or (b[1] != "*" and b[1] < a[1]):
+            if b[0] == "all":
+                return REVIEW, "Fewer columns required to be missing"
+            return None
+        if b[1] == "*" or a[1] < b[1]:
+            if b[0] == "any":
+                return REVIEW, "More columns can trigger exclusion"
+            return None
+        return CONTEXT, "Different subsets require comparison"
+    elif rule == "BSA-09":
+        if old is None or a is None:
+            return CONTEXT, "Input baseline unavailable"
+        if protected(a, roots) or protected(b, roots):
+            return REVIEW, "Protected input reference changed"
+    elif rule == "BSA-10" and protected(b, roots):
+        return REVIEW, "Write targets a configured read-only root"
+    return None
+
+
+def match(before, after, hunk):
+    """Cancel unchanged calls first. Refuse to guess among repeated candidates."""
+    def grouped(items):
+        index = defaultdict(list)
+        for item in items:
+            index[(item.rule, item.key)].append(item)
+        return index
+
+    left = grouped(before)
+    for key, candidates in grouped(after).items():
+        pool = left[key]
+        unchanged = defaultdict(list)
+        for item in pool:
+            if item.value is not None:
+                unchanged[item.value].append(item)
+        unmatched = []
+        consumed = set()
+        for item in candidates:
+            if unchanged[item.value]:
+                consumed.add(id(unchanged[item.value].pop()))
+            elif any(n in hunk.added for n in range(item.start, item.end + 1)):
+                unmatched.append(item)
+        remainder = [v for v in pool if id(v) not in consumed]
+        for item in unmatched:
+            ambiguous = len(remainder) > 1 or (remainder and len(unmatched) > 1)
+            prior = remainder[0] if len(remainder) == 1 and not ambiguous else None
+            yield prior, item, ambiguous
+
+
+def audit(raw, *, roots=("inputs",), frames=("frame", "df")):
+    roots = tuple(sorted(set(roots)))
+    frames = tuple(sorted(set(frames)))
+    if not roots or any(path_value(r) != r or r == "." for r in roots):
+        raise ValueError("Invalid protected root")
+    if not frames or any(not s.isidentifier() for s in frames):
+        raise ValueError("Invalid frame name")
+    policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames)
+    record = {
+        "schema": "biostat-review/1", "ruleset": RULESET, "mode": "advisory",
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "patch_sha256": hashlib.sha256(raw).hexdigest(),
+        "policy_sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest(),
+        "rules": list(RULES), "files": 0, "hunks": 0, "parsed_hunks": 0,
+        "observations": [], "reviewer_decision": None,
+    }
+    for hunk in patch.parse(raw):
+        record["files"] = hunk.file_id
+        record["hunks"] += 1
+
+        def emit(rule, state, reason, line, old_line=None):
+            record["observations"].append(dict(
+                rule=rule, status=state, file_index=hunk.file_id, old_line=old_line, new_line=line,
+                summary=reason, question=QUESTIONS[rule],
+            ))
+
+        def extract(source, start):
+            if hunk.language == "py":
+                return python_rules.extract(source, start, frames)
+            return r_rules.extract(source, start)
+
+        if hunk.language not in ("r", "py"):
+            emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
+            continue
+        try:
+            old = extract(hunk.old, hunk.old_start)
+            new = extract(hunk.new, hunk.new_start)
+        except (SyntaxError, RecursionError, ValueError, OverflowError):
+            emit("coverage", CONTEXT, "Incomplete or unsupported source fragment", hunk.new_start or None)
+            continue
+        record["parsed_hunks"] += 1
+        for prior, current, ambiguous in match(old, new, hunk):
+            result = (CONTEXT, "Several possible call matches") if ambiguous else compare(
+                current.rule, prior, current, roots)
+            if result:
+                emit(current.rule, *result, current.start, prior.start if prior else None)
+    statuses = {o["status"] for o in record["observations"]}
+    record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
+    record["needs_context"] = CONTEXT in statuses
+    return record

@@ -1,0 +1,30 @@
+name: Synthetic checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scanner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -v
+      - run: python3 -B -m biostat_audit examples/missing.diff --format json
+  r-examples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Install R and testthat from Ubuntu packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y r-base-core r-cran-testthat
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: Rscript --vanilla tests/semantics.R
