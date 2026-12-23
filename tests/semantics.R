@@ -27,3 +27,11 @@ p <- c(0.01, 0.04, 0.30)
 stopifnot(identical(p.adjust(p, "BH"), p.adjust(p, "fdr")))
 stopifnot(!identical(p.adjust(p, "none"), p.adjust(p, "BH")))
 cat("Seed, selection, window and adjustment examples passed.\n")
+
+# Fixed syntax checks. Only local toy literals are used here.
+fields <- list(`F value` = 4, `--arg` = "ok")
+stopifnot(identical(fields$`F value`, 4), identical(fields$`--arg`, "ok"))
+stopifnot(identical(`base`::`mean`(c(2, NA, 6), `na.rm` = TRUE), 4))
+stopifnot(identical(r"--{a "quote" }-" # skip()}--", 'a "quote" }-" # skip()'))
+stopifnot(identical(R'---[test]---', "test"), identical(r"(BH)", "BH"))
+cat("Quoted identifiers and raw character constants passed.\n")

@@ -1,16 +1,25 @@
 """Conservative token scanner for a small subset of R calls, not an R evaluator."""
 import re
-from decimal import Decimal
 from bisect import bisect_right
+from decimal import Decimal
+from typing import NamedTuple
 
 from .model import Fact, number, path_value
 
 TOKEN = re.compile(
-    r"""(?P<space>\s+|\#[^\n]*)|(?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"""
+    r"""(?P<space>\s+|\#[^\n]*)|(?P<raw>[rR]["'])"""
+    r"""|(?P<string>"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*')"""
+    r"""|(?P<quoted>\x60(?:\\[\s\S]|[^\x60\\])+\x60)"""
     r"""|(?P<num>(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?L?)"""
     r"""|(?P<name>[A-Za-z_.][\w.]*)|(?P<op>:::|::|<-|==|!=|>=|<=|\|>|%>%|.)"""
 )
+RAW_OPEN = re.compile(r"""[rR](["'])(-*)([({\[])""")
+SIMPLE_NAME = re.compile(r"(?:[A-Za-z]|\.(?!\d))[\w.]*")
+RESERVED = {"if", "else", "for", "in", "repeat", "while", "next", "break", "function", "TRUE",
+            "FALSE", "NULL", "Inf", "NaN", "NA", "NA_integer_", "NA_real_", "NA_complex_",
+            "NA_character_", "..."}
 PAIRS = {")": "(", "]": "[", "}": "{"}
+CLOSERS = {v: k for k, v in PAIRS.items()}
 ENVIRONMENT = {
     "skip_on_cran", "skip_on_os", "skip_on_ci", "skip_on_covr", "skip_on_bioc",
     "skip_if_not_installed", "skip_on_github_actions", "skip_on_appveyor",
@@ -19,26 +28,60 @@ CALLS = {"set.seed", "p.adjust", "subset", "filter", "skip", "skip_if", "skip_if
          "write.csv", "write.table", "write.csv2", "saveRDS", "writeLines"} | ENVIRONMENT
 
 
-def tokenize(source):
-    if re.search(r'\b[rR]["\']-*[({\[]', source):
-        raise SyntaxError("raw string")
-    tokens, match, stack = [], {}, []
-    for token in TOKEN.finditer(source):
-        if token.lastgroup == "space":
+class Token(NamedTuple):
+    text: str
+    start: int
+    end: int
+
+
+def lex(source):
+    """Consume each whole string, name or comment before considering any syntax inside it."""
+    pos = 0
+    while pos < len(source):
+        m = TOKEN.match(source, pos)
+        if m is None:
+            raise SyntaxError("unsupported token")
+        start, pos = m.span()
+        if m.lastgroup == "space":
             continue
-        s = token.group()
-        if s in ("'", '"', chr(96)):
-            raise SyntaxError("unsupported string or quoted name")
+        text = m.group()
+        if m.lastgroup == "raw":
+            # R closes a raw string with the paired bracket, exact dash run and same quote.
+            opening = RAW_OPEN.match(source, start)
+            if opening is None:
+                raise SyntaxError("malformed raw string opener")
+            close = CLOSERS[opening[3]] + opening[2] + opening[1]
+            stop = source.find(close, opening.end())
+            if stop < 0:
+                raise SyntaxError("incomplete raw string")
+            pos = stop + len(close)
+            text = source[start:pos]
+        elif m.lastgroup == "quoted":
+            name = text[1:-1]
+            if "\\" in re.sub(r"\\[\\\x60]", "", name):
+                raise SyntaxError("unsupported escape in quoted name")
+            # Operators and punctuation inside quoted names must never become syntax.
+            if SIMPLE_NAME.fullmatch(name) and name not in RESERVED:
+                text = name
+        elif text in ("'", '"', chr(96)):
+            raise SyntaxError("incomplete string or quoted name")
+        yield Token(text, start, pos)
+
+
+def tokenize(source):
+    tokens, match, stack = [], {}, []
+    for token in lex(source):
+        s = token.text
         if s in PAIRS.values():
             stack.append(len(tokens))
             if len(stack) > 100:
                 raise SyntaxError("nesting limit")
         elif s in PAIRS:
-            if not stack or tokens[stack[-1]].group() != PAIRS[s]:
+            if not stack or tokens[stack[-1]].text != PAIRS[s]:
                 raise SyntaxError("unbalanced group")
             match[stack.pop()] = len(tokens)
         tokens.append(token)
-    if stack or tokens and tokens[-1].group() in ("<-", "=", "|>", "%>%", ",", "::"):
+    if stack or tokens and tokens[-1].text in ("<-", "=", "|>", "%>%", ",", "::"):
         raise SyntaxError("partial expression")
     return tokens, match
 
@@ -67,8 +110,14 @@ ADJUST = {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"}
 
 
 def text_literal(arg):
-    if arg and len(arg) == 1 and arg[0][0] in ("'", '"') and "\\" not in arg[0]:
-        return arg[0][1:-1]
+    if not arg or len(arg) != 1:
+        return None
+    s = arg[0]
+    opening = RAW_OPEN.match(s)
+    if opening:
+        return s[opening.end():-(2 + len(opening[2]))]
+    if s[0] in ("'", '"') and "\\" not in s:
+        return s[1:-1]
     return None
 
 
@@ -128,6 +177,10 @@ def predicate(expr, window=False):
             result.append(n)
         elif w[0] in ("'", '"'):
             result.append(("text", w[1:-1]))
+        elif RAW_OPEN.match(w):
+            result.append(("text", text_literal((w,))))
+        elif w.startswith(chr(96)):
+            result.append(("quoted", w))
         elif w in CONTINUE or w in ("(", ")") or re.fullmatch(r"[A-Za-z_.][\w.]*", w):
             result.append(w)
         else:
@@ -156,7 +209,7 @@ def expression_end(words, tokens, pairs, source, start):
         if words[i] in (";", ",", "}", "]", ")"):
             break
         if (i > start and words[i-1] not in CONTINUE
-                and "\n" in source[tokens[i-1].end():tokens[i].start()]):
+                and "\n" in source[tokens[i-1].end:tokens[i].start]):
             break
         i = pairs.get(i, i) + 1
     return i
@@ -164,7 +217,7 @@ def expression_end(words, tokens, pairs, source, start):
 
 def extract(source, first, filters, windows):
     tokens, pairs = tokenize(source)
-    words = [t.group() for t in tokens]
+    words = [t.text for t in tokens]
     breaks = [i for i, c in enumerate(source) if c == "\n"]
     facts = []
     blocks = []
@@ -180,8 +233,8 @@ def extract(source, first, filters, windows):
             stop = expression_end(words, tokens, pairs, source, i+2)
             rule, value = predicate(words[i+2:stop], name in windows)
             scope = tuple(desc for end, desc in blocks if end > i and desc is not None)
-            facts.append(Fact(rule, (scope, name), value, first + bisect_right(breaks, tokens[i].start()),
-                              first + bisect_right(breaks, tokens[stop-1].start())))
+            facts.append(Fact(rule, (scope, name), value, first + bisect_right(breaks, tokens[i].start),
+                              first + bisect_right(breaks, tokens[stop-1].start)))
             continue
         if words[i+1] != "(":
             continue
@@ -210,8 +263,8 @@ def extract(source, first, filters, windows):
             return args[pos] if pos is not None and pos < len(args) else None
 
         def add(rule, key, value):
-            begin = first + bisect_right(breaks, tokens[i].start())
-            last = first + bisect_right(breaks, tokens[end].start())
+            begin = first + bisect_right(breaks, tokens[i].start)
+            last = first + bisect_right(breaks, tokens[end].start)
             facts.append(Fact(rule, (scope, *key), value, begin, last))
 
         if name in ENVIRONMENT or name in ("skip", "skip_if", "skip_if_not", "expect_equal"):
@@ -256,10 +309,6 @@ def extract(source, first, filters, windows):
             if package and package != allowed:
                 continue
             dest = get("con" if name == "writeLines" else "file", 1)
-            value = None
-            if dest and len(dest) == 1:
-                s = dest[0]
-                if s[0] in ("'", '"') and "\\" not in s:
-                    value = path_value(s[1:-1])
+            value = path_value(text_literal(dest))
             add("BSA-10", (name,), value)
     return facts
