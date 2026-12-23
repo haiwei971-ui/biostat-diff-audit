@@ -4,8 +4,10 @@ import json
 import sys
 from pathlib import Path
 
+from . import __version__
 from .audit import audit
 from .patch import LIMIT, parse as parse_patch
+from .policy import load_policy
 from .repository import diff_commits
 from .qc import checklist
 from .sarif import sarif
@@ -40,8 +42,10 @@ def markdown(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"biostat-diff-audit {__version__}")
     parser.add_argument("patch", nargs="?", help="UTF-8 unified diff, or - for stdin")
     parser.add_argument("--format", choices=("json", "markdown", "sarif"), default="markdown")
+    parser.add_argument("--policy", type=Path, help="Trusted JSON policy file defining scope lists")
     parser.add_argument("--sarif-paths", action="store_true",
                         help="Include relative patch paths in SARIF artifactLocation.uri (opt-in)")
     parser.add_argument("--protected-root", action="append", help="Repeatable. Replaces inputs")
@@ -72,10 +76,11 @@ def main():
         else:
             with Path(args.patch).open("rb") as stream:
                 raw = stream.read(LIMIT + 1)
+        policy_file = load_policy(args.policy) if args.policy is not None else {}
         supplied = dict(roots=args.protected_root, frames=args.frame, denominators=args.denominator,
                         columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
-        report = audit(raw, strict_context=args.strict_context, preset=args.preset,
-                       **{k: v for k, v in supplied.items() if v is not None})
+        merged = {**policy_file, **{k: v for k, v in supplied.items() if v is not None}}
+        report = audit(raw, strict_context=args.strict_context, preset=args.preset, **merged)
         if comparison:
             report["comparison"] = comparison
         if args.local_index or (args.format == "sarif" and args.sarif_paths):

@@ -116,6 +116,8 @@ Each supplied option replaces its own defaults. For example, to review a count c
 python3 -B -m biostat_audit change.diff --denominator total --analysis-column value
 ```
 
+Teams can store these lists in a trusted JSON file (`protected_roots`, `frames`, `denominators`, `columns`, `filters`, `windows`) and pass `--policy biostat-policy.json`; explicit CLI flags override matching file entries. Use `--version` to print the installed version.
+
 R also recognizes simple subset and dplyr::filter predicates. A time field such as day or week takes precedence over the general filter rule. A literal change in a time predicate is a cue to check units and boundaries. The scanner cannot prove that two predicates are logically equivalent. Python recognizes explicit on keys in pandas.merge and similar method calls on named objects. Dynamic keys, index joins, computed fill values and unknown methods may require context. A user-defined merge method can resemble pandas. Only visible local imports are considered.
 
 ## Default-context diffs

@@ -86,6 +86,11 @@ def denominator(node, frames):
         obj = node.args[0]
         if isinstance(obj, ast.Name) and obj.id in frames:
             return ("rows", obj.id)
+        if (isinstance(obj, ast.Call) and isinstance(obj.func, ast.Attribute)
+                and obj.func.attr == "unique" and not obj.args and not obj.keywords):
+            field = column(obj.func.value, frames)
+            if field:
+                return ("unique", *field, False)
     if isinstance(node.func, ast.Attribute) and node.func.attr == "nunique":
         field = column(node.func.value, frames)
         drop = literal(arg(node, "dropna", 0), True)

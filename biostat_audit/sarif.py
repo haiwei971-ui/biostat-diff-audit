@@ -1,11 +1,12 @@
 """Render advisory findings as SARIF 2.1.0. No source snippets are emitted."""
 import hashlib
 
+from . import __version__
 from .model import QUESTIONS
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 TOOL_NAME = "Harvey Biostat Diff Audit"
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = __version__
 TOOL_URI = "https://github.com/haiwei971-ui/biostat-diff-audit"
 MEDIUM_RULES = {"BSA-02", "BSA-07", "BSA-08"}
 

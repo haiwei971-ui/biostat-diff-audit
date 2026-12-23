@@ -3,7 +3,8 @@ DEFAULTS = dict(roots=("inputs",), frames=("frame", "df"), denominators=("denom"
                 columns=("score",), filters=("keep", "eligible"), windows=("in_window",))
 CDISC = dict(
     roots=("inputs", "data", "raw", "sdtm", "adam", "SDTM", "ADaM"),
-    frames=("frame", "df", "adsl", "adae", "adlb", "advs", "ADSL", "ADAE", "ADLB", "ADVS"),
+    frames=("frame", "df", "adsl", "adae", "adlb", "advs", "adtte", "adrs",
+            "ADSL", "ADAE", "ADLB", "ADVS", "ADTTE", "ADRS"),
     denominators=("denom", "denominator", "N", "n_subjects", "n_subj"),
     columns=("score", "AVAL", "BASE", "CHG"),
     filters=("keep", "eligible"), windows=("in_window", "in_visit_window"),

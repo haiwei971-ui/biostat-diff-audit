@@ -2,4 +2,5 @@
 
 from .audit import audit
 
-__all__ = ["audit"]
+__version__ = "0.1.0"
+__all__ = ["audit", "__version__"]

@@ -46,7 +46,7 @@ An unqualified R function is assumed to be the expected implementation. A bare `
 | Option | Preset values |
 | --- | --- |
 | `--protected-root` | inputs, data, raw, sdtm, adam, SDTM, ADaM |
-| `--frame` | frame, df, adsl, adae, adlb, advs, ADSL, ADAE, ADLB, ADVS |
+| `--frame` | frame, df, adsl, adae, adlb, advs, adtte, adrs, ADSL, ADAE, ADLB, ADVS, ADTTE, ADRS |
 | `--analysis-column` | score, AVAL, BASE, CHG |
 | `--denominator` | denom, denominator, N, n_subjects, n_subj |
 | `--filter-name` | keep, eligible |
