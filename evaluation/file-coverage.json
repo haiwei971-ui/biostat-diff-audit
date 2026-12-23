@@ -1,0 +1,230 @@
+[
+  {
+    "id": "public-1",
+    "source_sha256": "8413ba4fe5e49717c031a0ff8027a1637ca7ed667bc1c47d35d3b761f6a67dcf",
+    "original": {
+      "sha256": "f67b5450cc9a360481b9f1578c6dfd3af5ea075c74bd06af8976f37e4c1134ed",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "f67b5450cc9a360481b9f1578c6dfd3af5ea075c74bd06af8976f37e4c1134ed",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    }
+  },
+  {
+    "id": "public-2",
+    "source_sha256": "3cee9778b706b2d058d8f7553501b8ce02041ac67cc05a3879bbfb31b52f9d1f",
+    "original": {
+      "sha256": "ca28791990af2f21a236ec2c88320f2c4571cce0b84a1937209400631a09c8b3",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "signals": [
+        "BSA-02"
+      ]
+    },
+    "expanded": {
+      "sha256": "74ee47be12c4aee408aa32d0d042bffabef421e61e3fa53de5de3d17786a2f48",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "signals": [
+        "BSA-02"
+      ]
+    }
+  },
+  {
+    "id": "public-3",
+    "source_sha256": "ddac3d26130f4bf719d28f4e7ee728317ef4f06b3f6174d53403eeb3c9bc2187",
+    "original": {
+      "sha256": "833fe1e5045f5b62d73cf52927f1b6e46b790795c35614f9437c681a6bbabcf4",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "9188cdfe56c16069caed67111d5c44754944e8618df1052835fbe6472adc0b70",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    }
+  },
+  {
+    "id": "public-4",
+    "source_sha256": "3f5175b8db4a658d94a2487e433116eebb96b3ad94264840c67c2627128952f6",
+    "original": {
+      "sha256": "00449d8b52d854bae340f4a7453bbdaf6fa0798f7e3f0880290a5d11ab9d8a51",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "ed881cd94b05525d21d935470d41c8abaf4084d33fe004e2955a65c534bd47cc",
+      "hunks": 1,
+      "parsed_hunks": 0,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    }
+  },
+  {
+    "id": "public-5",
+    "source_sha256": "3901c0d7b9f6523e31141e0267fe43b11e05ff5514c247f95708b7180cd677f7",
+    "original": {
+      "sha256": "873e7bcd2a349d3574aa4f378451058202dc077a488b8cc796f3022da54c7ca9",
+      "hunks": 1,
+      "parsed_hunks": 0,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "a4d2e87ae4118add90fe65a25005bf85d13382c384d910cc3331951324235673",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "signals": [
+        "BSA-08"
+      ]
+    }
+  },
+  {
+    "id": "public-6",
+    "source_sha256": "6a4433f80093c04ea8a9da944f83823b12d1d465aa8b76245a0be63eb2a39491",
+    "original": {
+      "sha256": "76f086633830ff5757dbed5fffafea33e24dba45e1a5f976f1e7a224468301ef",
+      "hunks": 15,
+      "parsed_hunks": 11,
+      "status": "review",
+      "needs_context": true,
+      "signals": [
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08"
+      ]
+    },
+    "expanded": {
+      "sha256": "1871800f4eb5fd41441e98570f75f35a5187059c95c430a1e98602ab64b253ab",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "review",
+      "needs_context": false,
+      "signals": [
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08",
+        "BSA-08"
+      ]
+    }
+  },
+  {
+    "id": "public-7",
+    "source_sha256": "795694a05a4bec98d82b7760040eaf398d616ca3ba9b328682ec5ab766c9c56c",
+    "original": {
+      "sha256": "c616194726608eda919408cfca088de0042518ff1c608be24c4bc5e31aec36f8",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "9fea40a0321df933c06f1868a33524f4a1f867b8f6503d6af78c370be46dff3d",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    }
+  },
+  {
+    "id": "public-8",
+    "source_sha256": "e94e8d6b448bbf8f1e3bf1f3c07a9a8fe5525147de5e3b8e95c705ea27b896b0",
+    "original": {
+      "sha256": "759cb175c75f4cc68653e11a662c4304894913cb379b642bb61c1c46b12cb995",
+      "hunks": 1,
+      "parsed_hunks": 0,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "02c132259281dc3921bc192c604dcec7475d0fc46afb67307f625c025d6b8a3a",
+      "hunks": 1,
+      "parsed_hunks": 0,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    }
+  },
+  {
+    "id": "public-9",
+    "source_sha256": "a7be9f31d6190327f0922e17fb6bafab3cabe4400d06af7161bc9c1497d5efb7",
+    "original": {
+      "sha256": "1bc966071340e57450403379b72c2cc5df531678fca023f08bc39faf7022ec25",
+      "hunks": 6,
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "7670235e56faaa8d5b3127a73c9f744ca4c2a240a8ddb49cbe831db859ff799a",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "signals": []
+    }
+  },
+  {
+    "id": "public-10",
+    "source_sha256": "31ad6b030de3c3b9d71683f9f9960b9538239f6b46d37b6ee9ebc24ac1da4d48",
+    "original": {
+      "sha256": "3549271218a465b927d272cc5f90d9e3db6d9014fcc485023d65551b5a6f895d",
+      "hunks": 2,
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    },
+    "expanded": {
+      "sha256": "4dd3da5f546e27f992e06bf4c62e3ed334df423eb9a12353e5a24b7077a68c6e",
+      "hunks": 1,
+      "parsed_hunks": 1,
+      "status": "needs_context",
+      "needs_context": true,
+      "signals": []
+    }
+  }
+]

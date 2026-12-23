@@ -116,8 +116,11 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 
 ```bash
 python3 -B -m unittest discover -v
+python3 -B -m evaluation.evaluate
 ```
 
-Run the synthetic evaluation with python3 -B -m evaluation.evaluate. The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
+The 16 rules matched the project labels on 120 synthetic patches and 10 selected statements from public commits. Only 5 of the 10 original file patches parsed completely. With full context, 8 parsed completely. These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
+
+The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 
 A useful contribution is a small synthetic before/after pair, the expected decision and a justification. Include an example that should stay quiet when possible. Keep participant records, credentials, proprietary code, identifiers and confidential analysis plans out of public issues.
