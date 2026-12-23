@@ -1,0 +1,65 @@
+# Run the advisory GitHub Action
+
+The [composite action](../action.yml) uses Bash, Git and Python 3.10 or later. The static scanner has no third-party Python runtime dependencies. It requires no token of its own and makes no network requests. The example uses a read-only Ubuntu runner and pins both actions to commits. The checkout makes the two revisions available locally.
+
+```yaml
+name: Biostat QC
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Review the proposed merge against its base
+        id: qc
+        uses: haiwei971-ui/biostat-diff-audit@496c9901a3aa30c23ef23965cda35d9414949bf9
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: HEAD
+          preset: cdisc
+```
+
+On a pull request this example compares the base with the checked-out merge result. To review a different pair, supply both local commit IDs explicitly. The scanner compares the two endpoints directly. Ensure both are present. Git mode reads all tracked changes in the comparison. Unsupported or binary changes may require preparing a focused text patch.
+
+For an existing UTF-8 unified diff within the checkout, replace the `with` block of the review step with the following input. Omit both revision inputs in this mode.
+
+```yaml
+        with:
+          patch: review/changes.diff
+          strict-context: 'true'
+```
+
+Use a trusted event or reviewed workflow for the job configuration. Use a pinned copy of the scanner when reviewing proposed code from another branch. Treat a contributor-supplied patch as an example unless its digest is independently tied to the intended commits. Avoid privileged triggers and never provide sensitive data, source logs or credentials as inputs. The scanner reads the patch as data and does not execute it.
+
+## Inputs and outputs
+
+| Input | Behavior |
+| --- | --- |
+| `patch` | Relative file inside the workspace. Path traversal and paths outside the workspace are rejected. |
+| `base` | Local Git revision, required in repository mode. Choose exactly one of patch and base. |
+| `head` | Optional target revision for repository mode. Defaults to HEAD. |
+| `preset` | Empty for default behavior, or `cdisc`. |
+| `strict-context` | Set to `'true'` to turn off boundary recovery. Defaults to `'false'`. |
+
+| Output | Meaning |
+| --- | --- |
+| `status` | `review`, `needs_context` or `no_signal` |
+| `needs-context` | Includes context requests even if the overall status is review |
+| `observation-count` | Number of all observations |
+| `patch-sha256` | Digest of bytes actually scanned |
+| `report-json` | Local JSON path available to later steps in the same job |
+| `report-markdown` | Local Markdown QC checklist path for that job |
+
+The Action appends the checklist to the GitHub job summary. Large summaries over 900,000 UTF-8 bytes are replaced by a short notice. The full files remain on the runner for subsequent steps. Nothing is automatically uploaded as an artifact or posted to a pull request. Follow the repository's retention policy for reports.
+
+A successful job means that a report was produced. Review findings and context requests leave the step successful. Invalid inputs, unsupported diff formats, inaccessible revisions and empty comparisons fail the step. Check both status fields and the coverage section before making a decision.
+
+The [repository smoke test](../.github/workflows/checks.yml) uses the local action on the synthetic survival example and verifies all six outputs. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51269934222) and [GitHub action metadata reference](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax).

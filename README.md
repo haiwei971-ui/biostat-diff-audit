@@ -6,6 +6,16 @@ Review statistical code changes that can alter who gets counted, which tests run
 
 [中文说明](docs/review.zh-CN.md) · [Evaluation notes](docs/evaluation.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
+## Try the survival QC example
+
+```bash
+python3 -B -m biostat_audit examples/survival.diff --format markdown
+```
+
+From a trusted checkout, expect three prompts about an event definition, a time field and a removed stratification term. The Markdown report includes a pending QC checklist. The [GitHub Action](docs/github-action.md) writes the checklist to the job summary and creates a matching JSON report. A successful job can contain review findings.
+
+[Survival checks and limits](docs/survival.md) · [Sample checklist](examples/survival-qc.md) · [48 paired results](evaluation/survival-results.csv)
+
 ## Same mean, different denominator
 
 ```diff
@@ -64,7 +74,7 @@ python3 -B -m biostat_audit examples/merge.diff
 
 Expect one BSA-13 review covering keys, join type and loss of a uniqueness check. The [optional pandas example](evaluation/semantics.py) verifies the counts on synthetic values.
 
-## 16 checks in this experiment
+## 19 checks in this experiment
 
 | Rule | Review signal | Example |
 | --- | --- | --- |
@@ -84,6 +94,9 @@ Expect one BSA-13 review covering keys, join type and loss of a uniqueness check
 | BSA-14 | R window unit, cutoff or boundary changes | Day 28 included then excluded |
 | BSA-15 | pandas fill policy introduced or changed | Constant fill or forward to backward fill |
 | BSA-16 | Explicit R p.adjust method changes | BH to none, with fdr treated as an alias of BH |
+| BSA-17 | R survival time, interval, origin or type changes | Start or stop field changes |
+| BSA-18 | Event indicator or censoring derivation changes | CNSR comparison is reversed |
+| BSA-19 | R survival model formula changes | A stratification term is removed |
 
 ### Set the review scope
 
@@ -129,6 +142,10 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 - Limits are 2,000,000 input bytes, 50,000 lines, 32,000 characters per line and 500 file pairs. Supply standard non-combined unified text patches with file headers. Binary diffs, quoted Git paths and metadata-only changes are unsupported.
 - The tool cannot identify authorship, infer misconduct, approve changes or establish regulatory compliance. It is an engineering experiment. Do not use its output as a release gate, electronic signature or validated audit trail.
 
+## Optional local installation
+
+Install a trusted checkout into an isolated Python environment with `python3 -m pip install .`. Run `biostat-diff-audit examples/survival.diff` from this directory. The development version in `pyproject.toml` supports local builds. No published package or software release is required.
+
 ## Reproduce and contribute
 
 ```bash
@@ -136,8 +153,8 @@ python3 -B -m unittest discover -v
 python3 -B -m evaluation.evaluate
 ```
 
-The 16 rules matched the project labels on 120 synthetic patches and 10 selected statements from public commits. The scanner parsed all hunks in **10/10 original GitHub patches** and **10/10 full-context patches**. In the original inputs, 18 of 30 hunks parsed directly and 12 needed boundary recovery. Two fully parsed files still needed information about skip conditions or tolerances. See [the paired replay](docs/evaluation.md#parser-replay-on-the-same-ten-files). These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
+The scanner matched project labels on the 120 original synthetic patches, 48 additional survival examples and 10 selected statements from public commits. The public excerpts cover earlier rules only. The scanner parsed all hunks in **10/10 original GitHub patches** and **10/10 full-context patches**. In the original inputs, 18 of 30 hunks parsed directly and 12 needed boundary recovery. Two fully parsed files still needed information about skip conditions or tolerances. See [the paired replay](docs/evaluation.md#parser-replay-on-the-same-ten-files). These samples have no independent adjudication. See [per-case results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md).
 
-The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
+The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x and the survival package for the time-to-event examples. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 
 A useful contribution is a small synthetic before/after pair, the expected decision and a justification. Include an example that should stay quiet when possible. Keep participant records, credentials, proprietary code, identifiers and confidential analysis plans out of public issues.

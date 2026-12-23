@@ -1,10 +1,27 @@
 # Experimental evaluation · 23 December 2026
 
-All ten original GitHub patches now have every hunk parsed. Of 30 hunks, 18 parsed directly and 12 required paired boundary recovery. The full-context replay used no recovery. Two files still require semantic context. The 120 synthetic and ten excerpt decisions are unchanged.
+All ten original GitHub patches now have every hunk parsed. Of 30 hunks, 18 parsed directly and 12 required paired boundary recovery. The full-context replay used no recovery. Two files still require semantic context. The 120 original synthetic and ten public excerpt decisions are unchanged. An additional 48 survival examples exercise three new checks.
 
 [Per-case comparison](../evaluation/results.csv) · [Per-rule counts](../evaluation/metrics.json) · [File coverage](../evaluation/file-coverage.json) · [Independent review instructions](independent-review.md)
 
-## What was measured
+## Survival checks
+
+[48-case comparison](../evaluation/survival-results.csv) · [Pinned labels](https://github.com/haiwei971-ui/biostat-diff-audit/commit/d8079dad1fc022a3f466686435aee66142d4baa5) · [Implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/496c9901a3aa30c23ef23965cda35d9414949bf9)
+
+| Check | Correct reviews | Quiet controls | Correct context requests | Exact decisions |
+| --- | ---: | ---: | ---: | ---: |
+| BSA-17 · Time and interval | 6/6 | 6/6 | 4/4 | 16/16 |
+| BSA-18 · Event and censoring | 6/6 | 6/6 | 4/4 | 16/16 |
+| BSA-19 · Formula | 6/6 | 6/6 | 4/4 | 16/16 |
+| **Survival only** | **18/18** | **18/18** | **12/12** | **48/48** |
+
+The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/80f862465a91feefaf587d63a47d10adb4e3c517) emitted no observations on these inputs, matching only the 18 controls. The first development run matched 47/48. Moving a formula to an explicit named argument created unnecessary context requests. The scanner now pairs the nested outcome by the enclosing model target. The labels and patch digests were held fixed. This was a development correction on visible examples.
+
+Across the two synthetic sets there are 66 expected reviews, 66 quiet controls and 36 context requests. The 19-rule scanner matched all 168. The public inputs below do **not** evaluate the three survival checks. There are no independent clinical programmer labels. Treat these counts as regression evidence and avoid inferring an error rate for future projects.
+
+The [CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51269934222) ran 82 Python tests, evaluated fixed synthetic values with R 4.3.3 and survival 3.5.8, and checked all six Action outputs. The R checks verified the event counts, start–stop representation and number of model terms. They never execute the supplied diffs.
+
+## Original 16-rule comparison
 
 The [initial design and challenge cases](https://github.com/haiwei971-ui/biostat-diff-audit/commit/62b0d28b8971ba4ebfce7ce194d5ea5cbcdb94c9) preceded the first scanner. The [64 additional cases and ten public selections](https://github.com/haiwei971-ui/biostat-diff-audit/commit/e8ebadb3fe7490d77c402f008d331e376ccb324c) preceded the [16-rule implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/362963f1c2269e52aa86798472e4fe947c0abc38). The implementer saw the inputs and supplied the labels. The initial Python parser struggled with indented statements following a leading comment. The expanded implementation retries this case. These data therefore measure regression behavior, with no blinded validation or population error estimate.
 
@@ -83,7 +100,7 @@ For review, generate a focused diff with enough context to include complete stat
 
 ## Reproduce
 
-Use a trusted checkout of this project. The default tests run offline. The optional semantics checks use synthetic values in R with testthat or Python with NumPy and pandas.
+Use a trusted checkout of this project. The default tests run offline. The optional semantics checks use synthetic values in R with testthat and survival or Python with NumPy and pandas.
 
 ```bash
 python3 -B -m unittest discover -v
@@ -131,3 +148,20 @@ diff -u evaluation/results.csv "$cache/results.csv"
 ```
 
 The scanner is advisory. It cannot establish regulatory compliance, statistical validity, an independent audit history or readiness to gate a release.
+
+## Reproduce the survival baseline
+
+Use the current evaluation code against a trusted copy of the earlier package. A full project history is needed. The older scanner exits 1 on the expanded cases because it lacks the survival checks.
+
+```bash
+set -euo pipefail
+stage="$(mktemp -d)"
+git archive 80f862465a91feefaf587d63a47d10adb4e3c517 biostat_audit | tar -x -C "$stage"
+cp -R evaluation tests "$stage/"
+(
+  cd "$stage"
+  python3 -B -m evaluation.evaluate --details > prior.json || test "$?" -eq 1
+)
+python3 -B -m evaluation.compare_survival "$stage/prior.json" > "$stage/paired.csv"
+diff -u evaluation/survival-results.csv "$stage/paired.csv"
+```

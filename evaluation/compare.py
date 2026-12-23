@@ -19,7 +19,8 @@ def observations(row):
 
 
 def compare(cache, previous, upstream):
-    prior = index([r for suite in previous.values() for r in suite["cases"]])
+    # The historical general comparison predates the separate survival suite.
+    prior = index([r for suite in ("synthetic", "public") for r in previous[suite]["cases"]])
     general = index(upstream)
     control = general.pop("upstream-smoke")
     if "ASSERTION_WEAKENED" not in control["rules"]:
