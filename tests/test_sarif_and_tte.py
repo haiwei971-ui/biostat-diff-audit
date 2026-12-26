@@ -57,7 +57,9 @@ class SarifOutputTests(unittest.TestCase):
         self.assertEqual(doc["version"], "2.1.0")
         run = doc["runs"][0]
         self.assertEqual(run["tool"]["driver"]["version"], TOOL_VERSION)
-        self.assertEqual(len(run["tool"]["driver"]["rules"]), 20)
+        ids = {rule["id"] for rule in run["tool"]["driver"]["rules"]}
+        self.assertEqual(ids, set(rep["rules"]) | {"scope", "coverage"})
+        self.assertEqual(len(rep["rules"]), 19)
         self.assertEqual(len(run["results"]), 1)
         res = run["results"][0]
         self.assertEqual(res["ruleId"], "BSA-18")

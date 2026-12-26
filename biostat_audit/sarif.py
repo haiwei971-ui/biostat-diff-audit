@@ -13,7 +13,7 @@ MEDIUM_RULES = {"BSA-02", "BSA-07", "BSA-08"}
 
 
 def _rule_level(rule):
-    if rule == "coverage" or rule in MEDIUM_RULES:
+    if rule in ("coverage", "scope") or rule in MEDIUM_RULES:
         return "note"
     return "warning"
 

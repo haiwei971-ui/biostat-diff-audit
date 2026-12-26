@@ -128,9 +128,9 @@ R also recognizes simple subset and dplyr::filter predicates. A time field such 
 
 ## Default-context diffs
 
-If a fragment is incomplete, the scanner checks for matching unchanged boundaries on both sides. It can supply missing structure around indented Python suites, numeric sequences and R test blocks. This fallback keeps all edits and original coordinates. It never reads source files from a patch. A malformed edit or an unsupported boundary can still require more context.
+For incomplete hunks the default `paired-3` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, adjacent tests and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
 
-The `paired-2` parser also handles R function bodies, cropped neighboring calls and tests starting at line one. It matches shared delimiter positions across edits and leaves unknown enclosing calls unresolved. When several identical calls occur, the scanner pairs untouched copies first. This preserves the location of an inserted test skip or a deleted seed.
+A `coverage` note can indicate a fragment the scanner could not parse. A `scope` note means the scanner parsed the visible edits but needs the enclosing call or function to interpret them. Both set `needs_context`. Check that flag even when `status` is `review`. With a trusted checkout, repeat the comparison with `--whole-file`.
 
 The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_recovery` to locate them. Use `--strict-context` to disable the fallback. Omitted definitions or scopes may change the result, so review important findings against complete functions.
 
@@ -171,11 +171,12 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | Input | Parsed hunks | Files with every hunk parsed |
 | --- | ---: | ---: |
 | GitHub three-line patches, strict | 32/121 | 2/20 |
-| [Previous default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/b02234c6e0371b27131e82c2f3b1becc8e2296ce) | 73/121 | 5/20 |
-| Current default | **102/121** | **14/20** |
+| [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/b02234c6e0371b27131e82c2f3b1becc8e2296ce) | 73/121 | 5/20 |
+| [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 102/121 | 14/20 |
+| Current default, paired-3 | **121/121** | **20/20** |
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
-Whole-file mode combines the changes in each file into one hunk. Eleven complete files still contain unresolved checks. These figures describe parsing coverage.
+The default parsed 32 hunks directly and recovered 89 using the patch alone. Twelve files still requested context. Whole-file mode combines each file into one hunk, with 11 files requesting context. The two modes agreed on the top-level status for 18/20 files. See [the differences and replay commands](docs/evaluation.md#reproduce-the-pharmaverse-replay) before interpreting these figures.
 
 The scanner matched project labels on [168 synthetic examples](evaluation/metrics.json), [10 general public excerpts](evaluation/results.csv) and [20 Pharmaverse excerpts](evaluation/pharmaverse-results.csv). All 30 hunks in the ten general public patches parsed. The examples have no independent adjudication. See [how to run a separate review](docs/independent-review.md).
 

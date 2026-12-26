@@ -1,6 +1,6 @@
 # Experimental evaluation · 26 December 2026
 
-On the same 121 GitHub hunks from 20 Pharmaverse commits, the default parser now covers **102/121 (84.3%)**, up from **73/121 (60.3%)**. Fourteen files have no missing hunks, up from five. With complete source context, all 20 files parse and 11 still require semantic clarification.
+The default scanner parsed all **121/121 hunks in 20/20 files** using only the original GitHub patches. The prior default parsed 102 hunks across 14 complete files. Strict parsing still covers 32 hunks. The improvement came from paired recovery of 19 additional R fragments. Twelve files still need more context for at least one decision.
 
 The 19 checks matched the project labels for 20 selected Pharmaverse excerpts, 10 earlier public excerpts and 168 synthetic examples. The labels and samples were visible during development. These are regression results.
 
@@ -39,23 +39,23 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | ID and source | Selected change | Expected | Direct hunks | Default with recovery | Full file (`expanded`) |
 | --- | --- | --- | ---: | ---: | --- |
 | [1 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/c339dd32193d41b9de7ef8cd6907155ba0eb02e1) | Cox interaction covariate `AGE` to `age` | BSA-19 · review | 0/3 | 3/3 | needs_context · BSA-19 |
-| [2 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/edf6af394758a8f31ec135444be2133c99c7fb28) | `+ strata(strata_data)` absent in paired branch | BSA-19 · review | 5/12 | 7/12 | no_signal |
+| [2 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/edf6af394758a8f31ec135444be2133c99c7fb28) | `+ strata(strata_data)` absent in paired branch | BSA-19 · review | 5/12 | 12/12 | no_signal |
 | [3 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/9f8462bbf7358701a1759c7719b3924275ee12fa) | Cox interaction term `armcd` to `arm` | BSA-19 · review | 0/18 | 18/18 | needs_context · BSA-17, BSA-18 |
-| [4 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/1c298a00fba89cdfd1ebb6f15a9db5344870256e) | `Surv(time_to_event, event) ~ arm` refactored in `coxph` | BSA-19+BSA-17+BSA-18 · review | 3/6 | 3/6 | review · BSA-17, BSA-18, BSA-19 |
+| [4 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/1c298a00fba89cdfd1ebb6f15a9db5344870256e) | `Surv(time_to_event, event) ~ arm` refactored in `coxph` | BSA-19+BSA-17+BSA-18 · review | 3/6 | 6/6 | review · BSA-17, BSA-18, BSA-19 |
 | [5 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/ed2114fec4a2153ed11cc0fd4d8bb51de9fe1526) | Multi-line `survfit` changed time, event and arm | BSA-19+BSA-17+BSA-18 · review | 3/3 | 3/3 | review · BSA-11, BSA-17, BSA-18, BSA-19 |
 | [6 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/0937cf6039c2771bb7fead858ffa7035665089ee) | `survival::` added to `coxph`, `Surv` and `strata` | BSA-19 · no_signal | 1/4 | 4/4 | needs_context · BSA-03 |
-| [7 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/8d457cf4077043674717eced4e822726889bbf08) | `survival::` removed on standalone `Surv` formula | BSA-19 · no_signal | 0/2 | 1/2 | needs_context · BSA-19 |
-| [8 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/b47dea2f832e7f3b789f92f194c33efd271c9abd) | `dplyr::` added to `mutate(is_event = CNSR == 0)` | BSA-18 · no_signal | 0/3 | 0/3 | no_signal |
+| [7 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/8d457cf4077043674717eced4e822726889bbf08) | `survival::` removed on standalone `Surv` formula | BSA-19 · no_signal | 0/2 | 2/2 | needs_context · BSA-19 |
+| [8 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/b47dea2f832e7f3b789f92f194c33efd271c9abd) | `dplyr::` added to `mutate(is_event = CNSR == 0)` | BSA-18 · no_signal | 0/3 | 3/3 | no_signal |
 | [9 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/fb2084794cdda41773946a3aeef7640223834e66) | `Surv(...)` formula text edited inside `stop()` string | BSA-19 · no_signal | 3/4 | 4/4 | no_signal |
 | [10 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/360c0143c336a71a266ad6544b7ac1ea78841cbf) | Roxygen example `mutate(is_event = CNSR == 0)` removed | BSA-18 · no_signal | 3/7 | 7/7 | no_signal |
-| [11 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/30989ef00ad1dcc941d6c143ff0e52b5e9095b9d) | `CNSR = !!cnsr_val` dynamic injection in `derive_param_tte` | BSA-18 · needs_context | 9/23 | 18/23 | needs_context · BSA-11, BSA-18 |
+| [11 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/30989ef00ad1dcc941d6c143ff0e52b5e9095b9d) | `CNSR = !!cnsr_val` dynamic injection in `derive_param_tte` | BSA-18 · needs_context | 9/23 | 23/23 | needs_context · BSA-11, BSA-18 |
 | [12 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/7f253c0c83959ec84c57ef12fae62ce5baa8e3f6) | Dynamic `as.formula(x)` passed to `coxph` | BSA-19 · needs_context | 3/7 | 7/7 | needs_context · BSA-19 |
 | [13 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/d77f569b3035588e3447baf0a4afb189ffc0bc56) | Comment on CDISC `censor == 0` convention added | BSA-18 · no_signal | 0/1 | 1/1 | no_signal |
 | [14 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/e062ba6191b14a693036b55a5b930e5817f0cd44) | `skip_on_ci()` added in `g_km` tests | BSA-02 · review | 0/6 | 6/6 | review · BSA-02 |
 | [15 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/c4d6063dfde0821f4ed48f4461b5df6af8939acd) | Pairwise Cox `expect_equal` tolerance `1e-7` to `1e-6` | BSA-03 · review | 0/8 | 8/8 | review · BSA-03 |
 | [16 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/833a60153134a77f13b25e9fa5f0e4766e644738) | `aval = mean(aval, na.rm = TRUE)` added in summary test | BSA-05 · review | 0/1 | 1/1 | review · BSA-05 |
 | [17 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/5b929efde5dfb8529761a8ca57415f67ed9d154c) | `set.seed` generator configuration changed | BSA-07 · review | 1/1 | 1/1 | review · BSA-07 |
-| [18 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/2e9a5d7e9f396c7b8c1dc4578e95de84e38f23b1) | `%>%` migrated to `\|>` on unchanged `ARMCD` filter | BSA-11 · no_signal | 0/9 | 7/9 | needs_context · BSA-11 |
+| [18 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/2e9a5d7e9f396c7b8c1dc4578e95de84e38f23b1) | `%>%` migrated to `\|>` on unchanged `ARMCD` filter | BSA-11 · no_signal | 0/9 | 9/9 | needs_context · BSA-11 |
 | [19 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/0c3ed38ac7aa77c9a0a99cab73e0a9e58f9ea942) | `SUPPQUAL` `left_join(pivoted[[i]], by = by_vars)` | BSA-13 · needs_context | 1/2 | 2/2 | needs_context · BSA-13 |
 | [20 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/0b4c257f7e1963c18dabd54753f9aa72b864da25) | `dplyr::group_vars` inside default `expect_equal` | BSA-03 · no_signal | 0/1 | 1/1 | no_signal |
 
@@ -63,15 +63,37 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 
 | Same pinned inputs | Direct | Recovered | Total parsed | Complete files | Files with context requests |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Previous default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
-| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/ecab155c9ed067293a98ff111c9aab005dd6bded) | 32 | 70 | 102/121 | 14/20 | 13/20 |
+| [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
+| [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
+| Current default, paired-3 | 32 | 89 | **121/121** | **20/20** | 12/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.
 
-The default recovered 29 additional hunks while retaining every prior non-coverage observation. The new observations include a test skip at line 2 in case 14 and two context requests in case 11 (`BSA-11` and `BSA-18`). The 70 recoveries include 41 test blocks, 4 trailing function headers and 25 paired R context edges.
+The original 70 recoveries and all prior observations from statistical checks remain present. The following groups account for all 19 additional recoveries. The [saved results](../evaluation/pharmaverse-coverage.json) record file and hunk numbers, original coordinates and methods.
 
-- **Remaining gaps.** Cases 2, 4, 7, 8, 11 and 18 have 19 unresolved hunks. Nine have an unmatched delimiter on an edited line. Ten lack a visible enclosing call. Use `--repo` and `--base` with `--whole-file` if both commits are available. The default `git diff -W` may still crop long calls.
+| Recovery method | Hunks | Case IDs | Evidence required |
+| --- | ---: | --- | --- |
+| `r-arguments` | 6 | 2, 4, 11 | A comma-separated list with at least two stable fields and shared closing positions. A changed argument with an unknown callee requests scope. |
+| `r-formals` | 5 | 2, 11 | Matching visible parameters and a closing parenthesis at the beginning of a function body. |
+| `r-namespace` | 4 | 7, 8 | The same open call, assignment target and test title, with a recognized package qualifier added or removed. |
+| `r-function-split` | 2 | 4 | A sequence of named function definitions with an anchored shared edge. The new enclosing scope needs review. |
+| `r-test-sequence` | 2 | 18 | A common test boundary, literal test headers and corresponding pipe operators around visible calls. |
+
+The scanner applies the normal rule extractors to the original edit lines surrounded by paired grouping delimiters. It never substitutes an omitted callee. A `scope` note marks uncertainty about the enclosing code after structural recovery. Seven such notes occur in cases 2, 4 and 11. Strict mode skips recovery entirely.
+
+### How the two inputs differ
+
+Top-level statuses agree on **18/20** files. Ordered observations including rule, status and old/new coordinates agree on **16/20**. Cases 3 and 11 have the same status with different observation lists. Two files change status when the missing context becomes available.
+
+| Case | Short patch | Whole file | Reason to inspect |
+| --- | --- | --- | --- |
+| 2 | `needs_context` | `no_signal` | The short patch contains edited argument lists without their enclosing calls. Both model branches remain visible in the complete file. |
+| 4 | `needs_context` | `review` | Model expressions move between different hunks. The whole file pairs them and flags BSA-17, BSA-18 and BSA-19. |
+
+These results measure parsing coverage on visible development samples. They do not establish generalization to other repositories or the correctness of the changes.
+
+- **Reviewer action.** Inspect the `needs_context` flag, including on parsed hunks. Compare both revisions using `--repo`, `--base` and `--whole-file` when the surrounding calls are available.
 - **Whole-file replay.** The [replay script](../evaluation/replay_git.py) verifies the original patch and after-image digests, reconstructs both sides of each selected file and writes normalized text to temporary Git objects. Each comparison produces one complete hunk. Strict scanning reproduced the expanded rules, statuses and old/new line coordinates on 20/20 pairs. These temporary endpoints represent individual files and do not reconstruct entire upstream repositories.
 - **Excerpt versus full-function context.** In `pharmaverse-1`, the selected line renames `AGE` to `age` (`BSA-19 · review`); the full test block reassigns `mod <- coxph(...)` twice (`armcd * age` and `arm * age`), so whole-file matching abstains (`needs_context · BSA-19`) rather than guessing which assignment corresponds to which prior call. In `pharmaverse-2`, the selected pair contrasts the stratified and unstratified `coxph` lines, whereas the full function retains both branches inside a new `if (any(is_event == TRUE))` guard (`no_signal`). Always confirm excerpts against full function context.
 - **Package code versus study TLG scripts.** `admiral` and `tern` are reusable clinical R libraries that pass column names and expressions through parameters (`!!cnsr_val`, `as.formula(x)`, `by_vars`), which naturally exercise `needs_context` abstentions alongside direct `Surv`/`coxph`/`survfit` formulas in unit tests and modeling functions. These results do not measure sensitivity or specificity on confidential study-specific ADaM or TLG scripts.
@@ -223,7 +245,7 @@ diff -u evaluation/survival-results.csv "$stage/paired.csv"
 
 ## Reproduce the Pharmaverse replay
 
-Fetch the 20 pinned commits and after-image files from `pharmaverse/admiral` and `pharmaverse/tern` into a disposable directory outside the repository, then verify excerpt digests, whole-file coverage and the pre-survival `80f8624` comparison.
+For a patch-only replay, start with a new directory containing only the 20 saved commit responses. The check compares the original patch digests, counts, recovery records, decisions and line coordinates to the pinned JSON. This mode only needs the commit JSON from each upstream project. It skips source expansion.
 
 ```bash
 set -euo pipefail
@@ -231,6 +253,18 @@ pcache="$(mktemp -d)"
 while IFS=$'\t' read -r repo sha file
 do
   gh api "repos/$repo/commits/$sha" > "$pcache/$sha.json"
+done < <(jq -r '.[] | [.repo, .sha, .file] | @tsv' evaluation/pharmaverse.json)
+
+python3 -B -m evaluation.pharmaverse "$pcache" --patch-only --check
+```
+
+Expected output includes `20/20 complete files, 121/121 hunks (direct 32/121), 89 recovered, 12 requesting context`. Use `--patch-only --strict-context` without `--check` to inspect direct parsing.
+
+For the separate whole-file replay, add the source snapshots to the same directory.
+
+```bash
+while IFS=$'\t' read -r repo sha file
+do
   gh api -H 'Accept: application/vnd.github.raw+json' \
     "repos/$repo/contents/$file?ref=$sha" > "$pcache/$sha.source"
 done < <(jq -r '.[] | [.repo, .sha, .file] | @tsv' evaluation/pharmaverse.json)

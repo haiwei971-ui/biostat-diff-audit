@@ -5,6 +5,9 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-26
 
+- Recover the last 19 cropped R hunks on the pinned sample with `paired-3`. Default coverage reaches 121/121 hunks across 20/20 files. Strict coverage stays at 32/121.
+- Add `scope` as a context note for edited arguments with hidden callees and function boundaries moved across hunks. It carries no automatic decision. The 19 statistical checks are unchanged.
+- Add a JSON-only replay with `python3 -B -m evaluation.pharmaverse CACHE --patch-only --check`. This mode needs no source snapshots.
 - Recover 102 of 121 original Pharmaverse hunks with `paired-2`, up from 73 on the same inputs. Review [coverage by file](docs/evaluation.md#pharmaverse-historical-commit-replay).
 - Add `--whole-file` in repository mode and `whole-file` to the Action. Replay complete files with strict parsing against two local commits.
 - Match untouched calls before duplicate additions and removals. This corrects missed test skips, row exclusions and seed removals. The matching revision changes the policy digest.

@@ -63,6 +63,18 @@ class Action(unittest.TestCase):
             "file-1",
         )
 
+    def test_cropped_call_preserves_scope_in_all_reports(self):
+        raw = (b"--- a/review.R\n+++ b/review.R\n@@ -10,5 +10,5 @@\n"
+               b"   a,\n   b,\n-  value = 1\n+  value = 2\n )\n end()\n")
+        (self.work / "partial.diff").write_bytes(raw)
+        report, doc = self.invoke(BSA_PATCH="partial.diff")
+        self.assertEqual((report["parsed_hunks"], report["recovered_hunks"]), (1, 1))
+        self.assertEqual(report["status"], "needs_context")
+        self.assertEqual(report["observations"][0]["rule"], "scope")
+        self.assertEqual(doc["runs"][0]["results"][0]["ruleId"], "scope")
+        self.assertIn("r-arguments", self.summary.read_text())
+        self.assertIn("scope", self.summary.read_text())
+
     def test_git_report(self):
         def git(*args):
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=qc@example.invalid", *args],

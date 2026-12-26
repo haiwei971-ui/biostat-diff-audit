@@ -20,6 +20,7 @@ TASKS = {
     "BSA-17": "Check the time origin, unit, start and stop boundaries and censoring type against the specification.",
     "BSA-18": "Reconcile events, censoring and missing statuses by group using the documented code mapping.",
     "BSA-19": "Compare the response, adjustment set, strata and interactions with the approved formula.",
+    "scope": "Inspect the enclosing calls and function boundaries in both complete revisions.",
     "coverage": "Supply complete source context and repeat the comparison for the uncovered range.",
 }
 
@@ -30,10 +31,12 @@ def checklist(report):
              "- [ ] Confirm the two revisions, analysis plan version, input digest and policy digest."]
     if report["recovered_hunks"]:
         lines.append("- [ ] Check all recovered boundaries against the original complete functions.")
-    if report["parsed_hunks"] < report["hunks"]:
+    incomplete = report["parsed_hunks"] < report["hunks"]
+    if incomplete:
         lines.append("- [ ] Resolve unparsed hunks before drawing a conclusion.")
-        if report.get("comparison", {}).get("function_context"):
-            lines.append("- [ ] Retry these commits with `--whole-file` and compare the source lines.")
+    if report.get("comparison", {}).get("function_context") and (
+            incomplete or any(row["rule"] == "scope" for row in rows)):
+        lines.append("- [ ] Retry these commits with `--whole-file` and compare the source lines.")
     if not rows:
         lines.append("- [ ] Check unsupported calls and omitted context even though no signal was reported.")
     for n, row in enumerate(rows, 1):

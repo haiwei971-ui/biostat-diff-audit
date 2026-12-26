@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 from . import fragments, patch, presets, python_rules, r_rules
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-2"
+RECOVERY = "paired-3"
 RULESET = "experimental-3"
-RULES = tuple(k for k in QUESTIONS if k != "coverage")
+RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
 REVIEW = "review"
 
@@ -245,7 +245,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             except SyntaxError:
                 if strict_context:
                     raise
-                old, new, method = fragments.recover(hunk, extract)
+                old, new, method, scope = fragments.recover(hunk, extract)
+                if scope:
+                    emit("scope", CONTEXT, *scope)
                 record["recovered_hunks"] += 1
                 record["boundary_recovery"].append(dict(
                     file_index=hunk.file_id, hunk_index=record["hunks"], method=method,

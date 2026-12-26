@@ -145,13 +145,19 @@ def inspect_cdisc(raw, strict=False):
     )
 
 
-def file_inputs(cache):
-    """Return the same original and expanded inputs for both replay modes."""
+def patch_inputs(cache):
+    """Read only saved commit JSON. No after-image or Git checkout is required."""
     for c in read(HERE / "pharmaverse.json"):
         data = read(cache / (c["sha"] + ".json"))
         extract_pharmaverse(c, data)
         body = next(f["patch"] for f in data["files"] if f["filename"] == c["file"]).rstrip("\n")
         header = "--- a/" + c["file"] + "\n+++ b/" + c["file"] + "\n"
+        yield c, header, body
+
+
+def file_inputs(cache):
+    """Return the same original and expanded inputs for both replay modes."""
+    for c, header, body in patch_inputs(cache):
         raw_original = (header + body + "\n").encode()
         source = (cache / (c["sha"] + ".source")).read_bytes()
         full = expand(
@@ -162,19 +168,22 @@ def file_inputs(cache):
         yield c, hashlib.sha256(source).hexdigest(), raw_original, raw_full
 
 
-def coverage_pharmaverse(cache, strict=False):
+def original_result(case, raw, strict):
+    report = inspect_cdisc(raw, strict)
+    return dict(id=case["id"], repo=case["repo"], sha=case["sha"], file=case["file"],
+                direct_parsed_hunks=(report["parsed_hunks"] if strict else
+                                     audit(raw, preset="cdisc", strict_context=True)["parsed_hunks"]),
+                original=report)
+
+
+def coverage_pharmaverse(cache, strict=False, *, patch_only=False):
+    if patch_only:
+        for c, header, body in patch_inputs(cache):
+            yield original_result(c, (header + body + "\n").encode(), strict)
+        return
     for c, source_digest, raw_original, raw_full in file_inputs(cache):
-        direct = audit(raw_original, preset="cdisc", strict_context=True)["parsed_hunks"]
-        yield dict(
-            id=c["id"],
-            repo=c["repo"],
-            sha=c["sha"],
-            file=c["file"],
-            source_sha256=source_digest,
-            direct_parsed_hunks=direct,
-            original=inspect_cdisc(raw_original, strict),
-            expanded=inspect_cdisc(raw_full, strict),
-        )
+        yield dict(**original_result(c, raw_original, strict), source_sha256=source_digest,
+                   expanded=inspect_cdisc(raw_full, strict))
 
 
 def format_signals(row):
@@ -213,6 +222,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="Directory with <sha>.json and <sha>.source files")
     parser.add_argument("--coverage", action="store_true", help="Output whole-file parser and context replay")
+    parser.add_argument("--patch-only", action="store_true",
+                        help="Replay original GitHub hunks using commit JSON alone")
     parser.add_argument("--strict-context", action="store_true", help="Disable paired boundary recovery in coverage mode")
     parser.add_argument("--check", action="store_true", help="Verify exact excerpt scores and saved coverage JSON")
     parser.add_argument("--compare", type=Path, metavar="STAGE_DIR",
@@ -220,6 +231,8 @@ def main():
     parser.add_argument("--details", action="store_true", help="Include per-case rows in summary JSON")
     args = parser.parse_args()
 
+    if args.patch_only and (args.coverage or args.compare or args.details):
+        parser.error("--patch-only is a standalone replay mode")
     if args.compare:
         writer = csv.writer(sys.stdout, lineterminator="\n")
         writer.writerow(["id", "repo", "commit", "rules", "patch_sha256", "expected",
@@ -227,14 +240,18 @@ def main():
         writer.writerows(compare_with_stage(args.cache, args.compare))
         return 0
 
-    if args.coverage:
+    if args.coverage or args.patch_only:
         if args.check and args.strict_context:
             parser.error("--check compares against default boundary-recovery coverage")
-        cov = list(coverage_pharmaverse(args.cache, strict=args.strict_context))
+        cov = list(coverage_pharmaverse(args.cache, strict=args.strict_context, patch_only=args.patch_only))
         if args.check:
-            if cov != read(HERE / "pharmaverse-coverage.json"):
+            expected = read(HERE / "pharmaverse-coverage.json")
+            if args.patch_only:
+                expected = [{k: v for k, v in row.items() if k not in ("expanded", "source_sha256")}
+                            for row in expected]
+            if not cov or cov != expected:
                 raise SystemExit("Pharmaverse coverage differs from evaluation/pharmaverse-coverage.json")
-            for mode in ("original", "expanded"):
+            for mode in (("original",) if args.patch_only else ("original", "expanded")):
                 reports = [row[mode] for row in cov]
                 full = sum(r["parsed_hunks"] == r["hunks"] > 0 for r in reports)
                 parsed = sum(r["parsed_hunks"] for r in reports)

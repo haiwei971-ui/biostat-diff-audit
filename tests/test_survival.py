@@ -65,7 +65,7 @@ class Survival(unittest.TestCase):
     def test_qc_redaction_and_line_numbers(self):
         report = self.check("Surv(t, PRIVATE_FLAG)","Surv(t, 1-PRIVATE_FLAG)", [("BSA-18","review")])
         md = markdown(report)
-        self.assertEqual(set(TASKS), set(RULES) | {"coverage"})
+        self.assertEqual(set(TASKS), set(RULES) | {"coverage", "scope"})
         self.assertIn("- [ ] **1. BSA-18**", md)
         self.assertIn("file 1, new line 1", md)
         self.assertIn("Pending human review", md)

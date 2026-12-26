@@ -1,13 +1,16 @@
 """Offline consistency checks for the Pharmaverse (admiral and tern) commit evaluation."""
+from collections import Counter
 import csv
 import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from evaluation.evaluate import HERE, read
 from evaluation.pharmaverse import (
+    coverage_pharmaverse,
     evaluate_pharmaverse,
     extract_pharmaverse,
     pharmaverse_cases,
@@ -60,18 +63,51 @@ class PharmaverseEvaluationTests(unittest.TestCase):
         total_hunks = sum(r["original"]["hunks"] for r in coverage)
         direct_hunks = sum(r["direct_parsed_hunks"] for r in coverage)
         recovered_total = sum(r["original"]["parsed_hunks"] for r in coverage)
-        self.assertEqual((direct_hunks, recovered_total, total_hunks), (32, 102, 121))
+        self.assertEqual((direct_hunks, recovered_total, total_hunks), (32, 121, 121))
         self.assertEqual(sum(row["original"]["hunks"] == row["original"]["parsed_hunks"]
-                             for row in coverage), 14)
+                             for row in coverage), 20)
         for row in coverage:
             rep = row["original"]
             self.assertEqual(rep["parsed_hunks"], row["direct_parsed_hunks"] + len(rep["recovery"]))
             self.assertEqual(rep["context_rules"].count("coverage"), rep["hunks"] - rep["parsed_hunks"])
+        methods = Counter(r["method"] for row in coverage for r in row["original"]["recovery"])
+        self.assertEqual(methods, {"r-test-block": 41, "r-context-edges": 25, "r-next-function": 4,
+                                   "r-formals": 5, "r-arguments": 6, "r-namespace": 4,
+                                   "r-function-split": 2, "r-test-sequence": 2})
+        # Parsing a hunk cannot resolve an absent callee or pair distant functions.
+        self.assertEqual([r["id"] for r in coverage if "scope" in r["original"]["context_rules"]],
+                         ["pharmaverse-2", "pharmaverse-4", "pharmaverse-11"])
+        self.assertEqual([r["id"] for r in coverage if r["original"]["status"] != r["expanded"]["status"]],
+                         ["pharmaverse-2", "pharmaverse-4"])
+        self.assertEqual(sum(r["original"]["needs_context"] for r in coverage), 12)
         by_id = {row["id"]: row["original"]["decisions"] for row in coverage}
         self.assertIn(dict(rule="BSA-02", status="review", old_line=None, new_line=2),
                       by_id["pharmaverse-14"])
         self.assertIn(dict(rule="BSA-18", status="needs_context", old_line=959, new_line=1480),
                       by_id["pharmaverse-11"])
+
+    def test_patch_only_works_without_sources_or_expansion(self):
+        case = dict(id="sample", repo="sample/code", file="unit.R", sha="a"*40,
+                    minus="set.seed(1)", plus="set.seed(2)")
+        body = "@@ -10,5 +10,5 @@\n   x,\n   y,\n-  value = set.seed(1)\n+  value = set.seed(2)\n )\n print(x)"
+        data = dict(sha=case["sha"], files=[dict(filename=case["file"], patch=body)])
+        from evaluation.evaluate import make_patch
+        excerpt = make_patch("R", "# extracted statement\n  value = set.seed(1)\n",
+                             "# extracted statement\n  value = set.seed(2)\n", "sample")
+        case["patch_sha256"] = hashlib.sha256(excerpt).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            (cache / (case["sha"]+".json")).write_text(json.dumps(data), encoding="utf-8")
+            with patch("evaluation.pharmaverse.read", side_effect=lambda p: [case] if p.name == "pharmaverse.json"
+                       else read(p)), patch("evaluation.pharmaverse.expand", side_effect=AssertionError):
+                row, = coverage_pharmaverse(cache, patch_only=True)
+                direct, = coverage_pharmaverse(cache, strict=True, patch_only=True)
+        self.assertNotIn("expanded", row)
+        self.assertEqual(row["original"]["parsed_hunks"], 1)
+        self.assertEqual(row["original"]["signals"], ["BSA-07"])
+        self.assertEqual(row["original"]["context_rules"], ["scope"])
+        self.assertEqual(direct["original"]["parsed_hunks"], 0)
+        self.assertEqual(direct["original"]["sha256"], row["original"]["sha256"])
 
     def test_documented_sources_and_counts_match_the_pinned_inputs(self):
         text = (HERE.parent / "docs" / "evaluation.md").read_text(encoding="utf-8")

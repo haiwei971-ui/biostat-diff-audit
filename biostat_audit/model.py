@@ -24,6 +24,7 @@ QUESTIONS = {
     "BSA-17": "Which time scale, origin, interval bounds and censoring mode were specified?",
     "BSA-18": "Which values denote events and censoring in the approved mapping?",
     "BSA-19": "Which response, covariates, strata and interactions belong in this model?",
+    "scope": "Which enclosing call or function owns the edit in each complete revision?",
     "coverage": "Supply complete supported source context for manual review.",
 }
 

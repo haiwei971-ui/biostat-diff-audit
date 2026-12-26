@@ -96,6 +96,27 @@
       "recovery": [
         {
           "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-formals",
+          "old_start": 100,
+          "new_start": 102
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-arguments",
+          "old_start": 140,
+          "new_start": 149
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 8,
+          "method": "r-formals",
+          "old_start": 231,
+          "new_start": 243
+        },
+        {
+          "file_index": 1,
           "hunk_index": 9,
           "method": "r-context-edges",
           "old_start": 244,
@@ -107,49 +128,49 @@
           "method": "r-context-edges",
           "old_start": 302,
           "new_start": 330
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 11,
+          "method": "r-arguments",
+          "old_start": 339,
+          "new_start": 378
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 12,
+          "method": "r-arguments",
+          "old_start": 366,
+          "new_start": 405
         }
       ],
       "decisions": [
         {
-          "rule": "coverage",
+          "rule": "scope",
           "status": "needs_context",
           "old_line": null,
-          "new_line": 102
+          "new_line": 152
         },
         {
-          "rule": "coverage",
+          "rule": "scope",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 149
+          "old_line": 342,
+          "new_line": 381
         },
         {
-          "rule": "coverage",
+          "rule": "scope",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 243
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 378
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 405
+          "old_line": 369,
+          "new_line": 408
         }
       ],
-      "parsed_hunks": 7,
+      "parsed_hunks": 12,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage"
+        "scope",
+        "scope",
+        "scope"
       ],
       "signals": []
     },
@@ -546,34 +567,189 @@
     "original": {
       "sha256": "2e4620343cce5e9ce76c742ef56312f01e22dc16c8e251f0b0170bbe5e3fff77",
       "hunks": 6,
-      "recovery": [],
-      "decisions": [
+      "recovery": [
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 71
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-function-split",
+          "old_start": 70,
+          "new_start": 71
         },
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 310
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-arguments",
+          "old_start": 131,
+          "new_start": 310
         },
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 324
+          "file_index": 1,
+          "hunk_index": 6,
+          "method": "r-function-split",
+          "old_start": 145,
+          "new_start": 324
         }
       ],
-      "parsed_hunks": 3,
+      "decisions": [
+        {
+          "rule": "scope",
+          "status": "needs_context",
+          "old_line": 82,
+          "new_line": 190
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 204
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 204
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 204
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 215
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 215
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 215
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": null,
+          "new_line": 215
+        },
+        {
+          "rule": "scope",
+          "status": "needs_context",
+          "old_line": 204,
+          "new_line": 343
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 215,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 223,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 231,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 215,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 223,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 231,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 215,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 223,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 231,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 248,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-19",
+          "status": "needs_context",
+          "old_line": 248,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 248,
+          "new_line": null
+        },
+        {
+          "rule": "BSA-18",
+          "status": "needs_context",
+          "old_line": 248,
+          "new_line": null
+        }
+      ],
+      "parsed_hunks": 6,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
-        "coverage"
+        "scope",
+        "BSA-19",
+        "BSA-17",
+        "BSA-18",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-18",
+        "scope",
+        "BSA-19",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-17",
+        "BSA-17",
+        "BSA-18",
+        "BSA-18",
+        "BSA-18",
+        "BSA-19",
+        "BSA-19",
+        "BSA-17",
+        "BSA-18"
       ],
       "signals": []
     },
@@ -939,21 +1115,28 @@
           "method": "r-next-function",
           "old_start": 19,
           "new_start": 19
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-namespace",
+          "old_start": 69,
+          "new_start": 79
         }
       ],
       "decisions": [
         {
-          "rule": "coverage",
+          "rule": "BSA-19",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 79
+          "old_line": 83,
+          "new_line": 93
         }
       ],
-      "parsed_hunks": 1,
+      "parsed_hunks": 2,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage"
+        "BSA-19"
       ],
       "signals": []
     },
@@ -988,35 +1171,34 @@
     "original": {
       "sha256": "69cfee238e7e170d426e5835de093326e9af6baa7e71fc11267d4287f3c23108",
       "hunks": 3,
-      "recovery": [],
-      "decisions": [
+      "recovery": [
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 3
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-namespace",
+          "old_start": 3,
+          "new_start": 3
         },
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 21
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-namespace",
+          "old_start": 21,
+          "new_start": 21
         },
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 39
+          "file_index": 1,
+          "hunk_index": 3,
+          "method": "r-namespace",
+          "old_start": 39,
+          "new_start": 39
         }
       ],
-      "parsed_hunks": 0,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "coverage",
-        "coverage",
-        "coverage"
-      ],
+      "decisions": [],
+      "parsed_hunks": 3,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -1183,6 +1365,13 @@
         },
         {
           "file_index": 1,
+          "hunk_index": 15,
+          "method": "r-formals",
+          "old_start": 882,
+          "new_start": 1368
+        },
+        {
+          "file_index": 1,
           "hunk_index": 16,
           "method": "r-context-edges",
           "old_start": 892,
@@ -1201,15 +1390,37 @@
           "method": "r-context-edges",
           "old_start": 951,
           "new_start": 1463
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 20,
+          "method": "r-formals",
+          "old_start": 1123,
+          "new_start": 1652
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 21,
+          "method": "r-arguments",
+          "old_start": 1134,
+          "new_start": 1664
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 22,
+          "method": "r-arguments",
+          "old_start": 1183,
+          "new_start": 1714
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 23,
+          "method": "r-formals",
+          "old_start": 1225,
+          "new_start": 1757
         }
       ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1368
-        },
         {
           "rule": "BSA-11",
           "status": "needs_context",
@@ -1223,41 +1434,47 @@
           "new_line": 1480
         },
         {
-          "rule": "coverage",
+          "rule": "scope",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 1652
+          "old_line": 1137,
+          "new_line": 1667
         },
         {
-          "rule": "coverage",
+          "rule": "scope",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 1664
+          "old_line": 1186,
+          "new_line": 1717
         },
         {
-          "rule": "coverage",
+          "rule": "BSA-18",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 1714
+          "old_line": 1229,
+          "new_line": 1762
         },
         {
-          "rule": "coverage",
+          "rule": "BSA-18",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 1757
+          "old_line": 1229,
+          "new_line": 1762
+        },
+        {
+          "rule": "BSA-17",
+          "status": "needs_context",
+          "old_line": 1229,
+          "new_line": 1762
         }
       ],
-      "parsed_hunks": 18,
+      "parsed_hunks": 23,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
         "BSA-11",
         "BSA-18",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage"
+        "scope",
+        "scope",
+        "BSA-18",
+        "BSA-18",
+        "BSA-17"
       ],
       "signals": []
     },
@@ -1992,6 +2209,20 @@
         },
         {
           "file_index": 1,
+          "hunk_index": 7,
+          "method": "r-test-sequence",
+          "old_start": 124,
+          "new_start": 124
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 8,
+          "method": "r-test-sequence",
+          "old_start": 216,
+          "new_start": 216
+        },
+        {
+          "file_index": 1,
           "hunk_index": 9,
           "method": "r-test-block",
           "old_start": 262,
@@ -2000,24 +2231,17 @@
       ],
       "decisions": [
         {
-          "rule": "coverage",
+          "rule": "BSA-11",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 124
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 216
+          "old_line": 128,
+          "new_line": 128
         }
       ],
-      "parsed_hunks": 7,
+      "parsed_hunks": 9,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage"
+        "BSA-11"
       ],
       "signals": []
     },
