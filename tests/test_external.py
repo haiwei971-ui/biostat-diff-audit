@@ -95,3 +95,25 @@ class ExternalReplay(unittest.TestCase):
                 self.assertLess(report["parsed_hunks"], report["hunks"])
                 self.assertEqual(report["decisions"], [dict(rule="coverage", status="needs_context",
                                                             old_line=old, new_line=new)])
+
+    def test_second_holdout_first_score(self):
+        from evaluation.external import reference
+        rows = reference(True)
+        self.assertEqual(digest((HERE / "holdout2-results.json").read_bytes()),
+                         "43bce309252191ec0f0d4c2ce74ad684f822b83c2db0dda93f16c5273f7e0c1d")
+        self.assertEqual(digest((HERE / "external-regression.json").read_bytes()),
+                         "1de487ab0fcfbf06282f24fc0fd171e363088f73c3996f87e5663b982ad7fd34")
+        short = summarize(rows, "original")
+        full = summarize(rows, "expanded")
+        self.assertEqual((short["complete"], short["parsed"], short["hunks"]), (34, 174, 206))
+        self.assertEqual((full["complete"], short["review"], full["review"]), (50, 8, 10))
+        self.assertEqual([50-len(diffs) for diffs in short["differences"].values()], [36, 35, 48, 33])
+        self.assertEqual(short["differences"]["review rules and lines"], ["holdout2-47", "holdout2-50"])
+        self.assertTrue(all(r["assisted"] == r["original"] and not r["windows"] for r in rows))
+        for index in (47, 50):
+            row = rows[index-1]
+            self.assertEqual(row["original"]["decisions"][0]["rule"], "coverage")
+            self.assertTrue(row["original"]["needs_context"])
+            first = row["expanded"]["decisions"][0]
+            self.assertEqual((first["rule"], first["status"], first["new_line"]), ("BSA-02", "review", 1))
+        self.assertEqual(rows[49]["original"]["status"], "review")

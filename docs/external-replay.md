@@ -1,4 +1,6 @@
-# Short patch versus whole file · 26 December 2026
+# First project holdout · 26 December 2026
+
+This report preserves the first score. See [the next evaluation](holdout2.md) for the regression run, the tolerance fix and the second project holdout.
 
 The scanner gave the same top-level status for **37 of 50 held-out changes** and the same ordered observations for **32 of 50**. One short patch hid an assertion whose tolerance increased tenfold. Reviewers should inspect the complete call before relying on a quiet result.
 
@@ -35,7 +37,7 @@ Each row includes six implementation changes and four test changes. Failed parse
 
 ## Cases for follow-up
 
-- [External 35](https://github.com/tidymodels/yardstick/commit/8f32b67d0775b0b759cbf5fce6547cad5f821aaa) changed tolerance from `1e-4` to `1e-3`. The patch starts at line 19 and the `expect_equal` call starts at 18. The short input returned `no_signal` while the full input triggered BSA-03. Inspect assertions with a changed tolerance even if their enclosing call is absent. The verified-prefix option currently covers selected list and time-to-event source calls only.
+- [External 35](https://github.com/tidymodels/yardstick/commit/8f32b67d0775b0b759cbf5fce6547cad5f821aaa) changed tolerance from `1e-4` to `1e-3`. The patch starts at line 19 and the `expect_equal` call starts at 18. The short input returned `no_signal` while the full input triggered BSA-03. Inspect assertions with a changed tolerance even if their enclosing call is absent. The verified-prefix option in this revision covers selected list and time-to-event source calls only.
 - [External 33](https://github.com/therneau/survival/commit/6041e65888df057a68ef39a6a3dc7f7ce83e0ed4) and [external 48](https://github.com/ddsjoberg/gtsummary/commit/835d835bd8c83e1701be1504daa01de39ae0dc08) produced three BSA-11 review findings between them on short inputs. Repeated candidate predicates in full files led to context requests. Inspect which expressions actually correspond before judging either result.
 - Ten further status differences involved `needs_context` on the patch and `no_signal` on the expanded file. The short parser left 19 hunks unresolved across 16 files. Three full files also failed strict parsing, including [04](https://github.com/therneau/survival/commit/e2c8bc9d3e49302463fa14c2d11464bb37550425), [05](https://github.com/therneau/survival/commit/c0396fb4fbacbe5207dbc81d35507579da2271b6) and [31](https://github.com/therneau/survival/commit/59f74b585c3f9cb5eb77f9dfcfd9271bf42d8fb4). These are scanner limitations. No upstream defect is inferred.
 
@@ -43,7 +45,7 @@ Keep this run as the baseline. Once these examples inform implementation changes
 
 ## Reproduce the first run
 
-Use this report's revision with the frozen scanner, Python 3.10+, Git, Bash, GitHub CLI and jq. Prepare `pcache` with both commit JSON and target snapshots using the [20-case instructions](evaluation.md#reproduce-the-pharmaverse-replay). The following commands fetch public repository files into a disposable directory. No upstream program is run.
+Use [the archived revision containing the scanner and saved first run](https://github.com/haiwei971-ui/biostat-diff-audit/tree/09343b0c97737b74e5580b7721f7470a038fedad), Python 3.10+, Git, Bash, GitHub CLI and jq. Prepare `pcache` with both commit JSON and target snapshots using the [20-case instructions](evaluation.md#reproduce-the-pharmaverse-replay). The following commands fetch public repository files into a disposable directory. No upstream program is run.
 
 ```bash
 set -euo pipefail

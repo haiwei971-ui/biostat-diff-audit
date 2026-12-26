@@ -5,6 +5,10 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-26
 
+- Add `paired-4` recovery for additional R pipes, function headers, literal fields and test boundaries. Localize exposed parentheses while retaining coverage failures. The diagnostic revision changes the policy digest in both modes.
+- Flag visible tolerance increases in cropped tests. Preserve uncertainty about the callee until a bounded, verified prefix identifies the assertion.
+- Save [the regression run and second independent project sample](docs/holdout2.md). Of 50 new changes, 34 parsed completely as short patches and 33 matched all whole-file observations.
+
 - Recognize unchanged moved tests and preserve all competing fit locations in split-function QC records. On 20 development changes the complete ordered lists agree on 19 patches alone and 20 with a verified after-image.
 - Add opt-in `--after-image` and `--after-sha256` to supply bounded R call context. The default scanner remains patch-only.
 - Record [the first project holdout](docs/external-replay.md). Of 50 changes in five additional projects, 37 match on status and 32 match on the complete ordered observation list.
