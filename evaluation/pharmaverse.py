@@ -186,6 +186,21 @@ def coverage_pharmaverse(cache, strict=False, *, patch_only=False):
                    expanded=inspect_cdisc(raw_full, strict))
 
 
+def agreement(rows):
+    """Compare ordered reports without dropping context notes from the exact score."""
+    def reviews(report):
+        return [d for d in report["decisions"] if d["status"] == "review"]
+
+    checks = {
+        "status": lambda r: r["status"],
+        "status and context flag": lambda r: (r["status"], r["needs_context"]),
+        "review rules and lines": reviews,
+        "all decisions and lines": lambda r: r["decisions"],
+    }
+    return {name: [row["id"] for row in rows if key(row["original"]) != key(row["expanded"])]
+            for name, key in checks.items()}
+
+
 def format_signals(row):
     return " ".join(f"{rule}/{kind}" for rule, kind in row["signals"]) or row["actual"]
 
@@ -261,6 +276,10 @@ def main():
                 context = sum(r["needs_context"] for r in reports)
                 print(f"{mode}  {full}/{len(cov)} complete files, {parsed}/{total} hunks "
                       f"(direct {direct_h}/{total}), {recovered} recovered, {context} requesting context")
+            if not args.patch_only:
+                for name, differences in agreement(cov).items():
+                    detail = " · differences " + ", ".join(differences) if differences else ""
+                    print(f"{name}  {len(cov)-len(differences)}/{len(cov)} agree{detail}")
             return 0
         print(json.dumps(cov, indent=2))
         return 0

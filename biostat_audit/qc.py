@@ -31,6 +31,11 @@ def checklist(report):
              "- [ ] Confirm the two revisions, analysis plan version, input digest and policy digest."]
     if report["recovered_hunks"]:
         lines.append("- [ ] Check all recovered boundaries against the original complete functions.")
+    evidence = {item.get("evidence") for item in report.get("boundary_recovery", [])}
+    if "confidence-default" in evidence:
+        lines.append("- [ ] Verify the confidence level, any overrides and the displayed interval labels.")
+    if "paired-model-assignment" in evidence:
+        lines.append("- [ ] Confirm the paired model assignments refer to the same analysis across functions.")
     incomplete = report["parsed_hunks"] < report["hunks"]
     if incomplete:
         lines.append("- [ ] Resolve unparsed hunks before drawing a conclusion.")

@@ -4,8 +4,9 @@ import json
 from bisect import bisect_left
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+from itertools import groupby
 
-from . import fragments, patch, presets, python_rules, r_rules
+from . import fragments, patch, presets, python_rules, r_context, r_rules
 from .model import QUESTIONS, path_value, protected
 
 RECOVERY = "paired-3"
@@ -198,6 +199,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
+        policy["file_evidence"] = "r-context-1"
     record = {
         "schema": "biostat-review/1", "ruleset": RULESET, "mode": "advisory",
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -208,8 +210,38 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         "recovered_hunks": 0, "boundary_recovery": [], "file_digests": [],
         "observations": [], "reviewer_decision": None,
     }
+
+    def analyze(hunk):
+        def extract(source, start):
+            if hunk.language == "py":
+                return python_rules.extract(source, start, frames, denominators, columns, preset)
+            return r_rules.extract(source, start, filters, windows, preset, denominators)
+
+        if hunk.language not in ("r", "py"):
+            return None
+        method = scope = None
+        try:
+            try:
+                old = extract(hunk.old, hunk.old_start)
+                new = extract(hunk.new, hunk.new_start)
+            except SyntaxError:
+                if strict_context:
+                    raise
+                old, new, method, scope = fragments.recover(hunk, extract)
+        except (SyntaxError, RecursionError, ValueError, OverflowError):
+            return None
+        return r_context.Analysis(hunk, old, new, list(match(old, new, hunk)), method, scope)
+
+    def files():
+        for _, group in groupby(patch.parse(raw), key=lambda h: h.file_id):
+            rows = [(h, analyze(h)) for h in group]
+            if (not strict_context and len(rows) > 1 and rows[0][0].language == "r"
+                    and all(part for _, part in rows)):
+                r_context.resolve([part for _, part in rows])
+            yield from rows
+
     seen_files = set()
-    for hunk in patch.parse(raw):
+    for hunk, part in files():
         record["files"] = hunk.file_id
         if hunk.file_id not in seen_files:
             seen_files.add(hunk.file_id)
@@ -227,34 +259,27 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 summary=reason, question=QUESTIONS[rule],
             ))
 
-        def extract(source, start):
-            if hunk.language == "py":
-                return python_rules.extract(source, start, frames, denominators, columns, preset)
-            return r_rules.extract(source, start, filters, windows, preset, denominators)
-
         if hunk.language == "non-text":
             emit("coverage", CONTEXT, "Binary or metadata-only file change skipped", None)
             continue
         if hunk.language not in ("r", "py"):
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
-        try:
-            try:
-                old = extract(hunk.old, hunk.old_start)
-                new = extract(hunk.new, hunk.new_start)
-            except SyntaxError:
-                if strict_context:
-                    raise
-                old, new, method, scope = fragments.recover(hunk, extract)
-                if scope:
-                    emit("scope", CONTEXT, *scope)
-                record["recovered_hunks"] += 1
-                record["boundary_recovery"].append(dict(
-                    file_index=hunk.file_id, hunk_index=record["hunks"], method=method,
-                    old_start=hunk.old_start, new_start=hunk.new_start))
-        except (SyntaxError, RecursionError, ValueError, OverflowError):
+        if part is None:
             emit("coverage", CONTEXT, "Incomplete or unsupported source fragment", hunk.new_start or None)
             continue
+        old = part.before
+        if part.method:
+            if part.scope:
+                emit("scope", CONTEXT, *part.scope)
+            record["recovered_hunks"] += 1
+            recovery = dict(file_index=hunk.file_id, hunk_index=record["hunks"], method=part.method,
+                            old_start=hunk.old_start, new_start=hunk.new_start)
+            if part.evidence:
+                recovery["evidence"] = part.evidence
+                if not part.scope:
+                    recovery.update(old_line=min(hunk.removed, default=None), new_line=min(hunk.added))
+            record["boundary_recovery"].append(recovery)
         record["parsed_hunks"] += 1
         if not hunk.new.strip() and hunk.removed:
             emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
@@ -268,7 +293,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             and any(n in hunk.removed for n in range(f.start, f.end + 1))
             for f in old
         )
-        for prior, current, ambiguous in match(old, new, hunk):
+        for prior, current, ambiguous in part.matches:
             if current is None:
                 if prior.rule != "BSA-07":
                     emit(prior.rule, CONTEXT, "Previous survival expression no longer paired", None, prior.start)

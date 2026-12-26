@@ -33,7 +33,12 @@ def markdown(report):
     if report["recovered_hunks"]:
         lines += ["", f"Boundary recovery used for {report['recovered_hunks']} hunks."]
         for item in report["boundary_recovery"]:
-            lines.append(f"- Hunk {item['hunk_index']} · {item['method']}")
+            note = ""
+            if item.get("evidence") == "confidence-default":
+                note = f" · matching confidence level at new line {item['new_line']}"
+            elif item.get("evidence") == "paired-model-assignment":
+                note = " · model assignment paired across functions"
+            lines.append(f"- Hunk {item['hunk_index']} · {item['method']}{note}")
     for row in report["observations"]:
         line = row["new_line"] or ("old " + str(row["old_line"]) if row["old_line"] else "n/a")
         lines.extend(["", f"## {row['rule']} · {row['status']} · file {row['file_index']} · line {line}",

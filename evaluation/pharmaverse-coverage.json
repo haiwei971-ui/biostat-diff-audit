@@ -106,7 +106,10 @@
           "hunk_index": 5,
           "method": "r-arguments",
           "old_start": 140,
-          "new_start": 149
+          "new_start": 149,
+          "evidence": "confidence-default",
+          "old_line": null,
+          "new_line": 152
         },
         {
           "file_index": 1,
@@ -134,44 +137,27 @@
           "hunk_index": 11,
           "method": "r-arguments",
           "old_start": 339,
-          "new_start": 378
+          "new_start": 378,
+          "evidence": "confidence-default",
+          "old_line": 342,
+          "new_line": 381
         },
         {
           "file_index": 1,
           "hunk_index": 12,
           "method": "r-arguments",
           "old_start": 366,
-          "new_start": 405
-        }
-      ],
-      "decisions": [
-        {
-          "rule": "scope",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 152
-        },
-        {
-          "rule": "scope",
-          "status": "needs_context",
-          "old_line": 342,
-          "new_line": 381
-        },
-        {
-          "rule": "scope",
-          "status": "needs_context",
+          "new_start": 405,
+          "evidence": "confidence-default",
           "old_line": 369,
           "new_line": 408
         }
       ],
+      "decisions": [],
       "parsed_hunks": 12,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "scope",
-        "scope",
-        "scope"
-      ],
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -573,7 +559,8 @@
           "hunk_index": 4,
           "method": "r-function-split",
           "old_start": 70,
-          "new_start": 71
+          "new_start": 71,
+          "evidence": "paired-model-assignment"
         },
         {
           "file_index": 1,
@@ -587,7 +574,8 @@
           "hunk_index": 6,
           "method": "r-function-split",
           "old_start": 145,
-          "new_start": 324
+          "new_start": 324,
+          "evidence": "paired-model-assignment"
         }
       ],
       "decisions": [
@@ -617,26 +605,20 @@
         },
         {
           "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 215
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": null,
+          "status": "review",
+          "old_line": 248,
           "new_line": 215
         },
         {
           "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": null,
+          "status": "review",
+          "old_line": 248,
           "new_line": 215
         },
         {
           "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": null,
+          "status": "review",
+          "old_line": 248,
           "new_line": 215
         },
         {
@@ -698,44 +680,16 @@
           "status": "needs_context",
           "old_line": 231,
           "new_line": null
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 248,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 248,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 248,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 248,
-          "new_line": null
         }
       ],
       "parsed_hunks": 6,
-      "status": "needs_context",
+      "status": "review",
       "needs_context": true,
       "context_rules": [
         "scope",
         "BSA-19",
         "BSA-17",
         "BSA-18",
-        "BSA-19",
-        "BSA-19",
-        "BSA-17",
-        "BSA-18",
         "scope",
         "BSA-19",
         "BSA-19",
@@ -745,13 +699,13 @@
         "BSA-17",
         "BSA-18",
         "BSA-18",
-        "BSA-18",
-        "BSA-19",
+        "BSA-18"
+      ],
+      "signals": [
         "BSA-19",
         "BSA-17",
         "BSA-18"
-      ],
-      "signals": []
+      ]
     },
     "expanded": {
       "sha256": "ea87fd714aaef588879572490551792d832d63273f4ca17b5bfa229e2977e035",

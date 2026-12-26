@@ -10,6 +10,7 @@ from pathlib import Path
 
 from evaluation.evaluate import HERE, read
 from evaluation.pharmaverse import (
+    agreement,
     coverage_pharmaverse,
     evaluate_pharmaverse,
     extract_pharmaverse,
@@ -74,13 +75,21 @@ class PharmaverseEvaluationTests(unittest.TestCase):
         self.assertEqual(methods, {"r-test-block": 41, "r-context-edges": 25, "r-next-function": 4,
                                    "r-formals": 5, "r-arguments": 6, "r-namespace": 4,
                                    "r-function-split": 2, "r-test-sequence": 2})
-        # Parsing a hunk cannot resolve an absent callee or pair distant functions.
+        # Compare the same inputs at four resolutions. Keep residual differences visible.
+        self.assertEqual(agreement(coverage), {
+            "status": [], "status and context flag": [], "review rules and lines": [],
+            "all decisions and lines": ["pharmaverse-3", "pharmaverse-4", "pharmaverse-11"],
+        })
         self.assertEqual([r["id"] for r in coverage if "scope" in r["original"]["context_rules"]],
-                         ["pharmaverse-2", "pharmaverse-4", "pharmaverse-11"])
-        self.assertEqual([r["id"] for r in coverage if r["original"]["status"] != r["expanded"]["status"]],
-                         ["pharmaverse-2", "pharmaverse-4"])
-        self.assertEqual(sum(r["original"]["needs_context"] for r in coverage), 12)
+                         ["pharmaverse-4", "pharmaverse-11"])
+        self.assertEqual(sum(r["original"]["needs_context"] for r in coverage), 11)
+        evidence = Counter(h["evidence"] for r in coverage for h in r["original"]["recovery"] if "evidence" in h)
+        self.assertEqual(evidence, {"confidence-default": 3, "paired-model-assignment": 2})
         by_id = {row["id"]: row["original"]["decisions"] for row in coverage}
+        self.assertEqual(by_id["pharmaverse-2"], [])
+        self.assertEqual([d for d in by_id["pharmaverse-4"] if d["status"] == "review"],
+                         [dict(rule=rule, status="review", old_line=248, new_line=215)
+                          for rule in ("BSA-19", "BSA-17", "BSA-18")])
         self.assertIn(dict(rule="BSA-02", status="review", old_line=None, new_line=2),
                       by_id["pharmaverse-14"])
         self.assertIn(dict(rule="BSA-18", status="needs_context", old_line=959, new_line=1480),

@@ -48,6 +48,8 @@ cat("Synthetic R pipe, join multiplicity and count contrast passed.\n")
 
 # Fixed synthetic examples only. Never evaluate input patch code.
 if (requireNamespace("survival", quietly = TRUE)) {
+  cox_summary <- getS3method("summary", "coxph", envir = asNamespace("survival"))
+  stopifnot(identical(formals(cox_summary)$conf.int, 0.95))
   times <- c(2, 4, 6, 8)
   code <- c(0L, 1L, 0L, 0L)
   a <- survival::Surv(times, code == 0L)
