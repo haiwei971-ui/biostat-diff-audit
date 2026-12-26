@@ -1,6 +1,6 @@
 # Experimental evaluation · 26 December 2026
 
-The default scanner parsed all **121/121 hunks in 20/20 files** using only the original GitHub patches. The prior default parsed 102 hunks across 14 complete files. Strict parsing still covers 32 hunks. The improvement came from paired recovery of 19 additional R fragments. Twelve files still need more context for at least one decision.
+The default scanner parsed **121/121 hunks in 20/20 files** using only the original GitHub patches. Short patches and full files agreed on **20/20 statuses**, including the independent `needs_context` flag. All 24 `review` observations matched by rule and source coordinates. Counting every context prompt, 17/20 ordered observation lists matched.
 
 The 19 checks matched the project labels for 20 selected Pharmaverse excerpts, 10 earlier public excerpts and 168 synthetic examples. The labels and samples were visible during development. These are regression results.
 
@@ -21,7 +21,7 @@ The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/8
 
 Across the two synthetic sets there are 66 expected reviews, 66 quiet controls and 36 context requests. The 19-rule scanner matched all 168. The ten general public inputs below predate the three survival checks, while the separate 20-commit Pharmaverse replay below evaluates `BSA-17`, `BSA-18` and `BSA-19` on historical `admiral` and `tern` commits. There are no independent clinical programmer labels. Treat these counts as regression evidence and avoid inferring an error rate for future projects.
 
-The [paired-3 CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51910884458) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation and model terms. They never run code from supplied diffs.
+The [scanner CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51912433690) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation, model terms and the default confidence level for Cox summaries. They never run code from supplied diffs.
 
 ## Pharmaverse historical commit replay
 
@@ -65,33 +65,49 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
-| [Current default, paired-3](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
+| [Paired-3 before file-level comparison](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
+| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/97878eccabd076f29f4de8675eee25c589848018) | 32 | 89 | **121/121** | **20/20** | 11/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.
 
-The original 70 recoveries and all prior observations from statistical checks remain present. The following groups account for all 19 additional recoveries. The [saved results](../evaluation/pharmaverse-coverage.json) record file and hunk numbers, original coordinates and methods.
+The boundary parser still recovers the same 89 hunks. These five groups account for the 19 recoveries added after `paired-2`. The [saved results](../evaluation/pharmaverse-coverage.json) record file and hunk numbers, original coordinates and methods.
 
 | Recovery method | Hunks | Case IDs | Evidence required |
 | --- | ---: | --- | --- |
-| `r-arguments` | 6 | 2, 4, 11 | A comma-separated list with at least two stable fields and shared closing positions. A changed argument with an unknown callee requests scope. |
+| `r-arguments` | 6 | 2, 4, 11 | A comma-separated list with at least two stable fields and shared closing positions. An edited argument requests scope unless the reporting checks below account for it. |
 | `r-formals` | 5 | 2, 11 | Matching visible parameters and a closing parenthesis at the beginning of a function body. |
 | `r-namespace` | 4 | 7, 8 | The same open call, assignment target and test title, with a recognized package qualifier added or removed. |
 | `r-function-split` | 2 | 4 | A sequence of named function definitions with an anchored shared edge. The new enclosing scope needs review. |
 | `r-test-sequence` | 2 | 18 | A common test boundary, literal test headers and corresponding pipe operators around visible calls. |
 
-The scanner applies the normal rule extractors to the original edit lines surrounded by paired grouping delimiters. It never substitutes an omitted callee. A `scope` note marks uncertainty about the enclosing code after structural recovery. Seven such notes occur in cases 2, 4 and 11. Strict mode skips recovery entirely.
+The scanner applies the normal rule extractors to the original edit lines surrounded by paired grouping delimiters. It never substitutes an omitted callee. A `scope` note marks uncertainty about the enclosing code after structural recovery. Four such notes remain in cases 4 and 11. Strict mode skips both boundary recovery and cross-hunk matching.
 
 ### How the two inputs differ
 
-Top-level statuses agree on **18/20** files. Ordered observations including rule, status and old/new coordinates agree on **16/20**. Cases 3 and 11 have the same status with different observation lists. Two files change status when the missing context becomes available.
+Each comparison uses the same 20 files. The [previous run](https://github.com/haiwei971-ui/biostat-diff-audit/blob/53c25dc0a4955c2da83580aed6392575a597aeae/evaluation/pharmaverse-coverage.json) and [current run](../evaluation/pharmaverse-coverage.json) share the same input digests, excerpt labels and expanded results.
 
-| Case | Short patch | Whole file | Reason to inspect |
-| --- | --- | --- | --- |
-| 2 | `needs_context` | `no_signal` | The short patch contains edited argument lists without their enclosing calls. Both model branches remain visible in the complete file. |
-| 4 | `needs_context` | `review` | Model expressions move between different hunks. The whole file pairs them and flags BSA-17, BSA-18 and BSA-19. |
+| Agreement by file | Previous | Current |
+| --- | ---: | ---: |
+| Top-level `status` | 18/20 | **20/20** |
+| `status` and `needs_context` together | 18/20 | **20/20** |
+| Ordered `review` rules and old/new lines | 19/20 | **20/20** |
+| All ordered rules, statuses and old/new lines | 16/20 | **17/20** |
 
-These results measure parsing coverage on visible development samples. They do not establish generalization to other repositories or the correctness of the changes.
+Both modes report 6 files with `review`, 8 with `needs_context` and 6 with `no_signal`. The independent context flag is true for 11 files, including three with review findings. Both modes return the same 24 review findings. The two short-patch changes are described below.
+
+- **Case 2 now reports `no_signal`.** The two visible function signatures introduce the same default and a named argument forwards it unchanged. Both Cox model calls retain their terms. The level matches the [documented Cox summary default](https://stat.ethz.ch/R-manual/R-devel/library/survival/html/summary.coxph.html) and reproduces the two prior percentage labels. The three edits at new lines 152, 381 and 408 appear under `boundary_recovery` with `confidence-default` evidence. The checklist still asks about runtime overrides. The scan cannot establish the identity of an omitted callee or prove that control flow is equivalent.
+- **Case 4 now reports `review` with `needs_context`.** A unique Cox assignment is visible on opposite sides of a function split. BSA-19, BSA-17 and BSA-18 pair old line 248 with new line 215. Identical fitting options cancel. The two fragments carry `paired-model-assignment` evidence. Multiple possible survival fits still require inspection.
+
+The scanner only compares hunks within a single file and skips the comparison if any hunk fails to parse. For confidence levels it requires matching visible model calls, consistent old and new levels and an exact label match. Ambiguous assignments, dynamic levels, conflicting defaults or unrecognized uses leave the relevant context prompts in place. The [synthetic controls](../tests/test_r_context.py) exercise these limits.
+
+| Remaining context differences | Short patch | Whole file | What to inspect |
+| --- | ---: | ---: | --- |
+| 3 | 28 prompts | 2 prompts | Repeated expressions move between hunks. Some cancel with the full file in view. |
+| 4 | 14 prompts | 3 prompts | Function boundaries and multiple candidate fits leave more unpaired expressions in the patch. |
+| 11 | 7 prompts | 7 prompts | Cropped calls lead to different rules, pairings and coordinates despite equal counts. |
+
+These results measure parsing coverage and agreement on visible development samples. They do not establish generalization to other repositories or the correctness of the changes.
 
 - **Reviewer action.** Inspect the `needs_context` flag, including on parsed hunks. Compare both revisions using `--repo`, `--base` and `--whole-file` when the surrounding calls are available.
 - **Whole-file replay.** The [replay script](../evaluation/replay_git.py) verifies the original patch and after-image digests, reconstructs both sides of each selected file and writes normalized text to temporary Git objects. Each comparison produces one complete hunk. Strict scanning reproduced the expanded rules, statuses and old/new line coordinates on 20/20 pairs. These temporary endpoints represent individual files and do not reconstruct entire upstream repositories.
@@ -258,9 +274,9 @@ done < <(jq -r '.[] | [.repo, .sha, .file] | @tsv' evaluation/pharmaverse.json)
 python3 -B -m evaluation.pharmaverse "$pcache" --patch-only --check
 ```
 
-Expected output includes `20/20 complete files, 121/121 hunks (direct 32/121), 89 recovered, 12 requesting context`. Use `--patch-only --strict-context` without `--check` to inspect direct parsing.
+Expected output includes `20/20 complete files, 121/121 hunks (direct 32/121), 89 recovered, 11 requesting context`. Use `--patch-only --strict-context` without `--check` to inspect direct parsing.
 
-For the separate whole-file replay, add the source snapshots to the same directory.
+For the separate whole-file replay, add the source snapshots to the same directory. The `--coverage --check` command prints all four agreement counts and names the files with differences.
 
 ```bash
 while IFS=$'\t' read -r repo sha file

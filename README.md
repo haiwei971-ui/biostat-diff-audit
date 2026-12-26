@@ -132,6 +132,8 @@ For incomplete hunks the default `paired-3` mode compares syntax on both sides o
 
 A `coverage` note can indicate a fragment the scanner could not parse. A `scope` note means the scanner parsed the visible edits but needs the enclosing call or function to interpret them. Both set `needs_context`. Check that flag even when `status` is `review`. With a trusted checkout, repeat the comparison with `--whole-file`.
 
+The scanner can compare a unique model assignment across a function split. It can also trace a confidence level from two matching defaults through a forwarding argument, a Cox summary and a matching percentage label. JSON records the evidence under `boundary_recovery`. The Markdown checklist asks you to verify the pairing and any runtime overrides.
+
 The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_recovery` to locate them. Use `--strict-context` to disable the fallback. Omitted definitions or scopes may change the result, so review important findings against complete functions.
 
 ## Read a report
@@ -176,7 +178,7 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | Current default, paired-3 | **121/121** | **20/20** |
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
-The default parsed 32 hunks directly and recovered 89 using the patch alone. Twelve files still requested context. Whole-file mode combines each file into one hunk, with 11 files requesting context. The two modes agreed on the top-level status for 18/20 files. See [the differences and replay commands](docs/evaluation.md#reproduce-the-pharmaverse-replay) before interpreting these figures.
+The default parsed 32 hunks directly and recovered 89 from the patches alone. Short patches and whole files agreed on **20/20** top-level statuses and context flags. All 24 `review` observations matched by rule and old/new line. Both modes requested more context for 11 files. Including those prompts, **17/20** ordered observation lists matched. See [the three remaining differences](docs/evaluation.md#how-the-two-inputs-differ) and [replay commands](docs/evaluation.md#reproduce-the-pharmaverse-replay).
 
 The scanner matched project labels on [168 synthetic examples](evaluation/metrics.json), [10 general public excerpts](evaluation/results.csv) and [20 Pharmaverse excerpts](evaluation/pharmaverse-results.csv). All 30 hunks in the ten general public patches parsed. The examples have no independent adjudication. See [how to run a separate review](docs/independent-review.md).
 
