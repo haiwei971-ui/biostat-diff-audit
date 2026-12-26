@@ -3,6 +3,14 @@
 All notable changes to `biostat-diff-audit` are documented here.
 The tool is advisory only and does not establish GxP compliance or automated approval.
 
+## Unreleased · 2026-12-26
+
+- Recover 102 of 121 original Pharmaverse hunks with `paired-2`, up from 73 on the same inputs. Review [coverage by file](docs/evaluation.md#pharmaverse-historical-commit-replay).
+- Add `--whole-file` in repository mode and `whole-file` to the Action. Replay complete files with strict parsing against two local commits.
+- Match untouched calls before duplicate additions and removals. This corrects missed test skips, row exclusions and seed removals. The matching revision changes the policy digest.
+- Keep SARIF fingerprints stable across file reordering. Encode opted-in relative URIs and reject ambiguous paths. Verify all seven Action outputs in CI.
+- Reject duplicate JSON policy keys and blank list entries.
+
 ## v0.1.0 · 2026-12-23
 
 ### Added

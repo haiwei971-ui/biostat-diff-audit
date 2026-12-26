@@ -1,6 +1,6 @@
 # Harvey Biostat Diff Audit
 
-**v0.1.0 · Advisory only · R and Python**
+**Experimental · R and Python · Advisory only**
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
@@ -12,7 +12,7 @@ Review statistical code changes that can alter who gets counted, which tests run
 python3 -B -m biostat_audit examples/survival.diff --format markdown
 ```
 
-From a trusted checkout, expect three prompts about an event definition, a time field and a removed stratification term. The Markdown report includes a pending QC checklist. The [GitHub Action](docs/github-action.md) writes the checklist to the job summary and creates a matching JSON report. A successful job can contain review findings.
+From a trusted checkout, expect three prompts about an event definition, a time field and a removed stratification term. The Markdown report includes a pending QC checklist. The [GitHub Action](docs/github-action.md) writes the checklist to the job summary and creates matching JSON and SARIF reports. A successful job can contain review findings.
 
 [Survival checks and limits](docs/survival.md) · [Sample checklist](examples/survival-qc.md) · [48 paired results](evaluation/survival-results.csv)
 
@@ -59,6 +59,12 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 ```
 
 The first command needs no dataset. Expect four review questions about an XPT input, analysis selection, join keys and the counting unit. The second uses a trusted local repository and compares committed revisions with `git diff -W`. Use `--head` to select another target. Uncommitted changes are excluded.
+
+If the function diff still cuts through a call, run the same comparison with `--whole-file`. This requests complete changed files from Git and turns off boundary recovery. It requires both commits locally and keeps the normal input limits.
+
+```bash
+python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --whole-file --preset cdisc
+```
 
 The optional preset selects common dataset readers and review names. It cannot validate CDISC compliance. See [supported R pipelines, readers and local Git usage](docs/statistical-review.md).
 
@@ -124,6 +130,8 @@ R also recognizes simple subset and dplyr::filter predicates. A time field such 
 
 If a fragment is incomplete, the scanner checks for matching unchanged boundaries on both sides. It can supply missing structure around indented Python suites, numeric sequences and R test blocks. This fallback keeps all edits and original coordinates. It never reads source files from a patch. A malformed edit or an unsupported boundary can still require more context.
 
+The `paired-2` parser also handles R function bodies, cropped neighboring calls and tests starting at line one. It matches shared delimiter positions across edits and leaves unknown enclosing calls unresolved. When several identical calls occur, the scanner pairs untouched copies first. This preserves the location of an inserted test skip or a deleted seed.
+
 The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_recovery` to locate them. Use `--strict-context` to disable the fallback. Omitted definitions or scopes may change the result, so review important findings against complete functions.
 
 ## Read a report
@@ -158,7 +166,18 @@ python3 -B -m unittest discover -v
 python3 -B -m evaluation.evaluate
 ```
 
-The scanner matched project labels on the 120 original synthetic patches, 48 additional survival examples, 10 selected statements from general public commits and **20 historical commits from Pharmaverse (`pharmaverse/admiral` and `pharmaverse/tern`)**. On the 20 Pharmaverse excerpts—13 targeting survival and censoring checks (`BSA-17`, `BSA-18`, `BSA-19`) and 7 targeting core statistical QC checks under `--preset cdisc`—the current scanner matched **20/20** exact decisions (compared with 12/20 for the pre-survival 16-rule revision). Across the 20 whole-file Pharmaverse patches (121 GitHub `-U3` hunks), direct parsing covered 32/121 hunks, default paired boundary recovery reached **73/121 hunks** (+41 recovered), and full-context after-image replay parsed **20/20 complete files**. On the 10 general public patches, the scanner parsed all hunks in **10/10 original GitHub patches** (18/30 direct, 12 recovered) and **10/10 full-context patches**. See [the Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay), [20 Pharmaverse results](evaluation/pharmaverse-results.csv), [per-case general results](evaluation/results.csv) and [how to run a separate review](docs/independent-review.md). These samples have no independent adjudication.
+The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay) uses 20 pinned file changes from `admiral` and `tern`. Context changes the amount of code available for review.
+
+| Input | Parsed hunks | Files with every hunk parsed |
+| --- | ---: | ---: |
+| GitHub three-line patches, strict | 32/121 | 2/20 |
+| [Previous default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/b02234c6e0371b27131e82c2f3b1becc8e2296ce) | 73/121 | 5/20 |
+| Current default | **102/121** | **14/20** |
+| Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
+
+Whole-file mode combines the changes in each file into one hunk. Eleven complete files still contain unresolved checks. These figures describe parsing coverage.
+
+The scanner matched project labels on [168 synthetic examples](evaluation/metrics.json), [10 general public excerpts](evaluation/results.csv) and [20 Pharmaverse excerpts](evaluation/pharmaverse-results.csv). All 30 hunks in the ten general public patches parsed. The examples have no independent adjudication. See [how to run a separate review](docs/independent-review.md).
 
 The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x and the survival package for the time-to-event examples. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
 

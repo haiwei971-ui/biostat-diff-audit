@@ -1,6 +1,8 @@
-# Experimental evaluation · 23 December 2026
+# Experimental evaluation · 26 December 2026
 
-Twenty historical commits from `pharmaverse/admiral` and `pharmaverse/tern` now exercise the three survival checks (`BSA-17`, `BSA-18`, `BSA-19`) alongside core statistical review rules on real biostatistical R package history. Under `--preset cdisc`, the 19-rule scanner matched **20/20** selected excerpts (9 positive reviews, 8 quiet controls and 3 context requests), compared with 12/20 for the pre-survival 16-rule revision. On the 20 whole-file GitHub `-U3` patches (121 hunks), paired boundary recovery increased parsed hunks from **32/121** to **73/121**, and full-context after-image replay parsed **20/20** complete files. All ten earlier general GitHub patches (30/30 hunks), 120 original synthetic patches and 48 synthetic survival examples remain unchanged.
+On the same 121 GitHub hunks from 20 Pharmaverse commits, the default parser now covers **102/121 (84.3%)**, up from **73/121 (60.3%)**. Fourteen files have no missing hunks, up from five. With complete source context, all 20 files parse and 11 still require semantic clarification.
+
+The 19 checks matched the project labels for 20 selected Pharmaverse excerpts, 10 earlier public excerpts and 168 synthetic examples. The labels and samples were visible during development. These are regression results.
 
 [Pharmaverse comparison](../evaluation/pharmaverse-results.csv) · [Pharmaverse file coverage](../evaluation/pharmaverse-coverage.json) · [General comparison](../evaluation/results.csv) · [Per-rule counts](../evaluation/metrics.json) · [Independent review instructions](independent-review.md)
 
@@ -19,7 +21,7 @@ The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/8
 
 Across the two synthetic sets there are 66 expected reviews, 66 quiet controls and 36 context requests. The 19-rule scanner matched all 168. The ten general public inputs below predate the three survival checks, while the separate 20-commit Pharmaverse replay below evaluates `BSA-17`, `BSA-18` and `BSA-19` on historical `admiral` and `tern` commits. There are no independent clinical programmer labels. Treat these counts as regression evidence and avoid inferring an error rate for future projects.
 
-The [CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51269934222) ran Python tests, evaluated fixed synthetic values with R 4.3.3 and survival 3.5.8, and checked all six Action outputs. The R checks verified the event counts, start–stop representation and number of model terms. They never execute the supplied diffs.
+The [current CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51876556543) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation and model terms. They never run code from supplied diffs.
 
 ## Pharmaverse historical commit replay
 
@@ -36,30 +38,41 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 
 | ID and source | Selected change | Expected | Direct hunks | Default with recovery | Full file (`expanded`) |
 | --- | --- | --- | ---: | ---: | --- |
-| [1 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/c339dd32193d41b9de7ef8cd6907155ba0eb02e1) | Cox interaction covariate `AGE` to `age` | BSA-19 · review | 0/3 | 1/3 | needs_context · BSA-19 |
-| [2 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/edf6af394758a8f31ec135444be2133c99c7fb28) | `+ strata(strata_data)` absent in paired branch | BSA-19 · review | 5/12 | 5/12 | no_signal |
-| [3 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/9f8462bbf77203f179df098fa80c7901f2bd1d09) | Cox interaction term `armcd` to `arm` | BSA-19 · review | 0/18 | 16/18 | needs_context · BSA-17, BSA-18 |
+| [1 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/c339dd32193d41b9de7ef8cd6907155ba0eb02e1) | Cox interaction covariate `AGE` to `age` | BSA-19 · review | 0/3 | 3/3 | needs_context · BSA-19 |
+| [2 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/edf6af394758a8f31ec135444be2133c99c7fb28) | `+ strata(strata_data)` absent in paired branch | BSA-19 · review | 5/12 | 7/12 | no_signal |
+| [3 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/9f8462bbf7358701a1759c7719b3924275ee12fa) | Cox interaction term `armcd` to `arm` | BSA-19 · review | 0/18 | 18/18 | needs_context · BSA-17, BSA-18 |
 | [4 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/1c298a00fba89cdfd1ebb6f15a9db5344870256e) | `Surv(time_to_event, event) ~ arm` refactored in `coxph` | BSA-19+BSA-17+BSA-18 · review | 3/6 | 3/6 | review · BSA-17, BSA-18, BSA-19 |
 | [5 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/ed2114fec4a2153ed11cc0fd4d8bb51de9fe1526) | Multi-line `survfit` changed time, event and arm | BSA-19+BSA-17+BSA-18 · review | 3/3 | 3/3 | review · BSA-11, BSA-17, BSA-18, BSA-19 |
-| [6 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/0937cf6039c2771bb7fead858ffa7035665089ee) | `survival::` added to `coxph`, `Surv` and `strata` | BSA-19 · no_signal | 1/4 | 2/4 | needs_context · BSA-03 |
-| [7 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/8d457cf407655e579538f3c627ba072006905460) | `survival::` removed on standalone `Surv` formula | BSA-19 · no_signal | 0/2 | 1/2 | needs_context · BSA-19 |
-| [8 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/b47dea2f839100359a8e7a56cb9816b6811cc973) | `dplyr::` added to `mutate(is_event = CNSR == 0)` | BSA-18 · no_signal | 0/3 | 0/3 | no_signal |
-| [9 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/fb2084794cdda41773946a3aeef7640223834e66) | `Surv(...)` formula text edited inside `stop()` string | BSA-19 · no_signal | 3/4 | 3/4 | no_signal |
-| [10 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/360c0143c32347fc7c92a49aa5ba2e033262040a) | Roxygen example `mutate(is_event = CNSR == 0)` removed | BSA-18 · no_signal | 3/7 | 5/7 | no_signal |
-| [11 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/30989ef00ad1dcc941d6c143ff0e52b5e9095b9d) | `CNSR = !!cnsr_val` dynamic injection in `derive_param_tte` | BSA-18 · needs_context | 9/23 | 9/23 | needs_context · BSA-11, BSA-18 |
-| [12 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/7f253c0c839eb1b0d7e39321b423bf851b4b2be1) | Dynamic `as.formula(x)` passed to `coxph` | BSA-19 · needs_context | 3/7 | 3/7 | needs_context · BSA-19 |
-| [13 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/d77f569b3035588e3447baf0a4afb189ffc0bc56) | Comment on CDISC `censor == 0` convention added | BSA-18 · no_signal | 0/1 | 0/1 | no_signal |
-| [14 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/e062ba61918456ebcc4e31e3a81e1ab47dc472e1) | `skip_on_ci()` added in `g_km` tests | BSA-02 · review | 0/6 | 5/6 | review · BSA-02 |
-| [15 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/c4d6063dfd61b74cbab8e45ab20f9fa3fa13066e) | Pairwise Cox `expect_equal` tolerance `1e-7` to `1e-6` | BSA-03 · review | 0/8 | 8/8 | review · BSA-03 |
+| [6 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/0937cf6039c2771bb7fead858ffa7035665089ee) | `survival::` added to `coxph`, `Surv` and `strata` | BSA-19 · no_signal | 1/4 | 4/4 | needs_context · BSA-03 |
+| [7 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/8d457cf4077043674717eced4e822726889bbf08) | `survival::` removed on standalone `Surv` formula | BSA-19 · no_signal | 0/2 | 1/2 | needs_context · BSA-19 |
+| [8 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/b47dea2f832e7f3b789f92f194c33efd271c9abd) | `dplyr::` added to `mutate(is_event = CNSR == 0)` | BSA-18 · no_signal | 0/3 | 0/3 | no_signal |
+| [9 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/fb2084794cdda41773946a3aeef7640223834e66) | `Surv(...)` formula text edited inside `stop()` string | BSA-19 · no_signal | 3/4 | 4/4 | no_signal |
+| [10 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/360c0143c336a71a266ad6544b7ac1ea78841cbf) | Roxygen example `mutate(is_event = CNSR == 0)` removed | BSA-18 · no_signal | 3/7 | 7/7 | no_signal |
+| [11 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/30989ef00ad1dcc941d6c143ff0e52b5e9095b9d) | `CNSR = !!cnsr_val` dynamic injection in `derive_param_tte` | BSA-18 · needs_context | 9/23 | 18/23 | needs_context · BSA-11, BSA-18 |
+| [12 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/7f253c0c83959ec84c57ef12fae62ce5baa8e3f6) | Dynamic `as.formula(x)` passed to `coxph` | BSA-19 · needs_context | 3/7 | 7/7 | needs_context · BSA-19 |
+| [13 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/d77f569b3035588e3447baf0a4afb189ffc0bc56) | Comment on CDISC `censor == 0` convention added | BSA-18 · no_signal | 0/1 | 1/1 | no_signal |
+| [14 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/e062ba6191b14a693036b55a5b930e5817f0cd44) | `skip_on_ci()` added in `g_km` tests | BSA-02 · review | 0/6 | 6/6 | review · BSA-02 |
+| [15 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/c4d6063dfde0821f4ed48f4461b5df6af8939acd) | Pairwise Cox `expect_equal` tolerance `1e-7` to `1e-6` | BSA-03 · review | 0/8 | 8/8 | review · BSA-03 |
 | [16 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/833a60153134a77f13b25e9fa5f0e4766e644738) | `aval = mean(aval, na.rm = TRUE)` added in summary test | BSA-05 · review | 0/1 | 1/1 | review · BSA-05 |
-| [17 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/5b929efde51565df70fa299a9801d2adfd9e9045) | `set.seed` generator configuration changed | BSA-07 · review | 1/1 | 1/1 | review · BSA-07 |
-| [18 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/2e9a5d7e9f396c7b8c1dc4578e95de84e38f23b1) | `%>%` migrated to `\|>` on unchanged `ARMCD` filter | BSA-11 · no_signal | 0/9 | 5/9 | needs_context · BSA-11 |
-| [19 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/0c3ed38ac7aa77c9a0a99cab73e0a9e58f9ea942) | `SUPPQUAL` `left_join(pivoted[[i]], by = by_vars)` | BSA-13 · needs_context | 1/2 | 1/2 | needs_context · BSA-13 |
-| [20 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/0b4c257f7ebb6470ae498bc111bc63f4e37b1775) | `dplyr::group_vars` inside default `expect_equal` | BSA-03 · no_signal | 0/1 | 1/1 | no_signal |
+| [17 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/5b929efde5dfb8529761a8ca57415f67ed9d154c) | `set.seed` generator configuration changed | BSA-07 · review | 1/1 | 1/1 | review · BSA-07 |
+| [18 · pharmaverse/tern](https://github.com/pharmaverse/tern/commit/2e9a5d7e9f396c7b8c1dc4578e95de84e38f23b1) | `%>%` migrated to `\|>` on unchanged `ARMCD` filter | BSA-11 · no_signal | 0/9 | 7/9 | needs_context · BSA-11 |
+| [19 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/0c3ed38ac7aa77c9a0a99cab73e0a9e58f9ea942) | `SUPPQUAL` `left_join(pivoted[[i]], by = by_vars)` | BSA-13 · needs_context | 1/2 | 2/2 | needs_context · BSA-13 |
+| [20 · pharmaverse/admiral](https://github.com/pharmaverse/admiral/commit/0b4c257f7e1963c18dabd54753f9aa72b864da25) | `dplyr::group_vars` inside default `expect_equal` | BSA-03 · no_signal | 0/1 | 1/1 | no_signal |
 
 ### Observations from the 20 whole-file Pharmaverse patches
 
-- **Why `--repo/--base` uses `git diff -W`.** GitHub's default three-line unified hunks (`-U3`) frequently slice inside long R function bodies (`derive_param_tte`, `t_forest_tte`, `cox_regression`). Paired boundary recovery raises parsed hunks from **32/121** to **73/121** (+41 hunks, including **8/8** hunks in `pharmaverse-15` via trailing `})` `testthat` recovery and **16/18** in `pharmaverse-3`), while deliberately refusing to fabricate enclosing scopes for the remaining 48 interior function hunks. Supplying the complete file after-image (`expanded`, analogous to whole-function `git diff -W`) parses **20/20** files (`20/20` hunks) with zero `coverage` gaps.
+| Same pinned inputs | Direct | Recovered | Total parsed | Complete files | Files with context requests |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Previous default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
+| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/ecab155c9ed067293a98ff111c9aab005dd6bded) | 32 | 70 | 102/121 | 14/20 | 13/20 |
+| Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
+
+The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.
+
+The default recovered 29 additional hunks while retaining every prior non-coverage observation. The new observations include a test skip at line 2 in case 14 and two context requests in case 11 (`BSA-11` and `BSA-18`). The 70 recoveries include 41 test blocks, 4 trailing function headers and 25 paired R context edges.
+
+- **Remaining gaps.** Cases 2, 4, 7, 8, 11 and 18 have 19 unresolved hunks. Nine have an unmatched delimiter on an edited line. Ten lack a visible enclosing call. Use `--repo` and `--base` with `--whole-file` if both commits are available. The default `git diff -W` may still crop long calls.
+- **Whole-file replay.** The [replay script](../evaluation/replay_git.py) verifies the original patch and after-image digests, reconstructs both sides of each selected file and writes normalized text to temporary Git objects. Each comparison produces one complete hunk. Strict scanning reproduced the expanded rules, statuses and old/new line coordinates on 20/20 pairs. These temporary endpoints represent individual files and do not reconstruct entire upstream repositories.
 - **Excerpt versus full-function context.** In `pharmaverse-1`, the selected line renames `AGE` to `age` (`BSA-19 · review`); the full test block reassigns `mod <- coxph(...)` twice (`armcd * age` and `arm * age`), so whole-file matching abstains (`needs_context · BSA-19`) rather than guessing which assignment corresponds to which prior call. In `pharmaverse-2`, the selected pair contrasts the stratified and unstratified `coxph` lines, whereas the full function retains both branches inside a new `if (any(is_event == TRUE))` guard (`no_signal`). Always confirm excerpts against full function context.
 - **Package code versus study TLG scripts.** `admiral` and `tern` are reusable clinical R libraries that pass column names and expressions through parameters (`!!cnsr_val`, `as.formula(x)`, `by_vars`), which naturally exercise `needs_context` abstentions alongside direct `Surv`/`coxph`/`survfit` formulas in unit tests and modeling functions. These results do not measure sensitivity or specificity on confidential study-specific ADaM or TLG scripts.
 
@@ -224,6 +237,7 @@ done < <(jq -r '.[] | [.repo, .sha, .file] | @tsv' evaluation/pharmaverse.json)
 
 python3 -B -m evaluation.pharmaverse "$pcache" --check
 python3 -B -m evaluation.pharmaverse "$pcache" --coverage --check
+python3 -B -m evaluation.replay_git "$pcache"
 
 pstage="$(mktemp -d)"
 git archive 80f862465a91feefaf587d63a47d10adb4e3c517 biostat_audit | tar -x -C "$pstage"

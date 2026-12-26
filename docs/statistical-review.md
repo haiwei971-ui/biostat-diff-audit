@@ -28,7 +28,17 @@ The scanner resolves the two endpoints locally and runs `git diff -W` on those c
 
 JSON `comparison` records the commit IDs and function-context request, and `file_digests` records the SHA-256 hash of each relative file path without disclosing source filenames in reports. Pass `--local-index` to emit `# file <N>\t<path>` to `stderr` only during local interactive review. Retain the patch digest separately. The same input limits apply. Invalid revisions, empty diffs and oversized inputs return exit 2. Binary changes, mode-only edits, pure renames and quoted UTF-8 paths inside `git diff` are skipped with a `coverage` (`needs_context`) observation rather than aborting the run. The scanner never opens dataset paths mentioned in the analyzed code.
 
-## Scope of the 16 rules
+### When a function diff is incomplete
+
+Use `--whole-file` to repeat the comparison with complete changed text files. Git supplies context up to the 50,000-line input budget. The scanner rejects oversized input with exit 2. It never truncates a report to fit the limit. The CLI and Action force strict parsing for this mode. Standalone patches cannot use it.
+
+```bash
+python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --head HEAD --whole-file --format json
+```
+
+JSON and SARIF record the resolved commits and `comparison.whole_file`. Compare the same commit IDs, then check the rules and source lines. The patch digest changes with context. A file can parse completely while dynamic arguments, repeated model fits or missing definitions still require review.
+
+## Input, selection and denominator checks
 
 | Change | Recognized forms | Important limits |
 | --- | --- | --- |

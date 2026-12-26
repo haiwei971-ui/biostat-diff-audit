@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@v0.1.0
+        uses: haiwei971-ui/biostat-diff-audit@ecab155c9ed067293a98ff111c9aab005dd6bded
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -41,6 +41,8 @@ For an existing UTF-8 unified diff within the checkout, replace the `with` block
 
 Use a trusted event or reviewed workflow for the job configuration. Use a pinned copy of the scanner when reviewing proposed code from another branch. Treat a contributor-supplied patch as an example unless its digest is independently tied to the intended commits. Avoid privileged triggers and never provide sensitive data, source logs or credentials as inputs. The scanner reads the patch as data and does not execute it.
 
+For a broader second review, add `whole-file: 'true'` to the repository-mode inputs above. This option is available at the pinned development commit. It does not change the existing `v0.1.0` tag. Both endpoints must be available locally. The usual size limits apply.
+
 ## Inputs and outputs
 
 | Input | Behavior |
@@ -49,6 +51,7 @@ Use a trusted event or reviewed workflow for the job configuration. Use a pinned
 | `base` | Local Git revision, required in repository mode. Choose exactly one of patch and base. |
 | `head` | Optional target revision for repository mode. Defaults to HEAD. |
 | `preset` | Empty for default behavior, or `cdisc`. |
+| `whole-file` | Set to `'true'` for complete changed files with strict parsing. Requires `base`. Defaults to `'false'`. |
 | `strict-context` | Set to `'true'` to turn off boundary recovery. Defaults to `'false'`. |
 | `sarif-paths` | Set to `'true'` to populate repository-relative paths in `report-sarif` for GitHub Code Scanning. Defaults to `'false'` (redacted `file-<N>` URIs). |
 
@@ -66,4 +69,6 @@ The Action appends the checklist to the GitHub job summary. Large summaries over
 
 A successful job means that a report was produced. Review findings and context requests leave the step successful. Invalid inputs, unsupported diff formats, inaccessible revisions and empty comparisons fail the step. Check both status fields and the coverage section before making a decision.
 
-The [repository smoke test](../.github/workflows/checks.yml) uses the local action on the synthetic survival example and verifies all six outputs. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51269934222) and [GitHub action metadata reference](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax).
+The [smoke test](../.github/workflows/checks.yml) checks all seven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51876556543).
+
+By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.

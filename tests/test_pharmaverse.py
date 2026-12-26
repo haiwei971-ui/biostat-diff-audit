@@ -73,6 +73,19 @@ class PharmaverseEvaluationTests(unittest.TestCase):
         self.assertIn(dict(rule="BSA-18", status="needs_context", old_line=959, new_line=1480),
                       by_id["pharmaverse-11"])
 
+    def test_documented_sources_and_counts_match_the_pinned_inputs(self):
+        text = (HERE.parent / "docs" / "evaluation.md").read_text(encoding="utf-8")
+        table = [line for line in text.splitlines() if line.startswith("| [") and " · pharmaverse/" in line]
+        for line, case, row in zip(table, read(HERE / "pharmaverse.json"),
+                                   read(HERE / "pharmaverse-coverage.json"), strict=True):
+            expected = f"https://github.com/{case['repo']}/commit/{case['sha']}"
+            self.assertIn(f"]({expected})", line, case["id"])
+            original = row["original"]
+            total = original["hunks"]
+            direct = f"{row['direct_parsed_hunks']}/{total}"
+            default = f"{original['parsed_hunks']}/{total}"
+            self.assertIn(f" | {direct} | {default} | {row['expanded']['status']}", line, case["id"])
+
     def test_temporary_git_pair_roundtrip(self):
         from evaluation.replay_git import git_replay
         left = "# heading\n" * 10 + "set.seed(5)\n" + "# end\n" * 10

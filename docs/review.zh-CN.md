@@ -35,6 +35,14 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 
 第一条命令无需真实数据。示例预期在第 1、3、4、5 行依次给出 BSA-09、BSA-11、BSA-13、BSA-12，分别对应输入快照、筛选、合并和计数单位。第二条命令适用于可信的本地 Git 仓库，使用 `git diff -W` 比较已经提交的版本。默认目标为 HEAD，也可用 `--head` 指定。不纳入未提交改动。Git 能否识别完整函数取决于文件类型和配置。
 
+如果差异块截断了正在修改的调用，可以针对同一对提交执行整文件复核。
+
+```bash
+python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --head HEAD --whole-file --preset cdisc
+```
+
+`--whole-file` 只适用于本地 Git 比较。它强制严格解析，保持 2,000,000 字节和 50,000 行的输入上限，超限返回退出码 2。[GitHub Action](github-action.md) 使用 `whole-file: 'true'`。对照两次报告时，请先核对提交 ID，再比较规则和行号。上下文不同，补丁摘要也会不同。
+
 - R 支持单步与多步 `|>` / `%>%` 管道回溯、六类 dplyr 连接、显式相等键、`n_distinct()`、`n()`、`distinct(...) |> nrow()`、`length(unique(...))` 以及指定分母变量上的 `nrow()` / `length()`。复杂的动态选择、`rlang` `!!` 注入和跨步骤数据流会转为 `needs_context` 提示人工核对。
 - `--preset cdisc` 增加对 R 的 SAS、XPT、Parquet 读取调用以及 pandas 和 pyreadstat 部分读取调用的检查；默认规则同时对称检查 R（`read.csv`、`readRDS`、`readr::read_csv`、`write_xpt`、`write_parquet` 等）与 Python（`read_csv`、`to_csv`、`to_parquet`）对受保护目录的读写。预设的目录、数据帧、分析列和分母变量名见[配置表](statistical-review.md)，可用对应选项覆盖。
 - 本地 Git 模式遇到二进制图片、纯权限变更、纯重命名或带空格/中文转义路径的 `diff --git` 条目时会记为 `coverage`（`needs_context`）继续完成审计，而不会直接报错中断。需要本地终端核对文件序号时可加 `--local-index`（仅输出至 `stderr`，不写入标准输出报告）。
@@ -84,12 +92,16 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --preset cdis
 
 另有 [48 个合成生存分析案例](../evaluation/survival-results.csv)，包含 18 个应提示、18 个应静默和 12 个应请求上下文的例子；新版 48 个判断均符合预设（旧版仅匹配 18 个静默对照），所有合成案例共 168 个。
 
-此外，新增了 **[20 个 Pharmaverse（`pharmaverse/admiral` 与 `pharmaverse/tern`）真实历史提交评测](../evaluation/pharmaverse-results.csv)**（见[完整报告与复现脚本](evaluation.md#pharmaverse-historical-commit-replay)）：
-- **规则与仓库覆盖**：5 个提交来自 `pharmaverse/admiral`，15 个来自 `pharmaverse/tern`（20 个不同 commit SHA，零重复），其中 **13 个直接检验生存分析规则（`BSA-17`、`BSA-18`、`BSA-19`）**（涵盖 `coxph` 协变量/分层项删改、`survfit` 时间/事件/分组同步重构、`survival::strata` / `survival::Surv` / `dplyr::mutate(is_event = CNSR == 0)` 命名空间限定静默对照、`admiral::derive_param_tte` 中 `CNSR = !!cnsr_val` 动态注入与 `coxph(formula = as.formula(x))` 上下文请求），其余 7 个检验 `BSA-02`、`BSA-03`、`BSA-05`、`BSA-07`、`BSA-11`、`BSA-13`。
-- **摘录对比结果**：在 `--preset cdisc` 下，当前 19 规则扫描器取得 **20/20 精确匹配**（9/9 应提示、0/8 误报、3/3 上下文请求）；生存规则上线前的 16 规则版本（`80f8624`）在同一批输入上仅为 **12/20**（漏掉全部 5 个生存模型正例与 2 个动态生存上下文请求，并在无显式容差的 `expect_equal` 上产生 1 次多余上下文提示）。
-- **整文件补丁解析与恢复**：20 份原始 GitHub `-U3` 整文件补丁共 121 个差异块，直接解析 **32/121**，启用默认配对边界恢复后提升至 **73/121**（恢复 41 个差异块，例如 `tern` 成对 Cox 测试全部 **8/8** 差异块完整恢复），补齐固定提交后像（模拟 `git diff -W` 完整函数上下文）后 **20/20 份真实 R 源码与测试文件全部 100% 解析**。`admiral` 与 `tern` 为通用开源 R 包而非具体临床试验受控 TLG 脚本，标签仍由项目方拟定，不能据此外推真实项目误报率或合规结论。
+[Pharmaverse 历史提交评测](../evaluation/pharmaverse-results.csv)选取了 `admiral` 的 5 次提交和 `tern` 的 15 次提交。[完整报告](evaluation.md#pharmaverse-historical-commit-replay)提供逐文件结果和复现步骤。
 
-### 同一批文件的修复前后对照
+- 13 条摘录覆盖生存时间、事件编码和模型公式，另 7 条覆盖测试跳过、容差、缺失值、随机种子、筛选和连接。
+- 20 条摘录均符合预设标签，其中 9 条应复核、8 条应静默、3 条应请求上下文。
+- 同一批 121 个原始差异块中，严格模式解析 32 个。默认模式从 **73 个提升到 102 个**，完整解析的文件从 **5 份提升到 14 份**。尚有 6 份文件中的 19 个差异块缺少足够的调用或边界信息。
+- 用固定源码和补丁重建 20 对本地 Git 快照后，整文件模式解析了 **20/20** 份文件，判断和行号均与完整上下文回放一致。11 份仍需补充语义信息。解析覆盖率与规则准确率应分开解读。
+
+`paired-2` 按新旧两侧的未修改位置配对 R 边界，保留改动和源码行号。处理重复调用时先配对未改动的副本，避免漏掉新增的测试跳过或误标删除种子的位置。样本来自公开 R 包，标签由项目方拟定，不能据此外推真实项目误报率或合规结论。
+
+### 另 10 份通用公开补丁的修复前后对照
 
 | 解析范围 | 修复前 | 修复后 |
 | --- | ---: | ---: |

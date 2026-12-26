@@ -16,18 +16,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Run Harvey Biostat Diff Audit
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@v0.1.0
+        uses: haiwei971-ui/biostat-diff-audit@ecab155c9ed067293a98ff111c9aab005dd6bded
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
           preset: cdisc
+          # Optional second pass for complete changed files with strict parsing.
+          # whole-file: 'true'
           # Set 'true' only when uploading report-sarif to GitHub Code Scanning.
           sarif-paths: 'false'
 
