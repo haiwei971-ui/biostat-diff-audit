@@ -44,6 +44,7 @@ jobs:
       - name: Verify report files and outputs
         env:
           JSON_FILE: ${{ steps.qc.outputs.report-json }}
+          SARIF_FILE: ${{ steps.qc.outputs.report-sarif }}
           MARKDOWN_FILE: ${{ steps.qc.outputs.report-markdown }}
           STATUS: ${{ steps.qc.outputs.status }}
           COUNT: ${{ steps.qc.outputs.observation-count }}
@@ -62,5 +63,17 @@ jobs:
           assert {x["rule"] for x in report["observations"]} == {"BSA-17", "BSA-18", "BSA-19"}
           assert "## QC checklist" in md and md.count("- [ ]") >= 5
           assert report["reviewer_decision"] is None
-          print("Checked all six outputs, Markdown QC checklist and JSON for three survival changes.")
+          sarif = json.loads(path(os.environ["SARIF_FILE"]).read_text())
+          assert sarif["version"] == "2.1.0"
+          run, = sarif["runs"]
+          for key in ("status", "needs_context", "reviewer_decision", "patch_sha256", "policy_sha256",
+                      "hunks", "parsed_hunks", "recovered_hunks", "context_mode"):
+              assert run["properties"][key] == report[key], key
+          assert len(run["results"]) == len(report["observations"]) == 3
+          for result, row in zip(run["results"], report["observations"]):
+              assert result["ruleId"] == row["rule"] and row["rule"] in md
+              location = result["locations"][0]["physicalLocation"]
+              assert location["artifactLocation"]["uri"] == "file-1"
+              assert location["region"]["startLine"] == row["new_line"]
+          print("Checked all seven Action outputs and matched JSON, Markdown and SARIF.")
           PY

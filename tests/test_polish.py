@@ -60,7 +60,8 @@ class PolishTests(unittest.TestCase):
             self.assertEqual([(o["rule"], o["status"]) for o in rep2["observations"]], [("BSA-12", "review")])
             self.assertNotEqual(rep["policy_sha256"], rep2["policy_sha256"])
 
-            for bad in ('["a"]', '{"unknown": ["x"]}', '{"frames": []}', '{"frames": [1]}'):
+            for bad in ('["a"]', '{"unknown": ["x"]}', '{"frames": []}', '{"frames": [1]}',
+                        '{"frames": ["x"], "frames": ["y"]}', '{"columns": [" "]}'):
                 bad_path = Path(tmp) / "bad.json"
                 bad_path.write_text(bad, encoding="utf-8")
                 with self.assertRaises(ValueError):

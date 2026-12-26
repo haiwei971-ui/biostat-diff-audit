@@ -1,5 +1,5 @@
 name: Harvey Biostat Diff Audit
-description: Produce an advisory Markdown QC checklist and JSON report from a patch or two commits.
+description: Produce advisory Markdown, JSON and SARIF reports from a patch or two commits.
 inputs:
   patch:
     description: Workspace-relative unified diff path. Mutually exclusive with base.
@@ -17,6 +17,10 @@ inputs:
     description: Optional cdisc preset.
     required: false
     default: ''
+  whole-file:
+    description: Compare complete changed files with strict parsing. Requires base.
+    required: false
+    default: 'false'
   strict-context:
     description: Set true to disable paired boundary recovery.
     required: false
@@ -57,6 +61,7 @@ runs:
         BSA_BASE: ${{ inputs.base }}
         BSA_HEAD: ${{ inputs.head }}
         BSA_PRESET: ${{ inputs.preset }}
+        BSA_WHOLE_FILE: ${{ inputs.whole-file }}
         BSA_STRICT: ${{ inputs.strict-context }}
         BSA_SARIF_PATHS: ${{ inputs.sarif-paths }}
       run: python3 -I -B "$GITHUB_ACTION_PATH/action_runner.py"

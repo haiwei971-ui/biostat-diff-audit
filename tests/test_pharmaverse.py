@@ -60,7 +60,27 @@ class PharmaverseEvaluationTests(unittest.TestCase):
         total_hunks = sum(r["original"]["hunks"] for r in coverage)
         direct_hunks = sum(r["direct_parsed_hunks"] for r in coverage)
         recovered_total = sum(r["original"]["parsed_hunks"] for r in coverage)
-        self.assertEqual((direct_hunks, recovered_total, total_hunks), (32, 73, 121))
+        self.assertEqual((direct_hunks, recovered_total, total_hunks), (32, 102, 121))
+        self.assertEqual(sum(row["original"]["hunks"] == row["original"]["parsed_hunks"]
+                             for row in coverage), 14)
+        for row in coverage:
+            rep = row["original"]
+            self.assertEqual(rep["parsed_hunks"], row["direct_parsed_hunks"] + len(rep["recovery"]))
+            self.assertEqual(rep["context_rules"].count("coverage"), rep["hunks"] - rep["parsed_hunks"])
+        by_id = {row["id"]: row["original"]["decisions"] for row in coverage}
+        self.assertIn(dict(rule="BSA-02", status="review", old_line=None, new_line=2),
+                      by_id["pharmaverse-14"])
+        self.assertIn(dict(rule="BSA-18", status="needs_context", old_line=959, new_line=1480),
+                      by_id["pharmaverse-11"])
+
+    def test_temporary_git_pair_roundtrip(self):
+        from evaluation.replay_git import git_replay
+        left = "# heading\n" * 10 + "set.seed(5)\n" + "# end\n" * 10
+        report, = git_replay([(left, left.replace("(5)", "(8)"))])
+        self.assertEqual(report["context_mode"], "strict")
+        self.assertEqual(report["parsed_hunks"], 1)
+        self.assertEqual(report["observations"][0]["new_line"], 11)
+        self.assertEqual(report["observations"][0]["rule"], "BSA-07")
 
     def test_extract_and_evaluate_line_and_slice_modes_offline(self):
         patch_a = (

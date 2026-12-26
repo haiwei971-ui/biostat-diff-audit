@@ -25,7 +25,9 @@ def markdown(report):
     ]
     if "comparison" in report:
         c = report["comparison"]
-        lines += ["", f"Git commits {c['base_commit']} to {c['head_commit']} · function context"]
+        scope = "whole-file context" if c.get("whole_file") else "function context"
+        lines += ["", f"Git commits {c['base_commit']} to {c['head_commit']} · {scope}"]
+    lines += ["", "Parser mode " + report["context_mode"]]
     if report.get("preset"):
         lines += ["", "Review preset " + report["preset"]]
     if report["recovered_hunks"]:
@@ -56,6 +58,8 @@ def main():
     parser.add_argument("--window-name", action="append", help="Repeatable. Replaces in_window")
     parser.add_argument("--strict-context", action="store_true", help="Disable paired boundary recovery")
     parser.add_argument("--repo", type=Path, help="Trusted local Git repository root")
+    parser.add_argument("--whole-file", action="store_true",
+                        help="Compare complete changed files in --repo mode with strict parsing")
     parser.add_argument("--base", help="Base commit for --repo")
     parser.add_argument("--head", help="Target commit for --repo, defaults to HEAD")
     parser.add_argument("--preset", choices=("cdisc",), help="Review statistical dataset references")
@@ -65,12 +69,13 @@ def main():
     if args.repo is not None:
         if args.patch is not None or not args.base:
             parser.error("--repo requires --base and cannot take a separate patch")
-    elif args.base is not None or args.head is not None:
-        parser.error("--base and --head require --repo")
+    elif args.base is not None or args.head is not None or args.whole_file:
+        parser.error("--base, --head and --whole-file require --repo")
     comparison = None
     try:
         if args.repo is not None:
-            raw, comparison = diff_commits(args.repo, args.base, args.head or "HEAD")
+            raw, comparison = diff_commits(args.repo, args.base, args.head or "HEAD",
+                                           whole_file=args.whole_file)
         elif args.patch in (None, "-"):
             raw = sys.stdin.buffer.read(LIMIT + 1)
         else:
@@ -80,7 +85,8 @@ def main():
         supplied = dict(roots=args.protected_root, frames=args.frame, denominators=args.denominator,
                         columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
         merged = {**policy_file, **{k: v for k, v in supplied.items() if v is not None}}
-        report = audit(raw, strict_context=args.strict_context, preset=args.preset, **merged)
+        report = audit(raw, strict_context=args.strict_context or args.whole_file,
+                       preset=args.preset, **merged)
         if comparison:
             report["comparison"] = comparison
         if args.local_index or (args.format == "sarif" and args.sarif_paths):
@@ -94,16 +100,15 @@ def main():
                         print(f"# file {hunk.file_id}\t{hunk.label}", file=sys.stderr)
         else:
             file_uris = None
+        if args.format == "sarif":
+            output = sarif(report, file_uris=file_uris)
     except (ValueError, OSError, RecursionError, OverflowError):
         report = {"status": "error", "message": "Check the repository, commits, nonempty text diff, size limits and policy."}
-        file_uris = None
+        output = report
     if args.format == "json":
         print(json.dumps(report, indent=2, allow_nan=False))
     elif args.format == "sarif":
-        if report["status"] == "error":
-            print(json.dumps(report, indent=2, allow_nan=False))
-        else:
-            print(json.dumps(sarif(report, file_uris=file_uris), indent=2, allow_nan=False))
+        print(json.dumps(output, indent=2, allow_nan=False))
     else:
         print(markdown(report))
     return 2 if report["status"] == "error" else 0

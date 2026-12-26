@@ -6,6 +6,7 @@ and run the same extractors on both sides. No checkout or network access.
 import ast
 import re
 import textwrap
+from bisect import bisect_right
 from typing import NamedTuple
 
 from . import r_rules
@@ -16,6 +17,7 @@ class Plan(NamedTuple):
     prefix: str = ""
     suffix: str = ""
     offset: int = 0
+    anchors: tuple = ()
 
 
 def edges(hunk, old, new):
@@ -25,7 +27,9 @@ def edges(hunk, old, new):
                for n in changed]
     lead = min(a for a, _ in changes)
     tail = min(b for _, b in changes)
-    if (min(hunk.old_start, hunk.new_start) <= 1 or min(lead, tail) < 1
+    file_start = hunk.language == "r" and hunk.old_start == hunk.new_start == 1
+    if (not file_start and (min(hunk.old_start, hunk.new_start) <= 1 or lead < 1)
+            or tail < 1
             or old[:lead] != new[:lead] or old[-tail:] != new[-tail:]):
         raise SyntaxError("missing shared fragment boundaries")
     return lead, tail
@@ -111,7 +115,20 @@ def _check_changed_complete(all_tokens, on_changed_line, extra_open_parens=0):
     if not changed:
         return
     last = changed[-1]
-    if last.text in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::"}:
+    if last.text in ("|>", "%>%"):
+        # A pipe migration may leave the next verb on a shared line.
+        idx = all_tokens.index(last) + 1
+        if idx + 1 < len(all_tokens) and all_tokens[idx+1].text == "::":
+            idx += 2
+        if (idx + 1 < len(all_tokens) and r_rules.SIMPLE_NAME.fullmatch(all_tokens[idx].text)
+                and all_tokens[idx+1].text == "("):
+            depth = 0
+            for token in all_tokens[idx+1:]:
+                depth += (token.text == "(") - (token.text == ")")
+                if depth == 0:
+                    return
+        raise SyntaxError("missing pipeline target")
+    if last.text in (r_rules.CONTINUE - {","}) | {"::", ":::", "~", "^", ":"}:
         raise SyntaxError("incomplete edited statement")
     if last.text == ",":
         last_idx = all_tokens.index(last)
@@ -120,30 +137,103 @@ def _check_changed_complete(all_tokens, on_changed_line, extra_open_parens=0):
             raise SyntaxError("incomplete edited statement")
 
 
-def r_plan(lines, lead, tail, changed_zero_based):
+def _r_margins(tokens, start, stop, on_changed_line, at_top, anchor):
+    """Pair cropped context by position, without inventing an enclosing call.
+
+    Missing calls must end before the first edit or begin after the last.
+    A brace can span edits when the surrounding block is visible at one edge.
+    """
+    missing, stack, matched = [], [], {}
+    for i, token in enumerate(tokens):
+        word = token.text
+        if word in r_rules.CLOSERS:
+            stack.append(i)
+        elif word in r_rules.PAIRS:
+            if not stack:
+                missing.append(i)
+            else:
+                opening = stack.pop()
+                if tokens[opening].text != r_rules.PAIRS[word]:
+                    raise SyntaxError("crossed R delimiters")
+                matched[i] = opening
+        if len(stack) > 100 or len(missing) > 100:
+            raise SyntaxError("nesting limit")
+    if not (missing or stack) or (at_top and missing):
+        raise SyntaxError("no supported R boundary")
+
+    anchors = tuple(anchor(tokens[i]) for i in missing + stack)
+    for i in missing:
+        if tokens[i].text != "}" and tokens[i].start >= start:
+            raise SyntaxError("unknown outer call or subscript")
+    for i in stack:
+        if tokens[i].start >= stop:
+            continue
+        # Only a recognizable block may enclose edits. In particular, never
+        # complete an unfinished call, subscript or anonymous wrapper.
+        prev = tokens[i-1].text if i else ""
+        opening = matched.get(i-1, 0)
+        keyword = tokens[opening-1].text if opening else ""
+        if tokens[i].text != "{" or not (
+                prev in ("else", "repeat") or keyword in ("function", "if", "for", "while")):
+            raise SyntaxError("unknown surrounding block")
+
+    _check_changed_complete(tokens, on_changed_line, sum(tokens[i].text == ")" for i in missing))
+    last = tokens[-1].text
+    if last in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::", ":::", "~", "^", ":"}:
+        raise SyntaxError("unfinished trailing expression")
+    if last == "," and not (stack and tokens[stack[-1]].text == "("):
+        raise SyntaxError("unfinished trailing argument")
+    prefix = "".join(r_rules.PAIRS[tokens[i].text] for i in reversed(missing))
+    suffix = "".join(r_rules.CLOSERS[tokens[i].text] for i in reversed(stack))
+    return Plan("r-context-edges", prefix, "\n" + suffix if suffix else "", anchors=anchors)
+
+
+def r_plan(lines, lead, tail, changed_zero_based, at_top=False):
     source = "\n".join(lines)
     start = sum(len(s)+1 for s in lines[:lead])
     stop = len(source) - len("\n".join(lines[-tail:]))
     breaks = [idx for idx, ch in enumerate(source) if ch == "\n"]
-    from bisect import bisect_right
+
+    # Number unchanged lines in common order, even between separate runs
+    # of edits. Equal delimiter strings alone can mask a shifted boundary.
+    common_lines = (i for i in range(len(lines)) if i not in changed_zero_based)
+    shared = {ln: n for n, ln in enumerate(common_lines)}
+
+    def anchor(tok):
+        line = bisect_right(breaks, tok.start)
+        if line not in shared:
+            raise SyntaxError("unmatched delimiter on edited line")
+        column = tok.start - (breaks[line - 1] + 1 if line else 0)
+        return shared[line], column, tok.text
 
     def on_changed_line(tok):
         first_ln = bisect_right(breaks, tok.start)
-        last_ln = bisect_right(breaks, max(tok.start, token_end(tok)))
-        return any(ln in changed_zero_based for ln in range(first_ln, last_ln + 1))
-
-    def token_end(tok):
-        return max(tok.start, tok.end - 1)
+        # Multiline literals are checked below before either plan runs.
+        return first_ln in changed_zero_based
 
     all_tokens = list(r_rules.lex(source))
     for token in all_tokens:
         if token.start < start < token.end or token.start < stop < token.end:
             raise SyntaxError("cross-boundary R literal")
         first_ln = bisect_right(breaks, token.start)
-        last_ln = bisect_right(breaks, token_end(token))
+        last_ln = bisect_right(breaks, token.end - 1)
         if first_ln != last_ln and len({ln in changed_zero_based for ln in range(first_ln, last_ln + 1)}) > 1:
             raise SyntaxError("cross-boundary R literal")
 
+    if not lead and any(t.start < stop for t in all_tokens):
+        raise SyntaxError("missing leading context")
+    if at_top and any("\n" in source[t.start:t.end] for t in all_tokens):
+        raise SyntaxError("ambiguous first hunk with multiline literal")
+    try:
+        plan = _r_scope(lines, lead, tail, stop, all_tokens, on_changed_line)
+    except SyntaxError:
+        return _r_margins(all_tokens, start, stop, on_changed_line, at_top, anchor)
+    if at_top and plan.prefix:
+        raise SyntaxError("opening delimiter before start of file")
+    return plan
+
+
+def _r_scope(lines, lead, tail, stop, all_tokens, on_changed_line):
     # 1. Check for a balanced top-level edit followed by an unchanged trailing `name <- function(...` header.
     if all_tokens:
         fn_stack = []
@@ -284,8 +374,8 @@ def recover(hunk, extract):
     else:
         old_changed = {n - hunk.old_start for n in hunk.removed}
         new_changed = {n - hunk.new_start for n in hunk.added}
-        plan = r_plan(left, lead, tail, old_changed)
-        if plan != r_plan(right, lead, tail, new_changed):
+        plan = r_plan(left, lead, tail, old_changed, hunk.old_start == 1)
+        if plan != r_plan(right, lead, tail, new_changed, hunk.new_start == 1):
             raise SyntaxError("asymmetric context")
     def parse(source, start):
         if plan.method == "python-indent":

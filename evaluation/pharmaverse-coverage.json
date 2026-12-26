@@ -12,6 +12,20 @@
       "recovery": [
         {
           "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-context-edges",
+          "old_start": 541,
+          "new_start": 541
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-context-edges",
+          "old_start": 573,
+          "new_start": 572
+        },
+        {
+          "file_index": 1,
           "hunk_index": 3,
           "method": "r-test-block",
           "old_start": 588,
@@ -19,18 +33,6 @@
         }
       ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 541
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 572
-        },
         {
           "rule": "BSA-19",
           "status": "needs_context",
@@ -44,12 +46,10 @@
           "new_line": 598
         }
       ],
-      "parsed_hunks": 1,
+      "parsed_hunks": 3,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
         "BSA-19",
         "BSA-19"
       ],
@@ -93,7 +93,22 @@
     "original": {
       "sha256": "77f42de28dc9122ac4b3f9777adde7b6cac5eb7938b24efbdfda9f9df95608eb",
       "hunks": 12,
-      "recovery": [],
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 9,
+          "method": "r-context-edges",
+          "old_start": 244,
+          "new_start": 260
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 10,
+          "method": "r-context-edges",
+          "old_start": 302,
+          "new_start": 330
+        }
+      ],
       "decisions": [
         {
           "rule": "coverage",
@@ -117,18 +132,6 @@
           "rule": "coverage",
           "status": "needs_context",
           "old_line": null,
-          "new_line": 260
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 330
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
           "new_line": 378
         },
         {
@@ -138,12 +141,10 @@
           "new_line": 405
         }
       ],
-      "parsed_hunks": 5,
+      "parsed_hunks": 7,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
         "coverage",
         "coverage",
         "coverage",
@@ -175,6 +176,20 @@
       "sha256": "d96d35babc296ce2d819651159c1556af2f4f90b32f3817bce91b72d396602d1",
       "hunks": 18,
       "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-next-function",
+          "old_start": 1,
+          "new_start": 1
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-context-edges",
+          "old_start": 39,
+          "new_start": 38
+        },
         {
           "file_index": 1,
           "hunk_index": 3,
@@ -289,18 +304,6 @@
         }
       ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 38
-        },
         {
           "rule": "BSA-17",
           "status": "needs_context",
@@ -470,12 +473,10 @@
           "new_line": null
         }
       ],
-      "parsed_hunks": 16,
+      "parsed_hunks": 18,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
         "BSA-17",
         "BSA-17",
         "BSA-18",
@@ -864,39 +865,39 @@
       "recovery": [
         {
           "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-context-edges",
+          "old_start": 24,
+          "new_start": 27
+        },
+        {
+          "file_index": 1,
           "hunk_index": 3,
           "method": "r-test-block",
           "old_start": 48,
           "new_start": 51
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-context-edges",
+          "old_start": 100,
+          "new_start": 106
         }
       ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 27
-        },
         {
           "rule": "BSA-03",
           "status": "needs_context",
           "old_line": null,
           "new_line": 61
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 106
         }
       ],
-      "parsed_hunks": 2,
+      "parsed_hunks": 4,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "BSA-03",
-        "coverage"
+        "BSA-03"
       ],
       "signals": []
     },
@@ -1040,21 +1041,20 @@
     "original": {
       "sha256": "0702f7ce5ef45258b8595df5e32451e149bc40422e9643431d8fe2b59746c354",
       "hunks": 4,
-      "recovery": [],
-      "decisions": [
+      "recovery": [
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 595
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-context-edges",
+          "old_start": 595,
+          "new_start": 595
         }
       ],
-      "parsed_hunks": 3,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "coverage"
-      ],
+      "decisions": [],
+      "parsed_hunks": 4,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -1089,33 +1089,31 @@
         },
         {
           "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-context-edges",
+          "old_start": 168,
+          "new_start": 185
+        },
+        {
+          "file_index": 1,
           "hunk_index": 6,
           "method": "r-next-function",
           "old_start": 265,
           "new_start": 306
-        }
-      ],
-      "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 185
         },
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 339
+          "file_index": 1,
+          "hunk_index": 7,
+          "method": "r-context-edges",
+          "old_start": 299,
+          "new_start": 339
         }
       ],
-      "parsed_hunks": 5,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "coverage",
-        "coverage"
-      ],
+      "decisions": [],
+      "parsed_hunks": 7,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -1140,44 +1138,72 @@
     "original": {
       "sha256": "f6fbcc38f238b5a76103cff78ef83f32048e1eaca20895d5f1ddcc65cef101b5",
       "hunks": 23,
-      "recovery": [],
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 8,
+          "method": "r-context-edges",
+          "old_start": 597,
+          "new_start": 1042
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 10,
+          "method": "r-context-edges",
+          "old_start": 656,
+          "new_start": 1104
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 11,
+          "method": "r-context-edges",
+          "old_start": 666,
+          "new_start": 1119
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 12,
+          "method": "r-context-edges",
+          "old_start": 724,
+          "new_start": 1210
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 13,
+          "method": "r-context-edges",
+          "old_start": 745,
+          "new_start": 1231
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 14,
+          "method": "r-context-edges",
+          "old_start": 757,
+          "new_start": 1243
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 16,
+          "method": "r-context-edges",
+          "old_start": 892,
+          "new_start": 1380
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 17,
+          "method": "r-context-edges",
+          "old_start": 917,
+          "new_start": 1406
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 18,
+          "method": "r-context-edges",
+          "old_start": 951,
+          "new_start": 1463
+        }
+      ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1042
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1104
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1119
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1210
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1231
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1243
-        },
         {
           "rule": "coverage",
           "status": "needs_context",
@@ -1185,22 +1211,16 @@
           "new_line": 1368
         },
         {
-          "rule": "coverage",
+          "rule": "BSA-11",
           "status": "needs_context",
           "old_line": null,
-          "new_line": 1380
+          "new_line": 1424
         },
         {
-          "rule": "coverage",
+          "rule": "BSA-18",
           "status": "needs_context",
-          "old_line": null,
-          "new_line": 1406
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1463
+          "old_line": 959,
+          "new_line": 1480
         },
         {
           "rule": "coverage",
@@ -1227,20 +1247,13 @@
           "new_line": 1757
         }
       ],
-      "parsed_hunks": 9,
+      "parsed_hunks": 18,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
         "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
-        "coverage",
+        "BSA-11",
+        "BSA-18",
         "coverage",
         "coverage",
         "coverage",
@@ -1321,48 +1334,49 @@
     "original": {
       "sha256": "f6e4dd8838251725866cf42d536a5dad92ed905f5f9bd1af8090fdaac0c54cc2",
       "hunks": 7,
-      "recovery": [],
+      "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 2,
+          "method": "r-context-edges",
+          "old_start": 77,
+          "new_start": 112
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 4,
+          "method": "r-context-edges",
+          "old_start": 119,
+          "new_start": 153
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 5,
+          "method": "r-context-edges",
+          "old_start": 170,
+          "new_start": 193
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 7,
+          "method": "r-context-edges",
+          "old_start": 292,
+          "new_start": 689
+        }
+      ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 112
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 153
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 193
-        },
         {
           "rule": "BSA-19",
           "status": "needs_context",
           "old_line": 242,
           "new_line": 616
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 689
         }
       ],
-      "parsed_hunks": 3,
+      "parsed_hunks": 7,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
-        "coverage",
-        "BSA-19",
-        "coverage"
+        "BSA-19"
       ],
       "signals": []
     },
@@ -1397,21 +1411,20 @@
     "original": {
       "sha256": "006a04e488e7da73af9cf8557db485be702804930f35155aad53e83fc80f904f",
       "hunks": 1,
-      "recovery": [],
-      "decisions": [
+      "recovery": [
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 181
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-context-edges",
+          "old_start": 181,
+          "new_start": 181
         }
       ],
-      "parsed_hunks": 0,
-      "status": "needs_context",
-      "needs_context": true,
-      "context_rules": [
-        "coverage"
-      ],
+      "decisions": [],
+      "parsed_hunks": 1,
+      "status": "no_signal",
+      "needs_context": false,
+      "context_rules": [],
       "signals": []
     },
     "expanded": {
@@ -1437,6 +1450,13 @@
       "sha256": "191250faaefe1682418d5865b065099eef17a4a351418fc730ebb5a09b4a1911",
       "hunks": 6,
       "recovery": [
+        {
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-test-block",
+          "old_start": 1,
+          "new_start": 1
+        },
         {
           "file_index": 1,
           "hunk_index": 2,
@@ -1475,10 +1495,10 @@
       ],
       "decisions": [
         {
-          "rule": "coverage",
-          "status": "needs_context",
+          "rule": "BSA-02",
+          "status": "review",
           "old_line": null,
-          "new_line": 1
+          "new_line": 2
         },
         {
           "rule": "BSA-02",
@@ -1511,13 +1531,12 @@
           "new_line": 116
         }
       ],
-      "parsed_hunks": 5,
+      "parsed_hunks": 6,
       "status": "review",
-      "needs_context": true,
-      "context_rules": [
-        "coverage"
-      ],
+      "needs_context": false,
+      "context_rules": [],
       "signals": [
+        "BSA-02",
         "BSA-02",
         "BSA-02",
         "BSA-02",
@@ -1931,6 +1950,13 @@
       "recovery": [
         {
           "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-test-block",
+          "old_start": 1,
+          "new_start": 1
+        },
+        {
+          "file_index": 1,
           "hunk_index": 2,
           "method": "r-test-block",
           "old_start": 18,
@@ -1963,15 +1989,16 @@
           "method": "r-test-block",
           "old_start": 95,
           "new_start": 95
+        },
+        {
+          "file_index": 1,
+          "hunk_index": 9,
+          "method": "r-test-block",
+          "old_start": 262,
+          "new_start": 262
         }
       ],
       "decisions": [
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 1
-        },
         {
           "rule": "coverage",
           "status": "needs_context",
@@ -1983,20 +2010,12 @@
           "status": "needs_context",
           "old_line": null,
           "new_line": 216
-        },
-        {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 262
         }
       ],
-      "parsed_hunks": 5,
+      "parsed_hunks": 7,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
-        "coverage",
         "coverage",
         "coverage"
       ],
@@ -2033,14 +2052,16 @@
     "original": {
       "sha256": "976cd2d3f7ef0785d3e31db82289df9f2a95386065ca160654d1fcd5e6866e92",
       "hunks": 2,
-      "recovery": [],
-      "decisions": [
+      "recovery": [
         {
-          "rule": "coverage",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 114
-        },
+          "file_index": 1,
+          "hunk_index": 1,
+          "method": "r-context-edges",
+          "old_start": 114,
+          "new_start": 114
+        }
+      ],
+      "decisions": [
         {
           "rule": "BSA-13",
           "status": "needs_context",
@@ -2048,11 +2069,10 @@
           "new_line": 129
         }
       ],
-      "parsed_hunks": 1,
+      "parsed_hunks": 2,
       "status": "needs_context",
       "needs_context": true,
       "context_rules": [
-        "coverage",
         "BSA-13"
       ],
       "signals": []

@@ -81,6 +81,27 @@ class Action(unittest.TestCase):
             "analysis.R",
         )
 
+    def test_whole_file_output_agrees_across_formats(self):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=qc@example.invalid", *args],
+                           cwd=self.work, env=self.env, check=True, capture_output=True)
+        git("init", "-q")
+        for value in (1, 2):
+            (self.work / "analysis.R").write_text(
+                "# heading\n" * 25 + f"set.seed({value})\n" + "# ending\n" * 25)
+            git("add", "analysis.R")
+            git("commit", "-qm", "sample")
+        report, doc = self.invoke(BSA_BASE="HEAD~1", BSA_WHOLE_FILE="true")
+        self.assertTrue(report["comparison"]["whole_file"])
+        self.assertFalse(report["comparison"]["function_context"])
+        self.assertEqual(report["context_mode"], "strict")
+        self.assertIn("whole-file context", self.summary.read_text())
+        self.assertEqual(report["observations"][0]["new_line"], 26)
+        props = doc["runs"][0]["properties"]
+        for field in ("comparison", "patch_sha256", "policy_sha256", "context_mode",
+                      "hunks", "parsed_hunks", "recovered_hunks", "needs_context"):
+            self.assertEqual(report[field], props[field])
+
     def test_bad_inputs_never_publish_a_pass(self):
         (self.work / "bad").write_bytes(b"bad")
         outside = self.root / "outside.diff"
@@ -92,6 +113,8 @@ class Action(unittest.TestCase):
         self.invoke(True, BSA_PATCH="input example.diff", BSA_BASE="HEAD")
         self.invoke(True, BSA_PATCH="input example.diff", BSA_STRICT="invalid")
         self.invoke(True, BSA_PATCH="input example.diff", BSA_PRESET="invalid")
+        self.invoke(True, BSA_PATCH="input example.diff", BSA_WHOLE_FILE="true")
+        self.invoke(True, BSA_PATCH="input example.diff", BSA_WHOLE_FILE="1")
         self.invoke(True, BSA_PATCH="input example.diff", BSA_SARIF_PATHS="invalid")
 
     def test_context_does_not_fail_advisory_mode(self):

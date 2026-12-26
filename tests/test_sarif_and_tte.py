@@ -76,6 +76,32 @@ class SarifOutputTests(unittest.TestCase):
             "programs/PRIVATE_ADTTE.R",
         )
 
+    def test_uri_encoding_and_ambiguous_paths(self):
+        raw = patch("R", "set.seed(1)", "set.seed(2)")
+        report = audit(raw)
+        doc = sarif(report, file_uris={1: "src/a b#1%?.R"})
+        location = doc["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+        self.assertEqual(location["artifactLocation"]["uri"], "src/a%20b%231%25%3F.R")
+        for bad in ("a/../b.R", "/file.R", "file:///test.R", "a\\file.R", "C:/file.R", "./file.R"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                sarif(report, file_uris={1: bad})
+        proc = subprocess.run(
+            [sys.executable, "-B", "-m", "biostat_audit", "--sarif-paths", "--format", "sarif"],
+            input=raw.replace(b"unit.R", b"../secret.R"), capture_output=True)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(json.loads(proc.stdout)["status"], "error")
+        self.assertNotIn(b"secret", proc.stdout + proc.stderr)
+
+    def test_fingerprint_tracks_path_instead_of_patch_order(self):
+        raw = patch("R", "set.seed(1)", "set.seed(2)")
+        other = raw.replace(b"unit.R", b"second.R")
+
+        def fingerprints(data):
+            return [x["partialFingerprints"] for x in sarif(audit(data))["runs"][0]["results"]]
+
+        self.assertNotEqual(fingerprints(raw), fingerprints(other))
+        self.assertEqual(fingerprints(other + raw), fingerprints(other) + fingerprints(raw))
+
     def test_cli_sarif_mode(self):
         proc = subprocess.run(
             [sys.executable, "-B", "-m", "biostat_audit", str(ROOT / "examples/survival.diff"), "--format", "sarif"],

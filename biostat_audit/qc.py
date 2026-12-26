@@ -32,6 +32,8 @@ def checklist(report):
         lines.append("- [ ] Check all recovered boundaries against the original complete functions.")
     if report["parsed_hunks"] < report["hunks"]:
         lines.append("- [ ] Resolve unparsed hunks before drawing a conclusion.")
+        if report.get("comparison", {}).get("function_context"):
+            lines.append("- [ ] Retry these commits with `--whole-file` and compare the source lines.")
     if not rows:
         lines.append("- [ ] Check unsupported calls and omitted context even though no signal was reported.")
     for n, row in enumerate(rows, 1):

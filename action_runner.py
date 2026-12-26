@@ -18,10 +18,11 @@ from biostat_audit.sarif import sarif
 def build(env):
     workspace = Path(env["GITHUB_WORKSPACE"]).resolve(strict=True)
     patch, base, head = (env.get(k, "") for k in ("BSA_PATCH", "BSA_BASE", "BSA_HEAD"))
+    whole = env.get("BSA_WHOLE_FILE", "false").lower()
     strict = env.get("BSA_STRICT", "false").lower()
     sarif_paths = env.get("BSA_SARIF_PATHS", "false").lower()
-    if (bool(patch) == bool(base) or (patch and head)
-            or strict not in ("true", "false") or sarif_paths not in ("true", "false")):
+    if (bool(patch) == bool(base) or (patch and (head or whole == "true"))
+            or any(flag not in ("true", "false") for flag in (whole, strict, sarif_paths))):
         raise ValueError("Invalid mode")
     comparison = None
     if patch:
@@ -34,8 +35,9 @@ def build(env):
         with candidate.open("rb") as stream:
             raw = stream.read(LIMIT + 1)
     else:
-        raw, comparison = diff_commits(workspace, base, head or "HEAD")
-    report = audit(raw, preset=env.get("BSA_PRESET") or None, strict_context=strict == "true")
+        raw, comparison = diff_commits(workspace, base, head or "HEAD", whole_file=whole == "true")
+    report = audit(raw, preset=env.get("BSA_PRESET") or None,
+                   strict_context=whole == "true" or strict == "true")
     if comparison:
         report["comparison"] = comparison
     file_uris = None

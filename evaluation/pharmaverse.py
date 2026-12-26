@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from biostat_audit import audit
-from .coverage import expand, inspect as inspect_patch
+from .coverage import expand
 from .evaluate import HERE, make_patch, read
 
 
@@ -145,29 +145,35 @@ def inspect_cdisc(raw, strict=False):
     )
 
 
-def coverage_pharmaverse(cache, strict=False):
+def file_inputs(cache):
+    """Return the same original and expanded inputs for both replay modes."""
     for c in read(HERE / "pharmaverse.json"):
         data = read(cache / (c["sha"] + ".json"))
         extract_pharmaverse(c, data)
         body = next(f["patch"] for f in data["files"] if f["filename"] == c["file"]).rstrip("\n")
         header = "--- a/" + c["file"] + "\n+++ b/" + c["file"] + "\n"
         raw_original = (header + body + "\n").encode()
-        direct = audit(raw_original, preset="cdisc", strict_context=True)["parsed_hunks"]
-        original = inspect_cdisc(raw_original, strict)
         source = (cache / (c["sha"] + ".source")).read_bytes()
         full = expand(
             body.replace("\r\n", "\n").replace("\r", "").rstrip("\n"),
             source.decode("utf-8").replace("\r\n", "\n").replace("\r", ""),
         )
+        raw_full = (header + full + "\n").encode()
+        yield c, hashlib.sha256(source).hexdigest(), raw_original, raw_full
+
+
+def coverage_pharmaverse(cache, strict=False):
+    for c, source_digest, raw_original, raw_full in file_inputs(cache):
+        direct = audit(raw_original, preset="cdisc", strict_context=True)["parsed_hunks"]
         yield dict(
             id=c["id"],
             repo=c["repo"],
             sha=c["sha"],
             file=c["file"],
-            source_sha256=hashlib.sha256(source).hexdigest(),
+            source_sha256=source_digest,
             direct_parsed_hunks=direct,
-            original=original,
-            expanded=inspect_cdisc((header + full + "\n").encode(), strict),
+            original=inspect_cdisc(raw_original, strict),
+            expanded=inspect_cdisc(raw_full, strict),
         )
 
 
@@ -228,17 +234,16 @@ def main():
         if args.check:
             if cov != read(HERE / "pharmaverse-coverage.json"):
                 raise SystemExit("Pharmaverse coverage differs from evaluation/pharmaverse-coverage.json")
-            direct_h = sum(r["direct_parsed_hunks"] for r in cov)
-            total_h = sum(r["original"]["hunks"] for r in cov)
             for mode in ("original", "expanded"):
                 reports = [row[mode] for row in cov]
                 full = sum(r["parsed_hunks"] == r["hunks"] > 0 for r in reports)
                 parsed = sum(r["parsed_hunks"] for r in reports)
                 total = sum(r["hunks"] for r in reports)
                 recovered = sum(len(r["recovery"]) for r in reports)
+                direct_h = parsed - recovered
                 context = sum(r["needs_context"] for r in reports)
                 print(f"{mode}  {full}/{len(cov)} complete files, {parsed}/{total} hunks "
-                      f"(direct {direct_h}/{total_h}), {recovered} recovered, {context} requesting context")
+                      f"(direct {direct_h}/{total}), {recovered} recovered, {context} requesting context")
             return 0
         print(json.dumps(cov, indent=2))
         return 0

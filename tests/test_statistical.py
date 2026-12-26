@@ -157,11 +157,30 @@ class LocalRepo(unittest.TestCase):
         self.assertNotIn(str(self.repo), str(result))
         self.assertEqual(self.path.read_text(), "uncommitted = True\n")
 
+    def test_whole_file_cli_compares_only_committed_content(self):
+        for value in (1, 2):
+            self.path.write_text("# first line\n" + "# pad\n"*20 + f"seed = {value}\n" + "# pad\n"*20 + "# last line\n")
+            self.git("add", "demo.py")
+            self.git("commit", "-qm", "snapshot")
+        self.path.write_text("uncommitted = True\n")
+        raw, comparison = diff_commits(self.repo, "HEAD~1", whole_file=True)
+        self.assertIn(b" # first line", raw)
+        self.assertIn(b" # last line", raw)
+        self.assertNotIn(b"uncommitted", raw)
+        cmd = [sys.executable, "-B", "-m", "biostat_audit", "--repo", str(self.repo),
+               "--base", "HEAD~1", "--whole-file", "--format", "json"]
+        report = json.loads(subprocess.check_output(cmd))
+        self.assertEqual(report["comparison"], comparison)
+        self.assertEqual(report["patch_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(report["context_mode"], "strict")
+        self.assertEqual(report["parsed_hunks"], 1)
+        self.assertEqual(report["recovered_hunks"], 0)
+
     def test_ref_errors_and_empty_diff(self):
         for ref in ("HEAD", "--help", "missing", "", "HEAD~1 --stat"):
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 diff_commits(self.repo, ref)
-        for flags in (["--repo", str(self.repo)], ["--base", "HEAD"],
+        for flags in (["--whole-file"], ["--repo", str(self.repo)], ["--base", "HEAD"],
                       ["--repo", str(self.repo), "--base", "HEAD~1", "-"]):
             proc = subprocess.run([sys.executable, "-B", "-m", "biostat_audit", *flags], capture_output=True)
             self.assertEqual(proc.returncode, 2)

@@ -1,5 +1,6 @@
 """Render advisory findings as SARIF 2.1.0. No source snippets are emitted."""
 import hashlib
+from urllib.parse import quote
 
 from . import __version__
 from .model import QUESTIONS
@@ -23,8 +24,18 @@ def _result_level(obs):
     return "note" if obs["rule"] in MEDIUM_RULES else "warning"
 
 
-def _fingerprint(obs):
-    raw = f"{obs['rule']}:{obs['file_index']}:{obs['new_line']}:{obs['old_line']}:{obs['summary']}"
+def _relative_uri(label):
+    # A patch supplies labels, not trusted links. Reject rooted paths,
+    # traversal and ambiguous separators before URI encoding.
+    if (not label or ":" in label.split("/", 1)[0] or "\\" in label
+            or any(p in ("", ".", "..") for p in label.split("/"))
+            or any(not c.isprintable() for c in label)):
+        raise ValueError("Expected a repository-relative SARIF path")
+    return quote(label, safe="/")
+
+
+def _fingerprint(obs, file_key):
+    raw = f"{obs['rule']}:{file_key}:{obs['new_line']}:{obs['old_line']}:{obs['summary']}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
@@ -47,9 +58,11 @@ def sarif(report, *, file_uris=None):
         }
         for rule_id, question in QUESTIONS.items()
     ]
+    file_keys = {f["file_index"]: f["path_sha256"] for f in report["file_digests"]}
     results = []
     for obs in report["observations"]:
-        uri = uris.get(obs["file_index"]) or f"file-{obs['file_index']}"
+        label = uris.get(obs["file_index"])
+        uri = _relative_uri(label) if label else f"file-{obs['file_index']}"
         physical = {"artifactLocation": {"uri": uri}}
         if obs["new_line"] is not None:
             physical["region"] = {"startLine": max(1, int(obs["new_line"]))}
@@ -60,7 +73,7 @@ def sarif(report, *, file_uris=None):
             "level": _result_level(obs),
             "message": {"text": f"{obs['summary']} — {obs['question']}"},
             "locations": [{"physicalLocation": physical}],
-            "partialFingerprints": {"primaryLocationLineHash": _fingerprint(obs)},
+            "partialFingerprints": {"primaryLocationLineHash": _fingerprint(obs, file_keys[obs["file_index"]])},
             "properties": {
                 "status": obs["status"],
                 "priority": obs["priority"],
@@ -86,6 +99,11 @@ def sarif(report, *, file_uris=None):
                 "results": results,
                 "properties": {
                     "mode": report["mode"],
+                    "context_mode": report["context_mode"],
+                    "hunks": report["hunks"],
+                    "parsed_hunks": report["parsed_hunks"],
+                    "recovered_hunks": report["recovered_hunks"],
+                    **({"comparison": report["comparison"]} if "comparison" in report else {}),
                     "status": report["status"],
                     "needs_context": report["needs_context"],
                     "ruleset": report["ruleset"],

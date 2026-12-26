@@ -1,11 +1,11 @@
-"""Build a function-context diff between two commits in a trusted local repository."""
+"""Build a bounded diff between two commits in a trusted local repository."""
 import os
 import re
 import subprocess
 from pathlib import Path
 from threading import Timer
 
-from .patch import LIMIT
+from .patch import LIMIT, LINE_LIMIT
 
 
 def _git(repo, *args, limit=LIMIT):
@@ -30,7 +30,7 @@ def _git(repo, *args, limit=LIMIT):
             timer.cancel()
 
 
-def diff_commits(repo, base, head="HEAD"):
+def diff_commits(repo, base, head="HEAD", *, whole_file=False):
     repo = Path(repo).resolve(strict=True)
     if not (repo / ".git").exists():
         raise ValueError("Expected a repository root")
@@ -45,8 +45,14 @@ def diff_commits(repo, base, head="HEAD"):
         return sha
 
     a, b = resolve(base), resolve(head)
-    raw = _git(repo, "diff", "-W", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
-               "--src-prefix=a/", "--dst-prefix=b/", "--unified=3", a, b, "--")
+    # Request at least the parser's entire line budget on either side. If
+    # Git could omit any text, the diff already exceeds the input limit.
+    context = (f"--unified={LINE_LIMIT}",) if whole_file else ("-W", "--unified=3")
+    raw = _git(repo, "diff", *context, "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
+               "--src-prefix=a/", "--dst-prefix=b/", a, b, "--")
     if not raw:
         raise ValueError("No changes between commits")
-    return raw, dict(base_commit=a, head_commit=b, function_context=True)
+    comparison = dict(base_commit=a, head_commit=b, function_context=not whole_file)
+    if whole_file:
+        comparison["whole_file"] = True
+    return raw, comparison

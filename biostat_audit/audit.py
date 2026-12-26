@@ -1,12 +1,14 @@
 """Compare observations on both sides of each text hunk."""
 import hashlib
 import json
-from collections import defaultdict
+from bisect import bisect_left
+from collections import defaultdict, deque
 from datetime import datetime, timezone
 
 from . import fragments, patch, presets, python_rules, r_rules
 from .model import QUESTIONS, path_value, protected
 
+RECOVERY = "paired-2"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k != "coverage")
 CONTEXT = "needs_context"
@@ -121,30 +123,46 @@ def match(before, after, hunk):
             index[(group, item.key)].append(item)
         return index
 
+    def touches(item, lines):
+        i = bisect_left(lines, item.start)
+        return i < len(lines) and lines[i] <= item.end
+
+    removed, added = sorted(hunk.removed), sorted(hunk.added)
     left = grouped(before)
     right = grouped(after)
     for key in dict.fromkeys([*right, *left]):
         candidates = right[key]
         pool = left[key]
-        unchanged = defaultdict(list)
+        # Reserve identical calls on untouched lines first. Otherwise an
+        # inserted duplicate can consume a surviving call (or vice versa).
+        unchanged = defaultdict(deque)
         for item in pool:
             if item.value is not None:
-                unchanged[item.value].append(item)
-        unmatched = []
+                bucket = unchanged[item.value]
+                if touches(item, removed):
+                    bucket.append(item)
+                else:
+                    bucket.appendleft(item)
         consumed = set()
+        pending = []
         for item in candidates:
-            if unchanged[item.value]:
-                consumed.add(id(unchanged[item.value].pop()))
-            elif any(n in hunk.added for n in range(item.start, item.end + 1)):
-                unmatched.append(item)
-            elif len(pool) == len(candidates) == 1 and any(
-                    n in hunk.removed for n in range(pool[0].start, pool[0].end + 1)):
+            if touches(item, added):
+                pending.append(item)
+            elif unchanged[item.value]:
+                consumed.add(id(unchanged[item.value].popleft()))
+            elif len(pool) == len(candidates) == 1 and touches(pool[0], removed):
                 # Removing a whole argument line need not add any lines.
+                pending.append(item)
+        unmatched = []
+        for item in pending:
+            if unchanged[item.value]:
+                consumed.add(id(unchanged[item.value].popleft()))
+            else:
                 unmatched.append(item)
         remainder = [v for v in pool if id(v) not in consumed]
         if not unmatched and key[0] in ("BSA-07", "BSA-17", "BSA-18", "BSA-19"):
             for item in remainder:
-                if any(n in hunk.removed for n in range(item.start, item.end + 1)):
+                if touches(item, removed):
                     yield item, None, False
         for item in unmatched:
             ambiguous = len(remainder) > 1 or (remainder and len(unmatched) > 1)
@@ -175,17 +193,18 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
     policy["analysis_revision"] = "r-pipes-1"
+    policy["matching"] = "unchanged-first-2"
     if preset:
         policy["preset"] = preset
     if not strict_context:
-        policy["fragment_recovery"] = "paired-1"
+        policy["fragment_recovery"] = RECOVERY
     record = {
         "schema": "biostat-review/1", "ruleset": RULESET, "mode": "advisory",
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "patch_sha256": hashlib.sha256(raw).hexdigest(),
         "policy_sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest(),
         "rules": list(RULES), "files": 0, "hunks": 0, "parsed_hunks": 0,
-        "preset": preset, "context_mode": "strict" if strict_context else "paired-1",
+        "preset": preset, "context_mode": "strict" if strict_context else RECOVERY,
         "recovered_hunks": 0, "boundary_recovery": [], "file_digests": [],
         "observations": [], "reviewer_decision": None,
     }

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import re
 
 LIMIT = 2_000_000
+LINE_LIMIT = 50_000
 HEADER = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$')
 GIT_META = (
     "index ", "old mode ", "new mode ", "new file mode ",
@@ -139,7 +140,7 @@ def parse(raw):
     lines = raw.decode("utf-8-sig").replace("\r\n", "\n").split("\n")
     if lines[-1] == "":
         lines.pop()
-    if len(lines) > 50000 or any(len(s) > 32000 or '\r' in s for s in lines):
+    if len(lines) > LINE_LIMIT or any(len(s) > 32000 or '\r' in s for s in lines):
         raise InvalidDiff("Unsupported line format or size")
     files = i = 0
     while i < len(lines):
