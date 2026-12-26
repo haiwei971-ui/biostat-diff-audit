@@ -43,6 +43,10 @@ def markdown(report):
                 note = f" · matching confidence level at new line {item['new_line']}"
             elif item.get("evidence") == "paired-model-assignment":
                 note = " · model assignment paired across functions"
+            elif item.get("evidence") == "verified-comparison-option":
+                note = " · verified equality assertion with changed attribute comparison"
+            elif item.get("evidence") == "verified-function-boundaries":
+                note = " · verified enclosing function definitions"
             if "verified_prefix_lines" in item:
                 note = f" · {item['verified_prefix_lines']} verified preceding lines"
             if "ambiguous_model" in item:

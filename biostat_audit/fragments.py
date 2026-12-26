@@ -9,7 +9,7 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import r_edges, r_extensions, r_rules, r_tolerance
+from . import r_boundaries, r_edges, r_extensions, r_rules, r_tolerance
 
 
 class Plan(NamedTuple):
@@ -152,7 +152,9 @@ def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, exten
         extra = 1  # Only a validated interior list can use this grouping.
     pipe = _check_changed_complete(tokens, on_changed_line, extra, paired=True)
     last = tokens[-1].text
-    if extended and last in r_rules.PIPES:
+    if middle and last == "<-":
+        anchor(tokens[-1])
+    elif extended and last in r_rules.PIPES:
         anchor(tokens[-1])
     elif last in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::", ":::", "~", "^", ":"}:
         raise SyntaxError("unfinished trailing expression")
@@ -193,7 +195,7 @@ def r_plan(lines, lead, tail, changed_zero_based, at_top=False, extended=False):
         if first_ln != last_ln and len({ln in changed_zero_based for ln in range(first_ln, last_ln + 1)}) > 1:
             raise SyntaxError("cross-boundary R literal")
 
-    if not lead and any(t.start < stop for t in all_tokens):
+    if not lead and not (extended and at_top) and any(t.start < stop for t in all_tokens):
         raise SyntaxError("missing leading context")
     if at_top and any("\n" in source[t.start:t.end] for t in all_tokens):
         raise SyntaxError("ambiguous first hunk with multiline literal")
@@ -367,12 +369,22 @@ def _plan(hunk, extended=False):
             plan = a
         else:
             # The same neutral grouping surrounds the original text on both sides.
-            method, scope = (r_extensions if extended else r_edges).recognize(a, b)
+            if not extended:
+                method, scope = r_edges.recognize(a, b)
+            elif not lead:
+                method, scope = r_boundaries.test_boundary(a, b, True)
+            else:
+                try:
+                    method, scope = r_extensions.recognize(a, b)
+                except SyntaxError:
+                    method, scope = r_boundaries.recognize(a, b, at_top=hunk.old_start == hunk.new_start == 1)
             prefix = "".join(r_rules.PAIRS[t] for t in reversed(a.left))
             suffix = "".join(r_rules.CLOSERS[t] for t in reversed(a.right))
             if method == "r-literal-fields" and not a.left:
                 prefix, suffix = "(", ")"
             pad = " .__tail__()" if method == "r-pipe-tail" else ""
+            if method == "r-assignment-tail":
+                pad = " .__unseen_rhs__"
             plan = Plan(method, prefix, pad + ("\n" + suffix if suffix else ""))
 
     if scope:

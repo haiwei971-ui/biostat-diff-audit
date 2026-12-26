@@ -1,6 +1,6 @@
 """Additional paired R boundaries. Each recognizer checks both sides of an edit."""
 from . import r_rules as r
-from .r_edges import Side, delimiters, require
+from .r_edges import complete_functions, delimiters, require
 
 HIDDEN = "Enclosing call outside this hunk. Check the changed arguments"
 
@@ -11,19 +11,16 @@ def terminal(short, long):
     common = list(r.lex("\n".join(short)))
     missing, stack, _ = delimiters(common)
     left = "".join(common[i].text for i in missing)
-    require(not stack and left in ("}", "})", ")})") and missing[-1] == len(common)-1)
+    require(not stack and left in ("}", "})", ")})", "})})") and missing[-1] == len(common)-1)
+    if left == "})})":
+        require(missing == list(range(len(common)-4, len(common))) and short[-2].strip() == "})")
     require(short[-1].rstrip() == ("}" if left == "}" else "})"))
     source = "\n".join(long[len(short):])
     tokens, pairs = r.tokenize(source)
     w = [t.text for t in tokens]
     require(w)
     if left == "}":
-        # The suffix is balanced and entirely new or entirely removed.
-        def no_anchor(token):
-            raise SyntaxError("no shared suffix")
-        side = Side(source, tokens, 0, len(source), lambda token: True, no_anchor,
-                    [], [], {end: start for start, end in pairs.items()}, None)
-        require(side.functions(0))
+        complete_functions(source, tokens, pairs)
     else:
         i = 0
         while i < len(w):

@@ -97,8 +97,8 @@ class ExternalReplay(unittest.TestCase):
                                                             old_line=old, new_line=new)])
 
     def test_second_holdout_first_score(self):
-        from evaluation.external import reference
-        rows = reference(True)
+        rows = read(HERE / "holdout2-results.json")
+        self.assertEqual([r["id"] for r in rows], [case["id"] for case in manifest(True)])
         self.assertEqual(digest((HERE / "holdout2-results.json").read_bytes()),
                          "43bce309252191ec0f0d4c2ce74ad684f822b83c2db0dda93f16c5273f7e0c1d")
         self.assertEqual(digest((HERE / "external-regression.json").read_bytes()),
@@ -117,3 +117,34 @@ class ExternalReplay(unittest.TestCase):
             first = row["expanded"]["decisions"][0]
             self.assertEqual((first["rule"], first["status"], first["new_line"]), ("BSA-02", "review", 1))
         self.assertEqual(rows[49]["original"]["status"], "review")
+
+    def test_second_holdout_regression(self):
+        from evaluation.external import reference
+        rows = reference(True)
+        prior = read(HERE / "holdout2-results.json")
+        self.assertEqual(digest((HERE / "holdout2-regression.json").read_bytes()),
+                         "e95c53ffdea6d165cf4f83fcc9438153be9e8c3e63fe1bc2141bfd663f623def")
+        for row, old in zip(rows, prior, strict=True):
+            self.assertEqual(row["expanded"], old["expanded"])
+            self.assertEqual(row["expanded_sha256"], old["expanded_sha256"])
+        for mode, expected in (("original", [49, 49, 50, 48]), ("assisted", [50]*4)):
+            result = summarize(rows, mode)
+            self.assertEqual((result["complete"], result["parsed"], result["hunks"]), (50, 206, 206))
+            self.assertEqual([50-len(d) for d in result["differences"].values()], expected)
+        self.assertEqual([r["id"] for r in rows if r["windows"]], ["holdout2-03", "holdout2-34"])
+        for index in (47, 50):
+            self.assertEqual(rows[index-1]["original"]["decisions"], rows[index-1]["expanded"]["decisions"])
+
+    def test_third_project_lock(self):
+        previous = manifest() + manifest(True) + read(HERE / "pharmaverse.json") + read(HERE / "public.json")
+        cases = manifest(holdout3=True)
+        for key in ("repo", "sha", "patch_sha256"):
+            self.assertTrue({r[key] for r in previous}.isdisjoint(r[key] for r in cases))
+        self.assertEqual(len(cases), 50)
+        self.assertEqual(len({r["sha"] for r in cases}), 50)
+        self.assertEqual(len({r["patch_sha256"] for r in cases}), 50)
+        for prefix, count in (("R/", 6), ("tests/", 4)):
+            counts = Counter(r["repo"] for r in cases if r["file"].startswith(prefix))
+            self.assertEqual(sorted(counts.values()), [count]*5)
+        with self.assertRaises(ValueError):
+            manifest(True, holdout3=True)

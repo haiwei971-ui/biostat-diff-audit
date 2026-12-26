@@ -263,6 +263,18 @@ class Side:
         return (self.leading(self.missing[:-1]), self.anchor(self.tokens[-1])), len(names)
 
 
+def complete_functions(source, tokens, pairs):
+    """Validate a balanced sequence of complete top-level named functions."""
+    def no_anchor(token):
+        raise SyntaxError("no shared anchor")
+
+    if not tokens:
+        raise SyntaxError("missing function")
+    side = Side(source, tokens, 0, len(source), lambda token: True, no_anchor,
+                [], [], {end: start for start, end in pairs.items()}, None)
+    return side.functions(0)
+
+
 def recognize(a, b):
     """Return a recovery method and optional semantic uncertainty, never source data."""
     require((a.left, a.right) == (b.left, b.right))

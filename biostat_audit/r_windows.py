@@ -33,29 +33,101 @@ def verify(hunks, image, digest):
     return lines
 
 
+def declaration_prefix(prefix, body):
+    """Resolve a split only when both complete top-level definitions are visible."""
+    source = prefix+body
+    tokens, pairs = r.tokenize(source)
+    if not tokens or tokens[0].start >= len(prefix):
+        return None
+    names = r_edges.complete_functions(source, tokens, pairs)
+    if tokens[pairs[3]+1].start >= len(prefix) or len(names) != len(set(names)):
+        return None
+    return names
+
+
+def comparison_prefix(prefix, body):
+    """Locate an enclosing equality assertion around a cropped second argument."""
+    tokens = list(r.lex(body))
+    missing, stack, _ = r_edges.delimiters(tokens)
+    left = "".join(tokens[i].text for i in missing)
+    if stack or left not in ("))", "))})") or missing[-1] != len(tokens)-1:
+        return None
+    source = prefix + body[:tokens[missing[1]].end]
+    ts, pairs = r.tokenize(source)
+    w = [t.text for t in ts]
+    i = 2 if w[:2] == ["testthat", "::"] else 0
+    if (w[i:i+2] != ["expect_equal", "("] or ts[i+1].start >= len(prefix)
+            or pairs.get(i+1) != len(ts)-1):
+        return None
+    args, named = r.arguments(w, i+2, len(ts)-1, pairs)
+    flag = named.pop("ignore_attr", None)
+    if len(args) != 2 or flag not in (None, ("TRUE",), ("FALSE",)):
+        return None
+    return source, args, named, flag
+
+
+def verify_scope(part, prefix, n, extract, match):
+    """Resolve a boundary only if the supported rule matches are preserved."""
+    h = part.hunk
+    if part.method == "r-function-split":
+        a, b = (declaration_prefix(prefix, body) for body in (h.old, h.new))
+        if not (a and b and a[0] == b[0] and {len(a), len(b)} == {1, 2}):
+            return False
+        sources = prefix+h.old, prefix+h.new
+        evidence = "verified-function-boundaries"
+    else:
+        x, y = (comparison_prefix(prefix, body) for body in (h.old, h.new))
+        if not (x and y and x[1:3] == y[1:3] and x[3] != y[3]):
+            return False
+        sources = x[0], y[0]
+        evidence = "verified-comparison-option"
+    old = extract(sources[0], h.old_start-n)
+    new = extract(sources[1], h.new_start-n)
+
+    def signals(matches):
+        # A restored function can change the local scope key. Require the
+        # same matched values, rules, ambiguity and locations in order.
+        def signal(f):
+            return (f.rule, f.value, f.start, f.end) if f else None
+        return [(signal(a), signal(b), ambiguous) for a, b, ambiguous in matches]
+
+    if signals(match(old, new, h)) != signals(part.matches):
+        return False
+    part.prefix_lines, part.scope, part.evidence = n, None, evidence
+    return True
+
+
 def complete(parts, lines, extract, match):
-    """Only prepend unchanged text through the closest complete call."""
+    """Only prepend unchanged text through the closest complete call or definition."""
     last_old = last_new = 0
     for p in parts:
         h = p.hunk
-        test = p.method == "r-test-block" and p.scope is not None
-        if (p.method == "r-arguments" or test) and p.scope:
+        test = p.method == "r-test-block"
+        option = p.method in ("r-arguments", "r-outer-option") and ("ignore_attr" in h.old or "ignore_attr" in h.new)
+        split = p.method == "r-function-split" and not p.evidence
+        if p.scope and (p.method == "r-arguments" or test or option or split):
             limit = min(WINDOW, h.old_start-1-last_old, h.new_start-1-last_new)
             for n in range(1, limit+1):
-                prefix = "\n".join(lines[h.new_start-1-n:h.new_start-1]) + "\n"
+                begin = h.new_start-1-n
+                prefix = "\n".join(lines[begin:h.new_start-1]) + "\n"
                 try:
-                    if test:
-                        # A split namespace or member access can make a private
-                        # function look like an unqualified testthat assertion.
-                        begin = h.new_start-1-n
+                    if test or option or split:
+                        # Reject a split qualifier outside the proposed prefix.
                         previous = next((row for row in reversed(lines[h.new_start-1-limit:begin])
                                          if row.strip() and not row.lstrip().startswith("#")), "")
                         if previous.partition("#")[0].rstrip().endswith(("::", "$", "@")):
                             continue
+                        if option and begin and not previous.strip():
+                            # An unknown qualifier just beyond the window cannot
+                            # establish the start of a standalone expression.
+                            continue
+                    if option or split:
+                        if verify_scope(p, prefix, n, extract, match):
+                            break
+                        continue
                     if not (call_prefix(prefix, h.old, h.old_start, h.removed, test)
                             and call_prefix(prefix, h.new, h.new_start, h.added, test)):
                         continue
-                    # Preserve the outer cropped block around a verified assertion.
                     pad = "({" if test else ""
                     old = extract(pad + prefix + h.old, h.old_start-n)
                     new = extract(pad + prefix + h.new, h.new_start-n)

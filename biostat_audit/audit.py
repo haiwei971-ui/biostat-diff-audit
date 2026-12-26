@@ -9,7 +9,7 @@ from itertools import groupby
 from . import fragments, patch, presets, python_rules, r_context, r_diagnostics, r_rules, r_windows
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-4"
+RECOVERY = "paired-5"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -307,7 +307,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 if part.candidates:
                     recovery["ambiguous_model"] = part.candidates
                 elif not part.scope:
-                    recovery.update(old_line=min(hunk.removed, default=None), new_line=min(hunk.added))
+                    recovery.update(old_line=min(hunk.removed, default=None), new_line=min(hunk.added, default=None))
             record["boundary_recovery"].append(recovery)
         if part.moves:
             record.setdefault("moved_tests", []).extend(

@@ -36,6 +36,10 @@ def checklist(report):
         lines.append("- [ ] Verify the confidence level, any overrides and the displayed interval labels.")
     if "paired-model-assignment" in evidence:
         lines.append("- [ ] Confirm the paired model assignments refer to the same analysis across functions.")
+    if "verified-comparison-option" in evidence:
+        lines.append("- [ ] Check whether the equality assertion should compare attributes such as class or units.")
+    if "verified-function-boundaries" in evidence:
+        lines.append("- [ ] Verify the responsibilities and callers of the changed functions.")
     if report.get("moved_tests"):
         lines.append("- [ ] Check fixture scope and execution order for moved tests.")
     groups = {(item["file_index"], tuple(item["ambiguous_model"]["old_lines"]), item["ambiguous_model"]["new_line"])
