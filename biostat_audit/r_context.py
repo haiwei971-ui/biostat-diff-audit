@@ -4,12 +4,16 @@ Only visible tokens and existing rule facts participate. Leave the local
 matches and scope requests in place whenever the evidence is incomplete.
 """
 import re
+from bisect import bisect_right
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from . import r_edges, r_rules as r
 from .model import Fact
 from .patch import Hunk
+
+
+SURVIVAL = {"BSA-17", "BSA-18", "BSA-19"}
 
 
 @dataclass
@@ -21,6 +25,9 @@ class Analysis:
     method: str | None = None
     scope: tuple | None = None
     evidence: str | None = None
+    moves: list = field(default_factory=list)
+    candidates: dict | None = None
+    prefix_lines: int = 0
 
 
 def assignment(line, model):
@@ -252,13 +259,135 @@ def confidence_edits(parts):
             part.scope = None
 
 
+def test_moves(parts):
+    """Cancel only known, unpaired survival facts inside identical moved tests."""
+    # Include repeated titles in the uniqueness check, even when cropped.
+    by_title = defaultdict(lambda: ([], []))
+    for part in parts:
+        h = part.hunk
+        for side, (source, start, edits) in enumerate(((h.old, h.old_start, h.removed),
+                                                       (h.new, h.new_start, h.added))):
+            if "test_that" not in source:
+                continue
+            tokens = list(r.lex(source))
+            w = [t.text for t in tokens]
+            _, _, matched = r_edges.delimiters(tokens)
+            pairs = {a: b for b, a in matched.items()}
+            breaks = [i for i, c in enumerate(source) if c == "\n"]
+            for i, word in enumerate(w):
+                if word != "test_that" or w[i+1:i+2] != ["("] or w[i+3:i+5] != [",", "{"]:
+                    continue
+                title = r.text_literal(w[i+2:i+3])
+                if not title:
+                    continue
+                end = pairs.get(i+1)
+                group = by_title[title][side]
+                group.append(None)
+                if end is None or pairs.get(i+4) != end-1 or part.method not in ("r-test-block", None):
+                    continue
+                first = start + bisect_right(breaks, tokens[i].start)
+                last = start + bisect_right(breaks, tokens[end].start)
+                line_start = source.rfind("\n", 0, tokens[i].start)+1
+                line_end = source.find("\n", tokens[end].end)
+                if (first not in edits or source[line_start:tokens[i].start].strip() not in ("", "testthat::")
+                        or source[tokens[end].end:line_end if line_end >= 0 else None].strip()):
+                    continue
+                group[-1] = (part, first, last, source[line_start:tokens[end].end])
+
+    def pending(part, side, first, last):
+        rows = {}
+        for i, pair in enumerate(part.matches):
+            f = pair[side]
+            if not f or f.rule not in SURVIVAL or not first <= f.start <= last:
+                continue
+            if pair[1-side] or pair[2] or f.value is None or f.end > last:
+                return {}
+            key = (f.rule, f.key, f.value, f.start-first, f.end-first)
+            if key in rows:
+                return {}
+            rows[key] = i
+        return rows
+
+    # Bound the work for generated test suites with thousands of blocks.
+    if len(by_title) > 512:
+        return
+    for left, right in by_title.values():
+        if len(left) != 1 or len(right) != 1 or not left[0] or not right[0]:
+            continue
+        (a, old, stop, before), (b, new, end, after) = left[0], right[0]
+        if a is b or before != after:
+            continue
+        prior, current = pending(a, 0, old, stop), pending(b, 1, new, end)
+        if prior and prior.keys() == current.keys():
+            for part, indices in ((a, set(prior.values())), (b, set(current.values()))):
+                part.matches = [pair for i, pair in enumerate(part.matches) if i not in indices]
+            b.moves.append(dict(old_line=old, new_line=new))
+
+
+def split_candidates(parts, splits):
+    """Represent a many-to-one fit with a single ambiguity per affected rule.
+
+    Require a separate confirmed assignment linking these same split edges.
+    Preserve the old candidate lines and the two boundary locations for QC.
+    """
+    if not all(p.evidence == "paired-model-assignment" for p in splits):
+        return
+    left, right = defaultdict(list), defaultdict(list)
+    for part in splits:
+        for i, (old, new, ambiguous) in enumerate(part.matches):
+            fact = old or new
+            if fact.rule not in SURVIVAL or (old and new):
+                continue
+            if ambiguous or fact.value is None or fact.key[0] not in ("model", "time", "event"):
+                return
+            (left if old else right)[fact.rule, fact.key].append((part, i, fact))
+    if not left or left.keys() != right.keys() or {k[0] for k in left} != SURVIVAL:
+        return
+    models = [k for k in left if k[1][0] == "model"]
+    if len(models) != 1 or len(left) != 3:
+        return
+    key = models[0]
+    scope = key[1][1:]
+    if ("BSA-17", ("time", scope)) not in left or ("BSA-18", ("event", scope)) not in left:
+        return
+    a, b = left[key][0][0], right[key][0][0]
+    if a is b or len(left[key]) < 2 or len(right[key]) != 1:
+        return
+    for part, group, side in ((a, left, 0), (b, right, 1)):
+        lines = [f.start for _, _, f in group[key]]
+        if len(set(lines)) != len(lines):
+            return
+        for k, entries in group.items():
+            if [f.start for _, _, f in entries] != lines or any(
+                    p is not part or f.start != f.end for p, _, f in entries):
+                return
+            if sum((f.rule, f.key) == k for p in parts for f in (p.after if side else p.before)) != len(lines):
+                return
+    for k, entries in right.items():
+        current = entries[0][2]
+        if any(f.value == current.value for _, _, f in left[k]):
+            return
+    old_indices = {i for entries in left.values() for _, i, _ in entries}
+    a.matches = [pair for i, pair in enumerate(a.matches) if i not in old_indices]
+    for entries in right.values():
+        _, i, current = entries[0]
+        b.matches[i] = (None, current, True)
+    for p in splits:
+        p.candidates = dict(old_lines=[f.start for _, _, f in left[key]], new_line=right[key][0][2].start,
+                            old_boundary=p.scope[2], new_boundary=p.scope[1])
+        p.scope = None
+
+
 def resolve(parts):
+    if sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2:
+        test_moves(parts)
     splits = [p for p in parts if p.method == "r-function-split"]
     if len(splits) == 2:
         # The first hunk exposes the opening edge, the second the closing edge.
         first, last = (r_edges.delimiters(list(r.lex(p.hunk.new)))[0] for p in splits)
         if not first and last:
             pair_models(parts)
+            split_candidates(parts, splits)
     if (sum(p.method == "r-formals" for p in parts) >= 2
             and sum(p.method == "r-arguments" and bool(p.scope) for p in parts) >= 2):
         try:

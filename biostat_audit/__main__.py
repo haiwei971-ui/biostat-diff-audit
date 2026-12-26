@@ -23,6 +23,11 @@ def markdown(report):
         "", f"Patch SHA-256 \u0060{report['patch_sha256']}\u0060",
         "", f"Policy SHA-256 \u0060{report['policy_sha256']}\u0060",
     ]
+    if "after_sha256" in report:
+        lines += ["", f"Verified after-image SHA-256 {report['after_sha256']}"]
+    for move in report.get("moved_tests", []):
+        lines += ["", f"Unchanged test moved in file {move['file_index']} from old line "
+                  f"{move['old_line']} to new line {move['new_line']}."]
     if "comparison" in report:
         c = report["comparison"]
         scope = "whole-file context" if c.get("whole_file") else "function context"
@@ -38,6 +43,11 @@ def markdown(report):
                 note = f" · matching confidence level at new line {item['new_line']}"
             elif item.get("evidence") == "paired-model-assignment":
                 note = " · model assignment paired across functions"
+            if "verified_prefix_lines" in item:
+                note = f" · {item['verified_prefix_lines']} verified preceding lines"
+            if "ambiguous_model" in item:
+                group = item["ambiguous_model"]
+                note += f" · function boundary {group['old_boundary']} to {group['new_boundary']}"
             lines.append(f"- Hunk {item['hunk_index']} · {item['method']}{note}")
     for row in report["observations"]:
         line = row["new_line"] or ("old " + str(row["old_line"]) if row["old_line"] else "n/a")
@@ -62,6 +72,8 @@ def main():
     parser.add_argument("--filter-name", action="append", help="Repeatable. Replaces keep and eligible")
     parser.add_argument("--window-name", action="append", help="Repeatable. Replaces in_window")
     parser.add_argument("--strict-context", action="store_true", help="Disable paired boundary recovery")
+    parser.add_argument("--after-image", type=Path, help="Trusted target R source for a single file patch")
+    parser.add_argument("--after-sha256", help="Expected SHA-256 of the target file bytes")
     parser.add_argument("--repo", type=Path, help="Trusted local Git repository root")
     parser.add_argument("--whole-file", action="store_true",
                         help="Compare complete changed files in --repo mode with strict parsing")
@@ -76,6 +88,10 @@ def main():
             parser.error("--repo requires --base and cannot take a separate patch")
     elif args.base is not None or args.head is not None or args.whole_file:
         parser.error("--base, --head and --whole-file require --repo")
+    if (args.after_image is None) != (args.after_sha256 is None):
+        parser.error("--after-image and --after-sha256 must be used together")
+    if args.after_image is not None and (args.repo or args.strict_context):
+        parser.error("--after-image requires default patch mode")
     comparison = None
     try:
         if args.repo is not None:
@@ -86,12 +102,16 @@ def main():
         else:
             with Path(args.patch).open("rb") as stream:
                 raw = stream.read(LIMIT + 1)
+        image = None
+        if args.after_image is not None:
+            with args.after_image.open("rb") as stream:
+                image = stream.read(LIMIT + 1)
         policy_file = load_policy(args.policy) if args.policy is not None else {}
         supplied = dict(roots=args.protected_root, frames=args.frame, denominators=args.denominator,
                         columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
         merged = {**policy_file, **{k: v for k, v in supplied.items() if v is not None}}
         report = audit(raw, strict_context=args.strict_context or args.whole_file,
-                       preset=args.preset, **merged)
+                       preset=args.preset, after_image=image, after_sha256=args.after_sha256, **merged)
         if comparison:
             report["comparison"] = comparison
         if args.local_index or (args.format == "sarif" and args.sarif_paths):
@@ -109,6 +129,8 @@ def main():
             output = sarif(report, file_uris=file_uris)
     except (ValueError, OSError, RecursionError, OverflowError):
         report = {"status": "error", "message": "Check the repository, commits, nonempty text diff, size limits and policy."}
+        if args.after_image is not None:
+            report["message"] = "Check the patch, R after-image, digest, size limits and policy."
         output = report
     if args.format == "json":
         print(json.dumps(report, indent=2, allow_nan=False))

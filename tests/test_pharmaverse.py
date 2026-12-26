@@ -78,10 +78,13 @@ class PharmaverseEvaluationTests(unittest.TestCase):
         # Compare the same inputs at four resolutions. Keep residual differences visible.
         self.assertEqual(agreement(coverage), {
             "status": [], "status and context flag": [], "review rules and lines": [],
-            "all decisions and lines": ["pharmaverse-3", "pharmaverse-4", "pharmaverse-11"],
+            "all decisions and lines": ["pharmaverse-11"],
         })
         self.assertEqual([r["id"] for r in coverage if "scope" in r["original"]["context_rules"]],
-                         ["pharmaverse-4", "pharmaverse-11"])
+                         ["pharmaverse-11"])
+        self.assertEqual(len(coverage[2]["original"]["moved_tests"]), 4)
+        self.assertEqual(coverage[3]["original"]["recovery"][0]["ambiguous_model"]["old_lines"],
+                         [215, 223, 231])
         self.assertEqual(sum(r["original"]["needs_context"] for r in coverage), 11)
         evidence = Counter(h["evidence"] for r in coverage for h in r["original"]["recovery"] if "evidence" in h)
         self.assertEqual(evidence, {"confidence-default": 3, "paired-model-assignment": 2})

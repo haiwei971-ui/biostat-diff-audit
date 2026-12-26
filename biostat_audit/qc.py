@@ -36,11 +36,18 @@ def checklist(report):
         lines.append("- [ ] Verify the confidence level, any overrides and the displayed interval labels.")
     if "paired-model-assignment" in evidence:
         lines.append("- [ ] Confirm the paired model assignments refer to the same analysis across functions.")
+    if report.get("moved_tests"):
+        lines.append("- [ ] Check fixture scope and execution order for moved tests.")
+    groups = {(item["file_index"], tuple(item["ambiguous_model"]["old_lines"]), item["ambiguous_model"]["new_line"])
+              for item in report.get("boundary_recovery", []) if "ambiguous_model" in item}
+    for index, old, new in sorted(groups):
+        prior = ", ".join(map(str, old))
+        lines.append(f"- [ ] Inspect the split functions in file {index}. Compare old lines {prior} with new line {new}.")
     incomplete = report["parsed_hunks"] < report["hunks"]
     if incomplete:
         lines.append("- [ ] Resolve unparsed hunks before drawing a conclusion.")
     if report.get("comparison", {}).get("function_context") and (
-            incomplete or any(row["rule"] == "scope" for row in rows)):
+            incomplete or groups or any(row["rule"] == "scope" for row in rows)):
         lines.append("- [ ] Retry these commits with `--whole-file` and compare the source lines.")
     if not rows:
         lines.append("- [ ] Check unsupported calls and omitted context even though no signal was reported.")

@@ -135,6 +135,7 @@ def inspect_cdisc(raw, strict=False):
         sha256=hashlib.sha256(raw).hexdigest(),
         hunks=report["hunks"],
         recovery=report["boundary_recovery"],
+        **({"moved_tests": report["moved_tests"]} if "moved_tests" in report else {}),
         decisions=[{k: o[k] for k in ("rule", "status", "old_line", "new_line")}
                    for o in report["observations"]],
         parsed_hunks=report["parsed_hunks"],

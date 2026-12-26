@@ -6,7 +6,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
-from . import fragments, patch, presets, python_rules, r_context, r_rules
+from . import fragments, patch, presets, python_rules, r_context, r_rules, r_windows
 from .model import QUESTIONS, path_value, protected
 
 RECOVERY = "paired-3"
@@ -172,7 +172,10 @@ def match(before, after, hunk):
 
 
 def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filters=None, windows=None,
-          strict_context=False, preset=None):
+          strict_context=False, preset=None, after_image=None, after_sha256=None):
+    assisted = after_image is not None or after_sha256 is not None
+    if assisted and strict_context:
+        raise ValueError("Lookbehind requires default patch mode")
     roots, frames, denominators, columns, filters, windows = presets.scope(
         preset, roots=roots, frames=frames, denominators=denominators, columns=columns,
         filters=filters, windows=windows)
@@ -199,7 +202,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-1"
+        policy["file_evidence"] = "r-context-2"
+    if assisted:
+        policy["r_lookbehind"] = r_windows.WINDOW
     record = {
         "schema": "biostat-review/1", "ruleset": RULESET, "mode": "advisory",
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -211,11 +216,14 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         "observations": [], "reviewer_decision": None,
     }
 
+    def extract_r(source, start):
+        return r_rules.extract(source, start, filters, windows, preset, denominators)
+
     def analyze(hunk):
         def extract(source, start):
             if hunk.language == "py":
                 return python_rules.extract(source, start, frames, denominators, columns, preset)
-            return r_rules.extract(source, start, filters, windows, preset, denominators)
+            return extract_r(source, start)
 
         if hunk.language not in ("r", "py"):
             return None
@@ -232,12 +240,24 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             return None
         return r_context.Analysis(hunk, old, new, list(match(old, new, hunk)), method, scope)
 
+    grouped_sources = False
+
     def files():
-        for _, group in groupby(patch.parse(raw), key=lambda h: h.file_id):
+        nonlocal grouped_sources
+        hunks = patch.parse(raw)
+        if assisted:
+            hunks = list(hunks)
+            lines = r_windows.verify(hunks, after_image, after_sha256)
+            record["after_sha256"] = after_sha256
+        for _, group in groupby(hunks, key=lambda h: h.file_id):
             rows = [(h, analyze(h)) for h in group]
-            if (not strict_context and len(rows) > 1 and rows[0][0].language == "r"
-                    and all(part for _, part in rows)):
-                r_context.resolve([part for _, part in rows])
+            if not strict_context and rows[0][0].language == "r" and all(part for _, part in rows):
+                parts = [part for _, part in rows]
+                if len(parts) > 1:
+                    r_context.resolve(parts)
+                if assisted:
+                    r_windows.complete(parts, lines, extract_r, match)
+                    grouped_sources = r_windows.group_sources(parts, match)
             yield from rows
 
     seen_files = set()
@@ -275,11 +295,18 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             record["recovered_hunks"] += 1
             recovery = dict(file_index=hunk.file_id, hunk_index=record["hunks"], method=part.method,
                             old_start=hunk.old_start, new_start=hunk.new_start)
+            if part.prefix_lines:
+                recovery["verified_prefix_lines"] = part.prefix_lines
             if part.evidence:
                 recovery["evidence"] = part.evidence
-                if not part.scope:
+                if part.candidates:
+                    recovery["ambiguous_model"] = part.candidates
+                elif not part.scope:
                     recovery.update(old_line=min(hunk.removed, default=None), new_line=min(hunk.added))
             record["boundary_recovery"].append(recovery)
+        if part.moves:
+            record.setdefault("moved_tests", []).extend(
+                dict(file_index=hunk.file_id, **move) for move in part.moves)
         record["parsed_hunks"] += 1
         if not hunk.new.strip() and hunk.removed:
             emit("coverage", CONTEXT, "Deleted fragment needs review", None, hunk.old_start)
@@ -312,6 +339,8 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 rule, prior, current, roots)
             if result:
                 emit(rule, *result, current.start, prior.start if prior else None)
+    if grouped_sources:
+        record["observations"].sort(key=lambda o: o["rule"] not in r_context.SURVIVAL)
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses

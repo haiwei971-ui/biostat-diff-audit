@@ -310,113 +310,33 @@
           "new_start": 843
         }
       ],
+      "moved_tests": [
+        {
+          "file_index": 1,
+          "old_line": 439,
+          "new_line": 331
+        },
+        {
+          "file_index": 1,
+          "old_line": 478,
+          "new_line": 370
+        },
+        {
+          "file_index": 1,
+          "old_line": 722,
+          "new_line": 463
+        },
+        {
+          "file_index": 1,
+          "old_line": 702,
+          "new_line": 599
+        }
+      ],
       "decisions": [
         {
           "rule": "BSA-17",
           "status": "needs_context",
           "old_line": null,
-          "new_line": 352
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 375
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 352
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 375
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 465
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 466
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 466
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 600
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 608
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 600
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 608
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 600
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": null,
-          "new_line": 608
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 460,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 483,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 460,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 483,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": null,
           "new_line": 706
         },
         {
@@ -424,60 +344,6 @@
           "status": "needs_context",
           "old_line": null,
           "new_line": 706
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 703,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 711,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 724,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 703,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 711,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 725,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 703,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 711,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 725,
-          "new_line": null
         }
       ],
       "parsed_hunks": 18,
@@ -485,32 +351,6 @@
       "needs_context": true,
       "context_rules": [
         "BSA-17",
-        "BSA-17",
-        "BSA-18",
-        "BSA-18",
-        "BSA-19",
-        "BSA-17",
-        "BSA-18",
-        "BSA-19",
-        "BSA-19",
-        "BSA-17",
-        "BSA-17",
-        "BSA-18",
-        "BSA-18",
-        "BSA-17",
-        "BSA-17",
-        "BSA-18",
-        "BSA-18",
-        "BSA-17",
-        "BSA-18",
-        "BSA-19",
-        "BSA-19",
-        "BSA-19",
-        "BSA-17",
-        "BSA-17",
-        "BSA-17",
-        "BSA-18",
-        "BSA-18",
         "BSA-18"
       ],
       "signals": []
@@ -560,7 +400,17 @@
           "method": "r-function-split",
           "old_start": 70,
           "new_start": 71,
-          "evidence": "paired-model-assignment"
+          "evidence": "paired-model-assignment",
+          "ambiguous_model": {
+            "old_lines": [
+              215,
+              223,
+              231
+            ],
+            "new_line": 204,
+            "old_boundary": 82,
+            "new_boundary": 190
+          }
         },
         {
           "file_index": 1,
@@ -575,17 +425,21 @@
           "method": "r-function-split",
           "old_start": 145,
           "new_start": 324,
-          "evidence": "paired-model-assignment"
+          "evidence": "paired-model-assignment",
+          "ambiguous_model": {
+            "old_lines": [
+              215,
+              223,
+              231
+            ],
+            "new_line": 204,
+            "old_boundary": 204,
+            "new_boundary": 343
+          }
         }
       ],
       "decisions": [
         {
-          "rule": "scope",
-          "status": "needs_context",
-          "old_line": 82,
-          "new_line": 190
-        },
-        {
           "rule": "BSA-19",
           "status": "needs_context",
           "old_line": null,
@@ -620,85 +474,14 @@
           "status": "review",
           "old_line": 248,
           "new_line": 215
-        },
-        {
-          "rule": "scope",
-          "status": "needs_context",
-          "old_line": 204,
-          "new_line": 343
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 215,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 223,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-19",
-          "status": "needs_context",
-          "old_line": 231,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 215,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 223,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-17",
-          "status": "needs_context",
-          "old_line": 231,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 215,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 223,
-          "new_line": null
-        },
-        {
-          "rule": "BSA-18",
-          "status": "needs_context",
-          "old_line": 231,
-          "new_line": null
         }
       ],
       "parsed_hunks": 6,
       "status": "review",
       "needs_context": true,
       "context_rules": [
-        "scope",
         "BSA-19",
         "BSA-17",
-        "BSA-18",
-        "scope",
-        "BSA-19",
-        "BSA-19",
-        "BSA-19",
-        "BSA-17",
-        "BSA-17",
-        "BSA-17",
-        "BSA-18",
-        "BSA-18",
         "BSA-18"
       ],
       "signals": [
