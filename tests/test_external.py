@@ -148,3 +148,41 @@ class ExternalReplay(unittest.TestCase):
             self.assertEqual(sorted(counts.values()), [count]*5)
         with self.assertRaises(ValueError):
             manifest(True, holdout3=True)
+
+    def test_third_holdout_first_score(self):
+        from evaluation.external import reference
+        rows = reference(holdout3=True)
+        self.assertEqual(digest((HERE / "holdout3-results.json").read_bytes()),
+                         "98e322290333da085228ad51ba2d775ad6d5829256dfb5ae812647d8cb7d60f5")
+        short, full = (summarize(rows, key) for key in ("original", "expanded"))
+        self.assertEqual((short["complete"], short["parsed"], short["hunks"]), (33, 88, 116))
+        self.assertEqual((full["complete"], short["review"], full["review"]), (50, 11, 11))
+        self.assertEqual([50-len(d) for d in short["differences"].values()], [35, 35, 50, 31])
+        self.assertEqual((short["context"], full["context"]), (23, 8))
+        self.assertTrue(all(r["assisted"] == r["original"] and not r["windows"] for r in rows))
+        self.assertEqual(sum(r["expanded"]["status"] != "review" for r in rows), 44)
+        complete = [r for r in rows if r["original"]["parsed_hunks"] == r["original"]["hunks"]]
+        self.assertEqual([r["id"] for r in complete if r["original"]["decisions"] != r["expanded"]["decisions"]],
+                         ["holdout3-08", "holdout3-12"])
+        self.assertEqual(rows[37]["original"]["decisions"][0]["rule"], "coverage")
+        self.assertEqual(Counter(d["rule"] for d in rows[37]["expanded"]["decisions"]),
+                         {"BSA-17": 4, "BSA-18": 4, "BSA-19": 4})
+        self.assertTrue(all(d["status"] == "needs_context" for d in rows[37]["expanded"]["decisions"]))
+
+    def test_third_project_breakdown(self):
+        from evaluation.external import reference
+        rows = reference(holdout3=True)
+        cases = manifest(holdout3=True)
+        expected = {
+            "pharmaverse/teal": (11, 18, 6, 7, 6),
+            "tidymodels/parsnip": (32, 38, 8, 7, 6),
+            "easystats/insight": (12, 15, 7, 8, 7),
+            "tidymodels/workflows": (7, 11, 6, 6, 6),
+            "easystats/effectsize": (26, 34, 6, 7, 6),
+        }
+        for repo, values in expected.items():
+            subset = [r for c, r in zip(cases, rows, strict=True) if c["repo"] == repo]
+            s = summarize(subset, "original")
+            d = s["differences"]
+            self.assertEqual((s["parsed"], s["hunks"], s["complete"], 10-len(d["status"]),
+                              10-len(d["all decisions and lines"])), values)

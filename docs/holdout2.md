@@ -2,6 +2,8 @@
 
 **26 December 2026 · Experimental evaluation**
 
+This page preserves the second set’s first score. Use [the archived revision](https://github.com/haiwei971-ui/biostat-diff-audit/tree/3b76ecebbd57c27454efd01a1231553dd80eace1) to reproduce it. The current `--holdout2 --check` verifies the [separate regression run](holdout3.md).
+
 On 50 previously unused changes, the default scanner parsed **174 of 206 hunks**. It returned the same ordered observations as a strict whole-file comparison in **33 of 50 files**. Two short patches missed a first-line test skip or a change to its conditions. Both requested more context. For reviewers, the practical check is to inspect `parsed_hunks` and `needs_context` even when a report already has a `review` finding.
 
 [Sample locked before scoring](https://github.com/haiwei971-ui/biostat-diff-audit/tree/dea2f3ea7e8061a9edb08c2bcefb90570ca9264c/evaluation/holdout2.md) · [Frozen scanner and evaluator](https://github.com/haiwei971-ui/biostat-diff-audit/tree/52fac5054ef2e0fc7f6539489cdcdf3ffffb6522) · [50 input records](../evaluation/holdout2.json) · [First scores](../evaluation/holdout2-results.json) · [Scanner CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51915904086)
@@ -59,7 +61,7 @@ Cases 33 and 48 still produce local predicate reviews where the expanded compari
 
 ## Reproduce
 
-Use a checkout containing this report with Python 3.10+, Bash, Git, GitHub CLI and jq. The [original selection protocol](../evaluation/external.md) and [second manifest](../evaluation/holdout2.md) describe the inputs. Fetch the pinned public files into disposable directories. The evaluation verifies each patch digest, both endpoints, the parent and the reconstructed text. It never evaluates upstream R code.
+Use the archived revision linked above with Python 3.10+, Bash, Git, GitHub CLI and jq. The [original selection protocol](../evaluation/external.md) and [second manifest](../evaluation/holdout2.md) describe the inputs. Fetch the pinned public files into disposable directories. The evaluation verifies each patch digest, both endpoints, the parent and the reconstructed text. It never evaluates upstream R code.
 
 ```bash
 set -euo pipefail

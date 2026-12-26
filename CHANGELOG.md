@@ -5,6 +5,10 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-26
 
+- Recover first-line test guards and additional R function, pipe and test boundaries with `paired-5`. All 206 second-set hunks parse in regression, including the two first-line BSA-02 changes.
+- Resolve selected function boundaries and assertion options with bounded verified source. Retain QC questions about function responsibilities and attribute checks.
+- Preserve [the third project holdout](docs/holdout3.md). Of 50 new patches, 33 parsed completely and 31 agreed with all ordered whole-file observations.
+
 - Add `paired-4` recovery for additional R pipes, function headers, literal fields and test boundaries. Localize exposed parentheses while retaining coverage failures. The diagnostic revision changes the policy digest in both modes.
 - Flag visible tolerance increases in cropped tests. Preserve uncertainty about the callee until a bounded, verified prefix identifies the assertion.
 - Save [the regression run and second independent project sample](docs/holdout2.md). Of 50 new changes, 34 parsed completely as short patches and 33 matched all whole-file observations.
