@@ -1,0 +1,502 @@
+[
+  {
+    "id": "external-01",
+    "repo": "therneau/survival",
+    "sha": "28cbd43b9d137cdf4a785e9d8463fb47ac44459f",
+    "parent": "05bc7686965da32b022c36c0161690bf8afa297c",
+    "file": "R/survfitAJ.R",
+    "patch_sha256": "4d78b963f82ac049d183a4fdb95746554c1e0e0c320eb22b2b9a4ed1d2d0a07c",
+    "before_sha256": "db83a05878fcaface3322334ce252ede2d450cc5e3d37502b8cf82245bc0f2c0",
+    "after_sha256": "ec9192a8e9917ca98631ac40ebf19928a4aab4492716d765eee531b017bb8422"
+  },
+  {
+    "id": "external-02",
+    "repo": "therneau/survival",
+    "sha": "05bc7686965da32b022c36c0161690bf8afa297c",
+    "parent": "9e42950185dbed6b23f1df5ec223d21ecb885aaf",
+    "file": "R/Surv.R",
+    "patch_sha256": "1a5b9c78e2b49f48754bd3be7309bca89aa36067cc08dbf73e2c675da874b9a6",
+    "before_sha256": "782ae23dd6df97be928b401d3284483639accf6a507d1b57a753d97355ef1241",
+    "after_sha256": "2c5effbbe32d1bd795b294824b974c34b92cac941f828a74204a970c4a8e7409"
+  },
+  {
+    "id": "external-03",
+    "repo": "therneau/survival",
+    "sha": "e3007e2aa83baf352637b362cce50bb530f6e859",
+    "parent": "e2c8bc9d3e49302463fa14c2d11464bb37550425",
+    "file": "R/residuals.coxphms.R",
+    "patch_sha256": "d9c5c57c6558868f195874622a27fb55166e9772d76284313a4b372ca9f03477",
+    "before_sha256": "97d54672e8bbde5d392347286397fe79d9a818c41bfc2a47783dea47775b3de0",
+    "after_sha256": "5c8295598b6edb5eb8c5834cdeec16e54ec4200881e844f8e0fe5351ab29c2f3"
+  },
+  {
+    "id": "external-04",
+    "repo": "therneau/survival",
+    "sha": "e2c8bc9d3e49302463fa14c2d11464bb37550425",
+    "parent": "c0396fb4fbacbe5207dbc81d35507579da2271b6",
+    "file": "R/residuals.coxph.R",
+    "patch_sha256": "dc993c380f0b3ea2d056238dc52674873fc57e2ebf537cb3ab5416f627edfa92",
+    "before_sha256": "3c04611ec4e60a3a5a165f229ca360f718ea54572e3c85d44482023bdd924601",
+    "after_sha256": "858649202c78a4d256d57806988d3c40513286a526764efdebcc5e200df6d6de"
+  },
+  {
+    "id": "external-05",
+    "repo": "therneau/survival",
+    "sha": "c0396fb4fbacbe5207dbc81d35507579da2271b6",
+    "parent": "eaa266fac2667d1a9f08c000645515bf4d087e6e",
+    "file": "R/residuals.coxph.R",
+    "patch_sha256": "58fe41fbf1bbe80f2b56f434bef9e24dddf8205d65a4be0da60acf39d86c4aeb",
+    "before_sha256": "7eb5e1bedd8377d20b5a46fa3e6ea2c6227c4ff460722283fdb95840f529ba46",
+    "after_sha256": "3c04611ec4e60a3a5a165f229ca360f718ea54572e3c85d44482023bdd924601"
+  },
+  {
+    "id": "external-06",
+    "repo": "therneau/survival",
+    "sha": "eaa266fac2667d1a9f08c000645515bf4d087e6e",
+    "parent": "59f74b585c3f9cb5eb77f9dfcfd9271bf42d8fb4",
+    "file": "R/plot.survfit.R",
+    "patch_sha256": "1a0840efca0fff2d2d06edf4ce12ee719ef7760bc8c508ac3d30d5e75a1fdd51",
+    "before_sha256": "93b41bedf4d621f077f2e0c47b7653d69491cdd8d268eef8e74ecd5a0346bfa4",
+    "after_sha256": "9a99e06745e5c0a4a407922da96fc4cad80f4810339084da91128eecd66cb2a5"
+  },
+  {
+    "id": "external-07",
+    "repo": "tidymodels/yardstick",
+    "sha": "77c1d6354505e2497575107b7a5461ee8ed78e6c",
+    "parent": "8f32b67d0775b0b759cbf5fce6547cad5f821aaa",
+    "file": "R/surv-royston.R",
+    "patch_sha256": "4819207e12747023f9b36544f2fc94abcd36aae70d000ca578f9c873bfc8104c",
+    "before_sha256": "06172630f3df9e1360da7a5d63533ebfd8d906af3e30f10938a68e3a7601ba9b",
+    "after_sha256": "81affa540b17c952b48deb863f7475a79c3b980ae93df199c8c41e94f79c672d"
+  },
+  {
+    "id": "external-08",
+    "repo": "tidymodels/yardstick",
+    "sha": "1f9f64db03f97ae75964c86d7408f021379de5f8",
+    "parent": "f1d90ea71f7021dcce580a11f1ec7d7373eecea1",
+    "file": "R/surv-royston.R",
+    "patch_sha256": "ef4cb6786758d9350524322d539f9a8509b4fb4a8e806939f9a527028f9d2d5d",
+    "before_sha256": "c41d7f421747d7384b120826d0db1b7d63746da3079b4e30a951c82faa887d77",
+    "after_sha256": "4a96c2265d6c7d08ae78add995a12f25757e399eddc2682812a2b7a7f16e88b1"
+  },
+  {
+    "id": "external-09",
+    "repo": "tidymodels/yardstick",
+    "sha": "adfecb5f854b7e83039908da644fa87053cfe6cc",
+    "parent": "b8ab312c2ef232b2ff6158257e5236b3feae7c4b",
+    "file": "R/surv-royston.R",
+    "patch_sha256": "6adba8c37ec4662c5c90b77d8e7754cdbbb5163069c05838ad3b249d4e044761",
+    "before_sha256": "6fe8ad3964a2af0bc71712615d8e8c43438144e60cda44452334c2ad76c34953",
+    "after_sha256": "c41d7f421747d7384b120826d0db1b7d63746da3079b4e30a951c82faa887d77"
+  },
+  {
+    "id": "external-10",
+    "repo": "tidymodels/yardstick",
+    "sha": "b8ab312c2ef232b2ff6158257e5236b3feae7c4b",
+    "parent": "43d8d3ea3f8a1c8785d3896724da75912dfe710d",
+    "file": "R/surv-royston.R",
+    "patch_sha256": "ff8195e16857078058e433fe70c945f80b1371df57e712f12c1752fc05640b19",
+    "before_sha256": "0cc28a716e627f6bf4f29c607ac2b4ca9036134adac95948bb319a17ab4153ee",
+    "after_sha256": "6fe8ad3964a2af0bc71712615d8e8c43438144e60cda44452334c2ad76c34953"
+  },
+  {
+    "id": "external-11",
+    "repo": "tidymodels/yardstick",
+    "sha": "51761c4e7a34e960949c75aeb2952ef02c408106",
+    "parent": "dd083168677f48a292779c92a23efc027f0c83a6",
+    "file": "R/aaa-metrics.R",
+    "patch_sha256": "ea2d601068005a9b652f553a7567bbaddc1ca5b4bf3a084eff59e8d0ca2897a1",
+    "before_sha256": "d64c35c4bfd9c6376001185291a9b8dc7b94b0f015cbcdd7a9ec2b192cb4302f",
+    "after_sha256": "1ed70dbe06166169ce4d1c2714c85f2e66e7d14c0e5992b10b16fa25c964982a"
+  },
+  {
+    "id": "external-12",
+    "repo": "tidymodels/yardstick",
+    "sha": "dd083168677f48a292779c92a23efc027f0c83a6",
+    "parent": "20fda6eafc008167beb2ca6b1b0d4cc0f24486a4",
+    "file": "R/surv-roc_curve_survival.R",
+    "patch_sha256": "56bd2370261568adac296603cfe72461c909b938fcdfe707a70c34c1854cad9a",
+    "before_sha256": "80d1ada3655e19c25b7fba2621d60dc2416f2d98b9a806a5a93a63130d8cc761",
+    "after_sha256": "32a43b24c9c8d32f9d8a7288a830f91242291f8de0d7eabe4c39d22bed380c0e"
+  },
+  {
+    "id": "external-13",
+    "repo": "tidymodels/broom",
+    "sha": "3df5cf4eb10f2c70c3add7e70f8bd10bb2dae015",
+    "parent": "02cf459f6b97a5331af7c98a7a8210a0ac8ff908",
+    "file": "R/broom-package.R",
+    "patch_sha256": "f735b56045d25b4b50250cd55eb79c4b54d5a31e396674415058ebdc833e0b0a",
+    "before_sha256": "dba24f21394de3cd92d2ee51a8055f999304ec99ceb4c9af64a489b5892ef9e9",
+    "after_sha256": "35f615d6841395e52c58d7841f26278c3202e4fd095e948e53e12d9c91faf56d"
+  },
+  {
+    "id": "external-14",
+    "repo": "tidymodels/broom",
+    "sha": "65552b05bdd4a79675cb4fafcdfa30df9196acb8",
+    "parent": "d7ad27062b6c19d3a04f3e02c037182fbf8ccb4a",
+    "file": "R/epiR.R",
+    "patch_sha256": "9d1bf3233f11cf96c444f9768bde56b46c44e680453df85150af05bee37073ba",
+    "before_sha256": "5da5786cbc18fbcb4f7c6cc65dd5220d51946fd5212953077c31392c8f469c13",
+    "after_sha256": "f6f7cc2c7eb523718706d92f0d7d5090c17980a667b6e7a1ed8a7b3459b9594c"
+  },
+  {
+    "id": "external-15",
+    "repo": "tidymodels/broom",
+    "sha": "8c284dffcdaf11753f05eeb848a2e670b19fb83f",
+    "parent": "aaf3abf9b2531b9563bffc83096e82f7bd100998",
+    "file": "R/aaa-documentation-helper.R",
+    "patch_sha256": "986e6a418e85f6c1be540036a444793a038788320268606c629ad9e9673e8716",
+    "before_sha256": "e829f41798d38302949e9cfbf74a35f9c564c46d8b395401650a20553644837e",
+    "after_sha256": "7c5b43ff2010338234083f17239bdd4a9cad8fa62a29796f8d11af5896711a0d"
+  },
+  {
+    "id": "external-16",
+    "repo": "tidymodels/broom",
+    "sha": "aaf3abf9b2531b9563bffc83096e82f7bd100998",
+    "parent": "6e20f3dd5222492aadb08ff1310dd0c443efe49e",
+    "file": "R/aaa-documentation-helper.R",
+    "patch_sha256": "7c6ae6011b30a72bc4cff602aca986e9d6b8db2196c4a31af6f072a7851a6f25",
+    "before_sha256": "306855b3e00139185d1dd08795606a1d42830a4c078a8d6ed7f90774c553cdc6",
+    "after_sha256": "e829f41798d38302949e9cfbf74a35f9c564c46d8b395401650a20553644837e"
+  },
+  {
+    "id": "external-17",
+    "repo": "tidymodels/broom",
+    "sha": "2efa6bc72e4a9fcd04e16286c6d60c5c60b5664f",
+    "parent": "099fa20f1ae83c6d21da364c8843ee7cc2c3a55d",
+    "file": "R/aaa-documentation-helper.R",
+    "patch_sha256": "6440320646763e8d4362c29de4f6471cd10b0010e6e39f0ecb2bf5a8628cc682",
+    "before_sha256": "ed59f494eb29bfd5a5d3baab41aa2b51f2f74feb10aa7aff17dd969d5e7c19c4",
+    "after_sha256": "306855b3e00139185d1dd08795606a1d42830a4c078a8d6ed7f90774c553cdc6"
+  },
+  {
+    "id": "external-18",
+    "repo": "tidymodels/broom",
+    "sha": "676ba3b42da630150c28da30c9fa3afe3ed998f8",
+    "parent": "5dcc8cbba900be36b68e9f307f3a8a0c9fb20a02",
+    "file": "R/nobs.R",
+    "patch_sha256": "1a886f6b6719b49c4332064d59d049eab74d4e21fcba0cfe6432601b2d12e8f8",
+    "before_sha256": "44ab7ede66b0b53d9b1f8634868cb0cfec0c91a88d9aa6cfc4652462a07c0f80",
+    "after_sha256": "3212f8213099cca9d72c5f585d619c7fb836638a22f2451ea1336746d30bef57"
+  },
+  {
+    "id": "external-19",
+    "repo": "pharmaverse/rtables",
+    "sha": "4ca63959666ed8f07b1994e8a9b94b9b9aab517e",
+    "parent": "466fffbf4bf706e07758da6aefb60934c253119b",
+    "file": "R/00tabletrees.R",
+    "patch_sha256": "43c1418c0c37ea777f237c22bbd1fc7f01a6053c994ac9005a5f791f0a7998fb",
+    "before_sha256": "ef53a44dfaa0be72fbe205a2d665b11c85287c59879ee8f711655e76f8d698d4",
+    "after_sha256": "e8484d3afce0e652f22af4ab498fcd061741a38da2a772ac652639872135817a"
+  },
+  {
+    "id": "external-20",
+    "repo": "pharmaverse/rtables",
+    "sha": "8cdce3407ae7e5aca763c940159c81e5d918e8f0",
+    "parent": "9b817fe2dab45ac6a436d4659004321e45bac6fa",
+    "file": "R/tt_pos_and_access.R",
+    "patch_sha256": "d83f4fc7095a45f6f3fcff11515dc030680e68fd99e4505134842194b720d475",
+    "before_sha256": "bb6270b876d3a4906e51f7071f06ff582fda620cc5d1fa6806f71b6db235bf87",
+    "after_sha256": "4aed0ccb01baf0dfe7ab3a006cb751ec7d62f3249ec061b779cdc89e63e829cb"
+  },
+  {
+    "id": "external-21",
+    "repo": "pharmaverse/rtables",
+    "sha": "c787eee70122de3138f2c47e39ad0ae8ba2e032c",
+    "parent": "cdbe15db6d76e92e9e85281dedf2fbfc45a9893c",
+    "file": "R/00tabletrees.R",
+    "patch_sha256": "f7611395b5f517276db365fa27ede6175ae1534409c5ec08d96dbdbfa7192ead",
+    "before_sha256": "61e87130eba95ddb616e201ae8188fd378ccdff10f79694064f06385cab90a07",
+    "after_sha256": "ef53a44dfaa0be72fbe205a2d665b11c85287c59879ee8f711655e76f8d698d4"
+  },
+  {
+    "id": "external-22",
+    "repo": "pharmaverse/rtables",
+    "sha": "f96f01750a903f740fd8cf4ccda173762c013fce",
+    "parent": "5beee1ca4fe0c10840939336d48ff4bb57c8be35",
+    "file": "R/tt_paginate.R",
+    "patch_sha256": "972e1a0b30e8531667ee90db760b849c462c0ad844abe2db0cd3580e39db1e62",
+    "before_sha256": "b23c582bc89dd4e04a40f1a6a09fa1e6a6427028525a91ce2f7217996004ae98",
+    "after_sha256": "242b57893683d25dc67eb008446b9a757919213d03e9a18f754b3ccdbcb879e6"
+  },
+  {
+    "id": "external-23",
+    "repo": "pharmaverse/rtables",
+    "sha": "123a2aebdd43d995d23c113f46a60622c7d384f3",
+    "parent": "c2b5d0baf5ee90b7e7b3a57d4c0e1cedec47f29a",
+    "file": "R/tt_pos_and_access.R",
+    "patch_sha256": "0882baea607e5942e47e8a101c6139df2f5c5e2dce217e8bfbc2266249623713",
+    "before_sha256": "4cb0a6551c7def2148fd50e21aca766fcaec61eb3745692190faef66676a19e4",
+    "after_sha256": "bb6270b876d3a4906e51f7071f06ff582fda620cc5d1fa6806f71b6db235bf87"
+  },
+  {
+    "id": "external-24",
+    "repo": "pharmaverse/rtables",
+    "sha": "0569da46deaa7826f81b49982d7c18ddff5e2af1",
+    "parent": "d310278a6fadecc35130ccf7ca4b5ad18047ed32",
+    "file": "R/00tabletrees.R",
+    "patch_sha256": "2c4b168c95ab7a8e023e9cb229fb8541e131e9893ae5cc67f911ebcdeafd3f25",
+    "before_sha256": "a7cf3fb6a2c0be43ae50f8f6cc371e18ee1e759ff741c2bca8c4bb827da8e793",
+    "after_sha256": "61e87130eba95ddb616e201ae8188fd378ccdff10f79694064f06385cab90a07"
+  },
+  {
+    "id": "external-25",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "efc5691722eff3443c889a29e3f1f711139ce713",
+    "parent": "6c59180323562dc33bb918670b7e351aacefd47a",
+    "file": "R/add_ci.tbl_svysummary.R",
+    "patch_sha256": "d267389874f52651e0599f7af714afbc1ca3933e6708acc04ffdbb43e16b73b9",
+    "before_sha256": "5196ff7898e87c7511d7423ab4c859ddc04331871442a39722d90e501cad69e3",
+    "after_sha256": "75c07eab21412d87a32275567e37bed4776dbdbd9ba5ad835a2193fe5f837f17"
+  },
+  {
+    "id": "external-26",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "6c59180323562dc33bb918670b7e351aacefd47a",
+    "parent": "850ee94c102b52fa57b88f64f1379060c7664e3f",
+    "file": "R/add_ci.tbl_svysummary.R",
+    "patch_sha256": "d1ed46fe02eefa369f91422fd5281f9c7d1e54cf289104e71e45e527f3f1bbcf",
+    "before_sha256": "3aa4d614c5e7066c5cbacd891fbc502cf46f946eeb41e12f40107101eca4210f",
+    "after_sha256": "5196ff7898e87c7511d7423ab4c859ddc04331871442a39722d90e501cad69e3"
+  },
+  {
+    "id": "external-27",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "850ee94c102b52fa57b88f64f1379060c7664e3f",
+    "parent": "fe4eb8e9f3fc7b8324c713e0392e6c70f9063fc5",
+    "file": "R/add_ci.R",
+    "patch_sha256": "c7f1d26fe1355f2aff818d019cec4dfe45cbbba968ab4c4deffbc743182ed5f3",
+    "before_sha256": "74aa378093b1b2f8d520859217573b23146c2e9e1afd138b336d48404b357bf3",
+    "after_sha256": "6d7168bf6513944614fc7d07d9b6f537b274c15bd4c5f5a8b4b661b852957607"
+  },
+  {
+    "id": "external-28",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "fe4eb8e9f3fc7b8324c713e0392e6c70f9063fc5",
+    "parent": "44e427366d83996dc10d3eec727657d40dab16d1",
+    "file": "R/add_ci.R",
+    "patch_sha256": "cfe2b3b582a5afd22196ac91ead633974145b5462aa63089b997c20f7bbb0557",
+    "before_sha256": "e1f117b1d8ee7af29807cb0be2edafa2e1487d280f9650b5048f442ff1255849",
+    "after_sha256": "74aa378093b1b2f8d520859217573b23146c2e9e1afd138b336d48404b357bf3"
+  },
+  {
+    "id": "external-29",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "edc07f4393a17d254793dd5c0e8a9980fe7f14df",
+    "parent": "9eda64495fd8b57cda544eaeb346a6e7708b414d",
+    "file": "R/add_ci.R",
+    "patch_sha256": "abba3886e670814c57cac297a1498e38b943c8f6305d08ac5057fdc000f776ed",
+    "before_sha256": "fba4c0b26d2cedb525b88407ffa970068f46e3fb710fff78b5302871c89472ae",
+    "after_sha256": "e1f117b1d8ee7af29807cb0be2edafa2e1487d280f9650b5048f442ff1255849"
+  },
+  {
+    "id": "external-30",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "9eda64495fd8b57cda544eaeb346a6e7708b414d",
+    "parent": "8068ac15778a2da6729b1c08942f4fcf90fbefcd",
+    "file": "R/add_ci.R",
+    "patch_sha256": "bd6b1af80c110b39417bae5b36a775521a9b3d3182f098ebfcf29139f0189ae2",
+    "before_sha256": "f2111fe2ad35d79a791a8079151c82f15303ad21273a1528bd2cda226ad0689f",
+    "after_sha256": "fba4c0b26d2cedb525b88407ffa970068f46e3fb710fff78b5302871c89472ae"
+  },
+  {
+    "id": "external-31",
+    "repo": "therneau/survival",
+    "sha": "59f74b585c3f9cb5eb77f9dfcfd9271bf42d8fb4",
+    "parent": "fee7e80e5575c3ddc9aac60b3bbc58346744e556",
+    "file": "tests/residms.R",
+    "patch_sha256": "12a6260d90d99ab17042df3c566b7dbdbf57984d2ee912ab931aab8a8a6bbac1",
+    "before_sha256": "1e68b6042cba4c1bbd728ae3b2189fdbdce2c674352de3a6702f92f6dec520c9",
+    "after_sha256": "6a80ff25ef4cf8a49d0170d9e62823defeaea6e5267f18c21c43c318c7d78d52"
+  },
+  {
+    "id": "external-32",
+    "repo": "therneau/survival",
+    "sha": "fee7e80e5575c3ddc9aac60b3bbc58346744e556",
+    "parent": "6041e65888df057a68ef39a6a3dc7f7ce83e0ed4",
+    "file": "tests/model.matrix.R",
+    "patch_sha256": "392608bcf6916a963ba65c23ce1081650b403a13f1bc2090ee00e625a7087e59",
+    "before_sha256": "71aeab48fb6395c46ec4412305fced46ec6b3a605d6e9dc68c4b5fe544d87242",
+    "after_sha256": "87b78dd1a78092e776b78f9cd41272fa117c425d7b8848535ba23393d4a9ae32"
+  },
+  {
+    "id": "external-33",
+    "repo": "therneau/survival",
+    "sha": "6041e65888df057a68ef39a6a3dc7f7ce83e0ed4",
+    "parent": "e2252ff9216528c46f7c3349ac2e2cf672b2981b",
+    "file": "tests/coxsurv6.R",
+    "patch_sha256": "011c7c5102ee9f0bd6234616a1b123e045858a11e7edcea3d0dfcc5cc932df22",
+    "before_sha256": "14e77fba813349931f60aa9829feaa42b71a5121b9d2c06ebee56881c4242b2d",
+    "after_sha256": "d290aa5f64ded411916005da83bf2ebe9f48c0a890669f8a2f3fa10efd0cc2db"
+  },
+  {
+    "id": "external-34",
+    "repo": "therneau/survival",
+    "sha": "e2252ff9216528c46f7c3349ac2e2cf672b2981b",
+    "parent": "2d55cc800c5a97307085a9a8a8d552b04b19a04d",
+    "file": "tests/coxsurv6.R",
+    "patch_sha256": "18097b49076f9e027e630bcfef581d6eb603a37e5027de05707dbf5503e94ba9",
+    "before_sha256": "d2c39bed5be9e96f24a5d90ef5633ea9fbdb95ca3d50f6785390664cd562586c",
+    "after_sha256": "14e77fba813349931f60aa9829feaa42b71a5121b9d2c06ebee56881c4242b2d"
+  },
+  {
+    "id": "external-35",
+    "repo": "tidymodels/yardstick",
+    "sha": "8f32b67d0775b0b759cbf5fce6547cad5f821aaa",
+    "parent": "6b2520762a03bfb844dd13c2c74658754db6524a",
+    "file": "tests/testthat/test-surv-royston.R",
+    "patch_sha256": "df5df937da043a6ca395e7961c80390f6b7ef8151c7f77edf2f5a6d3cb1d20e3",
+    "before_sha256": "7cc97cb7ffc562c939a7b78f84e833cf943ebd8d526a316a9585155ab4645995",
+    "after_sha256": "60e654c150b426b28352b9a5e31060b3c88587f563ed85a461bc6f943be09f56"
+  },
+  {
+    "id": "external-36",
+    "repo": "tidymodels/yardstick",
+    "sha": "67441afac88e5560231ca0588fd1bc6942543bc5",
+    "parent": "4ee470b535078b9f90dc8089ff944448d39df260",
+    "file": "tests/testthat/test-misc.R",
+    "patch_sha256": "9bbe7622c8619452c592bece2f7d4578760c075f6f7a731e9c6be0ef57b1f6ca",
+    "before_sha256": "69a189237436cb85f83571df69a66bb5c939378fd72e357d8e2085679213654c",
+    "after_sha256": "4004bc87451a05827c213643ddf85903ee80db691ed53532810978e7059500f6"
+  },
+  {
+    "id": "external-37",
+    "repo": "tidymodels/yardstick",
+    "sha": "2bc120d9f2d1d28264b4fc234823fc7f705dda87",
+    "parent": "a5ced7f5d6f37c45f491a0824cf17633dbf485aa",
+    "file": "tests/testthat/test-autoplot.R",
+    "patch_sha256": "e02963473afbff3a14f506b835c2c3ee9ea47acfb2956874828a33eb378ae0b5",
+    "before_sha256": "c308dce3f5a846a2ce724e3c02512b1bcef8deb6aeb188710431f8499de5d3e6",
+    "after_sha256": "d796dd3beba2f459b87a2d12d9cbcc1c3e2a33f356a24abf9b2af63981f5d8a2"
+  },
+  {
+    "id": "external-38",
+    "repo": "tidymodels/yardstick",
+    "sha": "17f0824a44d8a30d74eba88fed72b2fb55a872e6",
+    "parent": "e8bdea52c635ea8d396e5d3b8c9835fac37c0278",
+    "file": "tests/pycompare/generate-pycompare.R",
+    "patch_sha256": "39d6fd04231f09b478174ddfd9513d9c515fa449c4413367969731e5e1266901",
+    "before_sha256": "3e1aba131f16e681519c46f46174bf2a07da84580d2f464f7febf33c2daa5210",
+    "after_sha256": "6c4a41cc8f894f51c2bda0ccdc5acf4e092bee7e6fe1d254d4280d87b6084ce9"
+  },
+  {
+    "id": "external-39",
+    "repo": "tidymodels/broom",
+    "sha": "851e4527ce8d637b233f2110c5be69eea7fc43cb",
+    "parent": "d2b1aea7a734e08b350747c9a56560f8d8fb48a9",
+    "file": "tests/testthat/test-lmtest.R",
+    "patch_sha256": "449188a1465c69f75e9a3ac5de9e41a0bc6f6e0247b319137c1fa09b7ca54b5a",
+    "before_sha256": "1b523522fd2b51d99ed93d10c421d097b12a698f7c5a3dcf31301b223e8476f8",
+    "after_sha256": "fb1df04bae167efcb8182da3a1a8fc1592e4dc53af8f04dcc6e44b30c477362f"
+  },
+  {
+    "id": "external-40",
+    "repo": "tidymodels/broom",
+    "sha": "96b8cbb2a60ea18e43c41d1d22182c79611baf6c",
+    "parent": "e480deb74c8ea172e1d5e69630971c4b59bb43dd",
+    "file": "tests/testthat/test-emmeans.R",
+    "patch_sha256": "695e139eb4a104480d353fba175a53bc70647da9fe370d080d381ead1740b4ff",
+    "before_sha256": "8a90965e4e06a2c54679f8d4ceea12ac4e683cd27dc9c53316f3f96806dd9ecf",
+    "after_sha256": "0555a8cd3849a84afb61ef46ab911001cb519f2b444860d0c5af1859b1be1b4b"
+  },
+  {
+    "id": "external-41",
+    "repo": "tidymodels/broom",
+    "sha": "b0ab45419db93a3f9afaba71c20ffdee1947fb39",
+    "parent": "334024e88da12043b9cbb0f1ca2a337f00f4f29e",
+    "file": "tests/testthat/test-fixest.R",
+    "patch_sha256": "1dcbb6f3e9400b6d233a5a3daad8122c9cb6cafba88c84fc23bfd64b577c5ceb",
+    "before_sha256": "0d148ad46885c2cb13a5abbb6fef6f6c4fb8e683b91049506adb9e6b82742b87",
+    "after_sha256": "f24f5261ce1593c5560332f487200e157357babea152b48bac8e1745c7fab11f"
+  },
+  {
+    "id": "external-42",
+    "repo": "tidymodels/broom",
+    "sha": "2c327386f85a255a7ce331d7c3dae13a15adf5d9",
+    "parent": "71282517bfd65049cb6ce4824c39588e92ff3b29",
+    "file": "tests/testthat/test-aer.R",
+    "patch_sha256": "bcf2c55216a660ddafe300f7678f1ad73737976b34a7e8836698e9f037d8b42d",
+    "before_sha256": "8fcbce99fb1dcab3ad588a66a7e6a5e0e3ce4ea79d67e1df627ea57cb33cec45",
+    "after_sha256": "a26fb1e243f855cf945b81aa0777f9e1f428a500b22e9abeda3e5bd54f6bf839"
+  },
+  {
+    "id": "external-43",
+    "repo": "pharmaverse/rtables",
+    "sha": "74693f6291ec3f815936ebf34172c671c59d12bc",
+    "parent": "98951cd6fe102ed1a6670a0d92506d677b3f1c91",
+    "file": "tests/testthat/test-lyt-tabulation.R",
+    "patch_sha256": "a7894482e57ccc6ba93d2ae659bc551cb6e1e7bd3eea9f3162a936148db56813",
+    "before_sha256": "0671ccce95845f7dba778acb33ff521e3149604bc8b3a37c1dfebcb77c37c467",
+    "after_sha256": "66bfe05bef58e5b8a29cb9221f37eb28678f002163c844cca89c9ad2fc68c5c4"
+  },
+  {
+    "id": "external-44",
+    "repo": "pharmaverse/rtables",
+    "sha": "0fa333251b0d603e62526c572190ccc87657a9b9",
+    "parent": "de6585717e5916b43b4132dc190cf57708a0f072",
+    "file": "tests/testthat/test-pagination.R",
+    "patch_sha256": "945a66e7e80cf8812158ab18aa81cd5b2cc5177486afb9ce4617ca4f7994251c",
+    "before_sha256": "1ddd851b2928e310979787704e54ba421cb79a13119ff9caeda603c6363cb918",
+    "after_sha256": "2b90807c1d5032bedaaf65605abaf2b470166c4ac017f728213f5a100e8df8d6"
+  },
+  {
+    "id": "external-45",
+    "repo": "pharmaverse/rtables",
+    "sha": "352722a4a3f9468d001f195a2f4e437d4ef2eeba",
+    "parent": "c41ecb08db754a47929510f4c9b5b6a317b1d001",
+    "file": "tests/testthat/test-subset-access.R",
+    "patch_sha256": "95b7d80ead4d3cc62d1d87092a76984500d5a14117d77d20cdc92a20e3646858",
+    "before_sha256": "7c9d3699fb90ba8fa30da412a300bfdb1d25057a7f4f4472bf4f4c10e8cea886",
+    "after_sha256": "d50abb3a4836c5a3d5883d1bddb3a2a96c9641348b3d519afbb772cb126b19d4"
+  },
+  {
+    "id": "external-46",
+    "repo": "pharmaverse/rtables",
+    "sha": "3a561e64d947a80370912b12c76949253ca848f4",
+    "parent": "7d482191e25137edf2f0e2ccc6c144f78868434c",
+    "file": "tests/testthat/test-default_split_funs.R",
+    "patch_sha256": "eb0be8208842c35f6e2433af5c08a209592593e2975c331a9da95bd683a61f93",
+    "before_sha256": "cc7d1ac1275321dea7f1314fd9e1b69db7b12c392c46f125428e8d61c957b9d5",
+    "after_sha256": "e20623ddb1d14e14725c3177264590c26c3ea002b1ca6f8efa0302535942f75b"
+  },
+  {
+    "id": "external-47",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "9254426bfa7b556156be14402c318989df9adcf4",
+    "parent": "b16d69bd4787af52a97ef0e22d69d4b8f325b87d",
+    "file": "tests/testthat/test-as_gt.R",
+    "patch_sha256": "31d546e01ab8cf91907bc4c2df1714e3bb7b44b45996aed85770af751d569a5f",
+    "before_sha256": "64900060b372d209f4557b41261c9276375ede6dc0822393ecf81595f7c366a4",
+    "after_sha256": "065fa57b9921246c1bab237ba464e135a54f16f2b81515494bdaa3c058c2938a"
+  },
+  {
+    "id": "external-48",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "835d835bd8c83e1701be1504daa01de39ae0dc08",
+    "parent": "7ea7311f3be73b75f7cc1330a2304415fa721d09",
+    "file": "tests/testthat/test-theme_elements_gtsummary.R",
+    "patch_sha256": "4680169fe081e528b23206f3f0e65695d2008572886bc684def405f8ceeea43d",
+    "before_sha256": "c44ee7482220654f8c36fb346e962585aa5e12400355018b5ba0ec7d05cfc2f1",
+    "after_sha256": "414e0a641c58c43b9d941be5ae36d972a39c2d6791452320fe96b502377ee98e"
+  },
+  {
+    "id": "external-49",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "307757694df43f11215b634a26562ceb49d7586c",
+    "parent": "efc5691722eff3443c889a29e3f1f711139ce713",
+    "file": "tests/testthat/test-theme_elements_gtsummary.R",
+    "patch_sha256": "d13db7c92e848150d8679fe847f8034f4d9a254f2d4ca090d0b5fc337043d167",
+    "before_sha256": "eed47e0a9144564c2a2b04af242a785c95f09cdd3e341c99ef141616bfc5e286",
+    "after_sha256": "c44ee7482220654f8c36fb346e962585aa5e12400355018b5ba0ec7d05cfc2f1"
+  },
+  {
+    "id": "external-50",
+    "repo": "ddsjoberg/gtsummary",
+    "sha": "44e427366d83996dc10d3eec727657d40dab16d1",
+    "parent": "4c6435801b3dad594a77fb56ae6c707f35ab48e1",
+    "file": "tests/testthat/test-add_ci.tbl_summary.R",
+    "patch_sha256": "9cf0969cf055f780b21718cc057b96ff13b1d35b2877eb15b3e7cb437705061d",
+    "before_sha256": "9ab3e1bad6134d032786030dedae3d51a7e2adae7d8424da3be0ea9fb25d4105",
+    "after_sha256": "f939b235363570e03ac11a19527371949388837c2a1ba482cc7e56ccba68e7b8"
+  }
+]
