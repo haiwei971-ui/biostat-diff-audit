@@ -14,8 +14,22 @@ def terminal(short, long):
     require(not stack and missing and missing[-1] == len(common)-1)
     source = "\n".join(long[len(short):])
     tokens, pairs = r.tokenize(source)
-    if not source.strip() and left in ("}", ")") and short[-1].strip() == left and len(common) > 1:
-        return r.PAIRS[left]
+    if not source.strip() and left in ("}", ")", "})") and short[-1].strip() == left and len(common) > 1:
+        return "".join(r.PAIRS[t] for t in reversed(left))
+    if left in ("}}", "))}") and short[-1].rstrip() == "}":
+        r_sequences.check_ends([t.text for t in tokens])
+        require(len(short) >= 3 and (short[-2].strip() == left[:-1] or
+                (left == "}}" and short[0].strip() == "}" and common[1].text == "invisible")))
+        complete_functions(source, tokens, pairs)
+        return "".join(r.PAIRS[c] for c in reversed(left))
+    if left == "}))":
+        require(short[-1].rstrip() == ")" and short[-2].strip() == "})" and len(common) > 3
+                and common[0].text.startswith("expect_") and missing == list(range(len(common)-3, len(common))))
+        w = [t.text for t in tokens]
+        require(w[:2] == ["skip_if_not_installed", "("] and pairs.get(1) == 3
+                and r.text_literal(w[2:3]) is not None and len(w) > 4)
+        complete_tests(source, tokens, pairs, 4)
+        return "(({"
     if left == "}}":
         require(short[-1].strip() == "" and len(short) >= 3 and short[-2].rstrip() == "}")
         return r_sequences.control_tail(common, missing, tokens, pairs)
@@ -28,15 +42,62 @@ def terminal(short, long):
     if left == "}":
         complete_functions(source, tokens, pairs)
     else:
-        i = 0
-        while i < len(w):
-            require(tokens[i].start == source.rfind("\n", 0, tokens[i].start)+1)
-            if w[i:i+2] == ["testthat", "::"]:
-                i += 2
-            require(w[i:i+2] == ["test_that", "("] and w[i+3:i+5] == [",", "{"]
-                    and r.text_literal(w[i+2:i+3]) is not None and pairs[i+1] == pairs[i+4]+1)
-            i = pairs[i+1]+1
+        complete_tests(source, tokens, pairs)
     return "".join(r.PAIRS[c] for c in reversed(left))
+
+
+def complete_tests(source, tokens, pairs, i=0):
+    w = [t.text for t in tokens]
+    r_sequences.check_ends(w)
+    titles = []
+    while i < len(w):
+        require(tokens[i].start == source.rfind("\n", 0, tokens[i].start)+1)
+        if w[i:i+2] == ["testthat", "::"]:
+            i += 2
+        require(w[i:i+2] == ["test_that", "("] and w[i+3:i+5] == [",", "{"]
+                and r.text_literal(w[i+2:i+3]) is not None and pairs[i+1] == pairs[i+4]+1)
+        titles.append(w[i+2])
+        i = pairs[i+1]+1
+    return titles
+
+
+def split_tail(hunk, left, right):
+    """Both sides end on the same close, with complete definitions after it on one side."""
+    require(min(hunk.old_start, hunk.new_start) > 1 and hunk.removed and hunk.added)
+    def sections(lines, start, edits):
+        require(start not in edits)
+        stop = len(lines)
+        while stop and start+stop-1 in edits:
+            stop -= 1
+        require(stop >= 3)
+        return lines[:stop], "\n".join(lines[stop:])
+    a, x = sections(left, hunk.old_start, hunk.removed)
+    b, y = sections(right, hunk.new_start, hunk.added)
+    require(bool(x.strip()) != bool(y.strip()) and a[-1] == b[-1] and a[0] == b[0])
+    source = x if x.strip() else y
+    ts, pairs = r.tokenize(source)
+    require(ts)
+    if a[-1] == "}":
+        r_sequences.check_ends([t.text for t in ts])
+        complete_functions(source, ts, pairs)
+        for base in (a, b):
+            require(base[0].strip().startswith("if (") and base[-2].strip() == "}")
+            tokens = list(r.lex("\n".join(base)))
+            missing, stack, _ = delimiters(tokens)
+            require(not stack and missing == [len(tokens)-1])
+            r_sequences.check_ends([t.text for t in tokens])
+        return "{"
+    require(a[-1] == "})" and a[0].strip() == ")")
+    titles = []
+    for base in (a, b):
+        require(base[1] == "})")
+        body = "\n".join(base[2:])
+        nodes, groups = r.tokenize(body)
+        require(nodes)
+        titles.append(complete_tests(body, nodes, groups)[-1])
+    require(titles[0] == titles[1])
+    complete_tests(source, ts, pairs)
+    return "({("
 
 
 def signature(s):

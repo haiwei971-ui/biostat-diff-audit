@@ -2,7 +2,7 @@
 import hashlib
 from types import SimpleNamespace
 
-from . import patch, r_edges, r_rules as r
+from . import patch, r_edges, r_evidence, r_rules as r
 from .r_context import SURVIVAL
 from .survival import TTE_SOURCES
 
@@ -144,14 +144,21 @@ def verify_scope(part, prefix, n, extract, match):
 def complete(parts, lines, extract, match):
     """Only prepend unchanged text through the closest complete call or definition."""
     last_old = last_new = 0
-    for p in parts:
+    for index, p in enumerate(parts):
         h = p.hunk
         test = p.method == "r-test-block"
         option = p.method in ("r-arguments", "r-outer-option") and ("ignore_attr" in h.old or "ignore_attr" in h.new)
         settings = p.method == "r-arguments" and not option
         split = p.method == "r-function-split" and not p.evidence
-        if p.scope and (settings or test or option or split):
-            limit = min(WINDOW, h.old_start-1-last_old, h.new_start-1-last_new)
+        called = p.method in ("r-forwarded-fields", "r-test-arguments")
+        join = r_evidence.candidate(p)
+        limit = min(WINDOW, h.old_start-1-last_old, h.new_start-1-last_new)
+        if p.scope and settings and index:
+            try:
+                r_evidence.verified_vector(parts[index-1], p, lines, limit)
+            except SyntaxError:
+                pass
+        if join or p.scope and (settings or test or option or split or called):
             for n in range(1, limit+1):
                 begin = h.new_start-1-n
                 prefix = "\n".join(lines[begin:h.new_start-1]) + "\n"
@@ -164,6 +171,15 @@ def complete(parts, lines, extract, match):
                     if option and begin and not previous.strip():
                         # An unknown qualifier just beyond the window cannot
                         # establish the start of a standalone expression.
+                        continue
+                    if join:
+                        window = "\n".join(lines[h.new_start-1-limit:h.new_start-1])
+                        r_evidence.locate_join(p, prefix, window, n, extract, match)
+                        break
+                    if (called or (settings and "case_when" in prefix)) and (not begin or previous.strip()):
+                        if r_evidence.verify_caller(p, prefix, n, extract):
+                            break
+                    if called:
                         continue
                     if option or split:
                         if verify_scope(p, prefix, n, extract, match):

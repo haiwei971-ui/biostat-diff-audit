@@ -47,6 +47,8 @@ def markdown(report):
                 note = " · verified equality assertion with changed attribute comparison"
             elif item.get("evidence") == "verified-function-boundaries":
                 note = " · verified enclosing function definitions"
+            elif item.get("evidence") == "verified-join-location":
+                note = f" · join at old line {item['old_line']} and new line {item['new_line']}"
             elif item.get("evidence") == "verified-frame-option":
                 note = " · check stringsAsFactors and expected column types"
             elif item.get("evidence") == "verified-registration-list":

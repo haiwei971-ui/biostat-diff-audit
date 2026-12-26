@@ -123,11 +123,14 @@ def literal_rows(s):
     widths = set()
     for line in s.source.split("\n"):
         row = [t.text for t in r.lex(line)]
-        require(len(row) >= 4 and len(row) % 2 == 0 and all(t == "," for t in row[1::2]))
+        require(len(row) >= 2 and len(row) % 2 == 0 and all(t == "," for t in row[1::2]))
         require(all(t == "NA" or r.text_literal([t]) is not None for t in row[::2]))
         widths.add(len(row))
         require(len(widths) == 1)
     width, = widths
+    if width == 2:
+        require(len(s.words) >= 8 and all(r.text_literal([t]) is not None for t in s.words[::2]))
+        width = 4
     return width, s.leading(range(width)), s.trailing(range(len(s.words)-width, len(s.words)))
 
 

@@ -9,7 +9,8 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import r_boundaries, r_edges, r_extensions, r_rules, r_sequences, r_tolerance
+from . import (r_blocks, r_boundaries, r_edges, r_extensions, r_rules,
+               r_sequences, r_test_edges, r_tolerance)
 
 
 class Plan(NamedTuple):
@@ -342,6 +343,32 @@ def _r_scope(lines, lead, tail, stop, all_tokens, on_changed_line):
     return Plan("r-test-block", prefix, suffix)
 
 
+def _recognize(a, b, extended, lead, at_top):
+    if not extended:
+        return r_edges.recognize(a, b)
+    if not lead:
+        if a.right == "(":
+            return r_sequences.preamble(a, b)
+        try:
+            return r_boundaries.test_boundary(a, b, True)
+        except SyntaxError:
+            return r_test_edges.recognize(a, b, True)
+    if any(x.missing and not x.stack and x.words[-1] == "," for x in (a, b)):
+        if a.left == b.left == ")" and a.words != b.words:
+            r_edges.require(r_blocks.forwarded(a) == r_blocks.forwarded(b))
+            return "r-forwarded-fields", r_extensions.HIDDEN
+        return r_sequences.recognize(a, b)
+    for check in (r_extensions.recognize, r_boundaries.recognize, r_sequences.recognize,
+                  r_test_edges.recognize, r_blocks.recognize):
+        try:
+            if check in (r_boundaries.recognize, r_test_edges.recognize):
+                return check(a, b, at_top=at_top)
+            return check(a, b)
+        except SyntaxError:
+            continue
+    raise SyntaxError("unsupported paired R fragment")
+
+
 def _plan(hunk, extended=False):
     left, right = hunk.old.split("\n"), hunk.new.split("\n")
     if (extended and min(hunk.old_start, hunk.new_start) > 1
@@ -353,7 +380,27 @@ def _plan(hunk, extended=False):
             if min(edits) >= start + len(short):
                 prefix = r_extensions.terminal(short, long)
                 return Plan("r-terminal-block", prefix), None
-    lead, tail = edges(hunk, left, right)
+    try:
+        lead, tail = edges(hunk, left, right)
+    except SyntaxError:
+        if not extended:
+            raise
+        return Plan("r-terminal-sequence", r_extensions.split_tail(hunk, left, right)), None
+    if (extended and min(hunk.old_start, hunk.new_start) > 1 and lead == 3 and tail >= 2
+            and re.fullmatch(r' +[A-Za-z]+(?: +[A-Za-z]+)+[.!?]"', left[0])
+            and [line.strip() for line in left[1:3]] == [")", "}"]):
+        # A prose string ends on the first shared line. No changed text can
+        # be part of the literal. Require a complete conditional beyond it.
+        for lines in (left, right):
+            body, pairs = r_rules.tokenize("\n".join(lines[lead:]))
+            words = [t.text for t in body]
+            start = len(lines)-tail-lead
+            r_edges.require(start in (0, 1) and (not start or r_rules.field_name(words[:1]))
+                            and words[start:start+2] == ["if", "("] and start+1 in pairs)
+            brace = pairs[start+1]+1
+            r_edges.require(words[brace:brace+1] == ["{"] and pairs.get(brace) == len(words)-1)
+            r_sequences.check_ends(words)
+        return Plan("r-string-end", '{("'), None
     scope = None
     if hunk.language == "py":
         plan = python_plan(left, lead, tail)
@@ -370,28 +417,13 @@ def _plan(hunk, extended=False):
             plan = a
         else:
             # The same neutral grouping surrounds the original text on both sides.
-            if not extended:
-                method, scope = r_edges.recognize(a, b)
-            elif not lead:
-                if a.right == "(":
-                    method, scope = r_sequences.preamble(a, b)
-                else:
-                    method, scope = r_boundaries.test_boundary(a, b, True)
-            elif any(x.missing and not x.stack and x.words[-1] == "," for x in (a, b)):
-                method, scope = r_sequences.recognize(a, b)
-            else:
-                try:
-                    method, scope = r_extensions.recognize(a, b)
-                except SyntaxError:
-                    try:
-                        method, scope = r_boundaries.recognize(a, b, at_top=hunk.old_start == hunk.new_start == 1)
-                    except SyntaxError:
-                        method, scope = r_sequences.recognize(a, b)
+            method, scope = _recognize(a, b, extended, lead, hunk.old_start == hunk.new_start == 1)
             prefix = "".join(r_rules.PAIRS[t] for t in reversed(a.left))
             suffix = "".join(r_rules.CLOSERS[t] for t in reversed(a.right))
             if method == "r-literal-fields" and not a.left:
                 prefix, suffix = "(", ")"
-            if method in ("r-method-list", "r-literal-rows", "r-commented-call") and a.words[-1] == ",":
+            grouped = ("r-method-list", "r-literal-rows", "r-commented-call", "r-forwarded-fields")
+            if method in grouped and a.words[-1] == ",":
                 prefix, suffix = "(" + prefix, suffix + ")"
             pad = " .__tail__()" if method == "r-pipe-tail" else ""
             if method == "r-assignment-tail":

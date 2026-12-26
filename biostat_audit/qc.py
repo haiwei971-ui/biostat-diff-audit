@@ -40,6 +40,18 @@ def checklist(report):
         lines.append("- [ ] Check whether the equality assertion should compare attributes such as class or units.")
     if "verified-function-boundaries" in evidence:
         lines.append("- [ ] Verify the responsibilities and callers of the changed functions.")
+    if "verified-join-location" in evidence:
+        lines.append("- [ ] Compare the previous join with the added call. Confirm dynamic keys and multiplicity.")
+    if "verified-case-branches" in evidence:
+        lines.append("- [ ] Check category assignments, condition order and the fallback value.")
+    if "verified-forwarding" in evidence:
+        lines.append("- [ ] Confirm the forwarded arguments and default values in the receiving function.")
+    if "verified-vector-gap" in evidence:
+        lines.append("- [ ] Check alignment and order of the literal vectors across both hunks.")
+    if "verified-snapshot-control" in evidence:
+        lines.append("- [ ] Review the control settings and the expected snapshot output.")
+    if any(row["method"] == "r-test-setup" for row in report.get("boundary_recovery", [])):
+        lines.append("- [ ] Inspect test setup scope, skip conditions and random seed placement.")
     if report.get("moved_tests"):
         lines.append("- [ ] Check fixture scope and execution order for moved tests.")
     groups = {(item["file_index"], tuple(item["ambiguous_model"]["old_lines"]), item["ambiguous_model"]["new_line"])

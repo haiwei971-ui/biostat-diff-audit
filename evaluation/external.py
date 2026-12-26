@@ -105,7 +105,7 @@ def reference(holdout2=False, *, holdout3=False, holdout4=False):
     if holdout3:
         name = "holdout3-regression.json"
     if holdout4:
-        name = "holdout4-results.json"
+        name = "holdout4-regression.json"
     rows = read(HERE / name)
     if [r["id"] for r in rows] != [case["id"] for case in manifest(holdout2, holdout3=holdout3, holdout4=holdout4)]:
         raise ValueError("Unexpected sample order")
@@ -116,7 +116,7 @@ def sample_options(parser):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--holdout2", action="store_true", help="Regression on the second 50")
     group.add_argument("--holdout3", action="store_true", help="Regression on the third 50")
-    group.add_argument("--holdout4", action="store_true", help="Fourth project holdout in locked order")
+    group.add_argument("--holdout4", action="store_true", help="Regression on the fourth 100")
 
 
 def main():

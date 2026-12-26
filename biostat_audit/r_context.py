@@ -28,6 +28,7 @@ class Analysis:
     moves: list = field(default_factory=list)
     candidates: dict | None = None
     prefix_lines: int = 0
+    evidence_lines: tuple | None = None
 
 
 def assignment(line, model):
@@ -379,7 +380,8 @@ def split_candidates(parts, splits):
 
 
 def resolve(parts):
-    if sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2:
+    if (all(p.method != "r-string-end" for p in parts)
+            and sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2):
         test_moves(parts)
     splits = [p for p in parts if p.method == "r-function-split"]
     if len(splits) == 2:

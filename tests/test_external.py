@@ -225,8 +225,8 @@ class ExternalReplay(unittest.TestCase):
             manifest(holdout3=True, holdout4=True)
 
     def test_fourth_holdout_first_score(self):
-        from evaluation.external import reference
-        rows = reference(holdout4=True)
+        rows = read(HERE / "holdout4-results.json")
+        self.assertEqual([r["id"] for r in rows], [case["id"] for case in manifest(holdout4=True)])
         self.assertEqual(digest((HERE / "holdout4-results.json").read_bytes()),
                          "aebc7e400805a5f1d274d0d585e5ad21def8941ff5fd8fa39d28fc05d1a3667c")
         self.assertTrue(all(r["original"] == r["assisted"] and not r["windows"] for r in rows))
@@ -284,3 +284,40 @@ class ExternalReplay(unittest.TestCase):
             d = s["differences"]
             self.assertEqual((s["parsed"], s["hunks"], s["complete"], 10-len(d["status"]),
                               10-len(d["review rules and lines"]), 10-len(d["all decisions and lines"])), expected)
+
+    def test_fourth_holdout_regression(self):
+        from evaluation.external import reference
+        rows = reference(holdout4=True)
+        first = read(HERE / "holdout4-results.json")
+        self.assertEqual(digest((HERE / "holdout4-regression.json").read_bytes()),
+                         "45f3938fbc92767e03ca558106cb0ceb61a7952ed2a5d609a68bca2ced88b5db")
+        for row, prior in zip(rows, first, strict=True):
+            self.assertEqual(row["expanded"], prior["expanded"])
+            self.assertEqual(row["expanded_sha256"], prior["expanded_sha256"])
+            self.assertEqual(row["original"]["hunks"], prior["original"]["hunks"])
+            self.assertEqual(row["assisted"]["decisions"], prior["expanded"]["decisions"])
+        for mode, expected in (("original", [96, 96, 100, 95]), ("assisted", [100]*4)):
+            result = summarize(rows, mode)
+            self.assertEqual((result["parsed"], result["hunks"], result["complete"], result["review"]),
+                             (188, 188, 100, 26))
+            self.assertEqual([100-len(v) for v in result["differences"].values()], expected)
+        self.assertEqual([r["id"] for r in rows if r["original"]["status"] == "review"],
+                         [f"holdout4-{k:03d}" for k in (3, 63, 71, 72, 73, 75, 85)])
+        for i in (71, 73):
+            self.assertEqual(rows[i-1]["original"]["decisions"], first[i-1]["expanded"]["decisions"])
+
+    def test_fourth_verified_evidence_locations(self):
+        from evaluation.external import reference
+        rows = reference(holdout4=True)
+        self.assertEqual([(i, r["windows"]) for i, r in enumerate(rows, 1) if r["windows"]],
+                         [(3, [[1, 6]]), (4, [[1, 4]]), (13, [[4, 1], [5, 1]]),
+                          (20, [[2, 8]]), (61, [[3, 5]])])
+        for i, row in enumerate(rows, 1):
+            if i == 3:
+                before, after = row["original"]["decisions"], row["assisted"]["decisions"]
+                self.assertEqual(after, [dict(before[1], old_line=375), before[0]])
+                self.assertEqual((after[0]["rule"], after[0]["status"], after[0]["new_line"]),
+                                 ("BSA-13", "needs_context", 393))
+            else:
+                expected = [d for d in row["original"]["decisions"] if d["rule"] != "scope"]
+                self.assertEqual(row["assisted"]["decisions"], expected)
