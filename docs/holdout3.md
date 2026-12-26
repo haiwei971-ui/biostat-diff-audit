@@ -2,6 +2,8 @@
 
 **26 December 2026 · Third project holdout · Experimental**
 
+This page preserves the first score. Use the [archived revision](https://github.com/haiwei971-ui/biostat-diff-audit/tree/8f7629687914037252efc41946369f0dd2bb1cc2) to reproduce it. On the current branch `--holdout3 --check` verifies the [separate regression run](holdout4.md#third-set-after-development).
+
 The short patches and strict whole-file inputs produced the same 11 review findings, including their source locations. **Only 31 of the 50 complete observation lists agreed.** On 17 patches the scanner could not parse every hunk. In two more files it needed to see the enclosing calls. When a review depends on the omitted context, repeat the comparison with `--whole-file` on the same commits.
 
 [Sample locked before scoring](https://github.com/haiwei971-ui/biostat-diff-audit/tree/4042f02a62bf63066676f13680164c3bc8cf0256/evaluation/holdout3.md) · [Frozen scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5ad6df9e7b396728459514e54d89f07d482e90c5) · [Scanner CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51917585027) · [Input digests](../evaluation/holdout3.json) · [First scores](../evaluation/holdout3-results.json)
@@ -68,7 +70,7 @@ Two short patches still require extra evidence. The scanner accepts at most 12 u
 
 ## Reproduce
 
-Use this report's revision with Python 3.10+, Bash, Git, GitHub CLI and jq. Define the `fetch_sample` function from the [cache instructions](holdout2.md#reproduce) in the same shell. The evaluator checks the patch and both file digests and reconstructs both normalized endpoints. The Git check uses the two normalized blobs directly in a temporary repository. Neither path runs upstream R code.
+Use the archived revision linked above with Python 3.10+, Bash, Git, GitHub CLI and jq. Define the `fetch_sample` function from the [cache instructions](holdout2.md#reproduce) in the same shell. The evaluator checks the patch and both file digests and reconstructs both normalized endpoints. The Git check uses the two normalized blobs directly in a temporary repository. Neither path runs upstream R code.
 
 ```bash
 set -euo pipefail

@@ -5,6 +5,10 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-26
 
+- Recover clipped R methods, test sequences, declarations and conditional blocks with `paired-6`. All 116 third-set hunks now parse in regression. Short patches reproduce all 11 review findings.
+- Check selected model registration and data frame options with verified preceding source. Preserve the QC prompts about settings and column types.
+- Record the [fourth holdout](docs/holdout4.md) on 100 changes from ten new projects. Short patches reproduce 13 of 26 whole-file review findings. Cases 071 and 073 account for the difference.
+
 - Recover first-line test guards and additional R function, pipe and test boundaries with `paired-5`. All 206 second-set hunks parse in regression, including the two first-line BSA-02 changes.
 - Resolve selected function boundaries and assertion options with bounded verified source. Retain QC questions about function responsibilities and attribute checks.
 - Preserve [the third project holdout](docs/holdout3.md). Of 50 new patches, 33 parsed completely and 31 agreed with all ordered whole-file observations.

@@ -1,6 +1,8 @@
 # Experimental evaluation · 26 December 2026
 
-The default scanner parsed **121/121 hunks in 20/20 files** using only the original GitHub patches. Short patches and full files agreed on **20/20 statuses**, including the independent `needs_context` flag. All 24 `review` observations matched by rule and source coordinates. Counting every context prompt, 19/20 ordered observation lists matched. Adding verified context to two hunks in one file brought this to 20/20. On the [third project holdout](holdout3.md) 31/50 lists matched. On the second set, now a regression suite, 48/50 lists matched without assistance and 50/50 with verified context, up from [33/50 on the first run](holdout2.md). The first set is now a regression suite with 41/50 matching lists, up from [32/50 at first scoring](external-replay.md).
+On the [fourth project holdout](holdout4.md), 70 of 100 short R patches parsed completely and 69 matched every whole-file observation. Short reports contained 13 of 26 whole-file review findings. Two incomplete files account for the difference. The [third set](holdout3.md) is now a regression suite. All 116 hunks parse, with 47/50 matching lists or 50/50 with verified source, up from 31/50 on first scoring.
+
+On the Pharmaverse development set, the default scanner parsed **121/121 hunks in 20/20 files** using only the original GitHub patches. Short patches and full files agreed on **20/20 statuses**, including the independent `needs_context` flag. All 24 `review` observations matched by rule and source coordinates. Counting every context prompt, 19/20 ordered observation lists matched. Adding verified context to two hunks in one file brought this to 20/20. On the second set, now a regression suite, 48/50 lists matched without assistance and 50/50 with verified context, up from [33/50 on the first run](holdout2.md). The first set is now a regression suite with 41/50 matching lists, up from [32/50 at first scoring](external-replay.md).
 
 The 19 checks matched the project labels for 20 selected Pharmaverse excerpts, 10 earlier public excerpts and 168 synthetic examples. The labels and samples were visible during development. These are regression results.
 
@@ -21,7 +23,7 @@ The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/8
 
 Across the two synthetic sets there are 66 expected reviews, 66 quiet controls and 36 context requests. The 19-rule scanner matched all 168. The ten general public inputs below predate the three survival checks, while the separate 20-commit Pharmaverse replay below evaluates `BSA-17`, `BSA-18` and `BSA-19` on historical `admiral` and `tern` commits. There are no independent clinical programmer labels. Treat these counts as regression evidence and avoid inferring an error rate for future projects.
 
-The [scanner CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51917585027) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation, model terms and the default confidence level for Cox summaries. They never run code from supplied diffs.
+The [scanner CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51967252041) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation, model terms and the default confidence level for Cox summaries. They never run code from supplied diffs.
 
 ## Pharmaverse historical commit replay
 
@@ -66,7 +68,7 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
 | [Paired-3 before file-level comparison](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
-| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5ad6df9e7b396728459514e54d89f07d482e90c5) | 32 | 89 | **121/121** | **20/20** | 11/20 |
+| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5ba6d648068791e6b818e34e1ee98f855cc95bc3) | 32 | 89 | **121/121** | **20/20** | 11/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.
@@ -124,7 +126,9 @@ After ordinary recovery, selected argument tails, test assertions and function b
 
 For a split function, the verified source must establish a common first definition and distinct names. For a comparison option, the scanner requires matching operands and an explicit change to the logical `ignore_attr` option on `expect_equal`. Both checks preserve existing rule matches, values, coordinates and ambiguity. The QC checklist retains a follow-up about attribute comparison or changed function responsibilities. Digest verification checks the supplied file against the caller’s expected digest. The caller must obtain that digest from a trusted revision.
 
-See [the negative controls](../tests/test_hunk_evidence.py), [the new boundary tests](../tests/test_r_boundaries.py) and [the third project replay](holdout3.md).
+The same checks apply to named settings inside the final list argument of `set_pred` and `set_encoding`, with unchanged outer fields. For `data.frame`, only a change to a literal logical `stringsAsFactors` option with unchanged named columns qualifies. The Markdown report retains a reminder to review the setting. No prefix is used if the file has an unparsed hunk.
+
+See [the negative controls](../tests/test_hunk_evidence.py), [test and function boundaries](../tests/test_r_boundaries.py), [sequence and verified-source checks](../tests/test_r_sequences.py) and [the fourth project replay](holdout4.md).
 
 These results measure parsing coverage and agreement on visible development samples. They do not establish generalization to other repositories or the correctness of the changes.
 

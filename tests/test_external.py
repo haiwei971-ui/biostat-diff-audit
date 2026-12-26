@@ -223,3 +223,64 @@ class ExternalReplay(unittest.TestCase):
             self.assertEqual(sorted(counts.values()), [count]*10)
         with self.assertRaises(ValueError):
             manifest(holdout3=True, holdout4=True)
+
+    def test_fourth_holdout_first_score(self):
+        from evaluation.external import reference
+        rows = reference(holdout4=True)
+        self.assertEqual(digest((HERE / "holdout4-results.json").read_bytes()),
+                         "aebc7e400805a5f1d274d0d585e5ad21def8941ff5fd8fa39d28fc05d1a3667c")
+        self.assertTrue(all(r["original"] == r["assisted"] and not r["windows"] for r in rows))
+        short, full = (summarize(rows, k) for k in ("original", "expanded"))
+        self.assertEqual((short["complete"], short["parsed"], short["hunks"]), (70, 146, 188))
+        self.assertEqual((full["complete"], short["context"], full["context"]), (100, 34, 7))
+        self.assertEqual([100-len(d) for d in short["differences"].values()], [71, 71, 98, 69])
+        complete = [r for r in rows if r["original"]["parsed_hunks"] == r["original"]["hunks"]]
+        self.assertEqual(summarize(complete, "original")["differences"]["all decisions and lines"],
+                         ["holdout4-003"])
+        self.assertEqual((rows[2]["original"]["decisions"][1]["old_line"],
+                          rows[2]["expanded"]["decisions"][0]["old_line"]), (None, 375))
+
+    def test_fourth_holdout_review_denominators(self):
+        rows = read(HERE / "holdout4-results.json")
+        def reviews(r, key):
+            return [d for d in r[key]["decisions"] if d["status"] == "review"]
+        empty = identical = 0
+        missing = {}
+        for r in rows:
+            a, b = reviews(r, "original"), reviews(r, "expanded")
+            if not a and not b:
+                empty += 1
+            elif a == b:
+                identical += 1
+            else:
+                self.assertEqual(a, [])
+                self.assertEqual((r["original"]["status"], r["original"]["parsed_hunks"]), ("needs_context", 0))
+                missing[r["id"]] = [(o["rule"], o["old_line"], o["new_line"]) for o in b]
+        self.assertEqual((empty, identical), (93, 5))
+        self.assertEqual([summarize(rows, k)["review"] for k in ("original", "expanded")], [13, 26])
+        self.assertEqual(missing, {
+            "holdout4-071": [("BSA-02", None, i) for i in (115, 127, 129, 153, 155)] + [("BSA-07", 117, None)],
+            "holdout4-073": [("BSA-02", None, i) for i in (179, 182, 183, 261, 262, 308, 309)],
+        })
+
+    def test_fourth_project_counts(self):
+        rows, cases = read(HERE / "holdout4-results.json"), manifest(holdout4=True)
+        counts = {
+            "tidymodels/tune": (11, 17, 5, 6, 10, 4),
+            "tidymodels/hardhat": (13, 20, 5, 5, 10, 5),
+            "easystats/bayestestR": (12, 25, 4, 4, 9, 4),
+            "easystats/modelbased": (21, 23, 8, 8, 9, 8),
+            "tidyverse/dplyr": (22, 27, 6, 6, 10, 6),
+            "tidyverse/tidyr": (18, 19, 9, 9, 10, 9),
+            "r-lib/testthat": (11, 14, 7, 7, 10, 7),
+            "tidyverse/purrr": (11, 13, 8, 8, 10, 8),
+            "pharmaverse/teal.data": (16, 16, 10, 10, 10, 10),
+            "tidymodels/dials": (11, 14, 8, 8, 10, 8),
+        }
+        self.assertEqual(set(counts), {c["repo"] for c in cases})
+        for repo, expected in counts.items():
+            sample = [r for r, c in zip(rows, cases, strict=True) if c["repo"] == repo]
+            s = summarize(sample, "original")
+            d = s["differences"]
+            self.assertEqual((s["parsed"], s["hunks"], s["complete"], 10-len(d["status"]),
+                              10-len(d["review rules and lines"]), 10-len(d["all decisions and lines"])), expected)
