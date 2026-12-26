@@ -2,7 +2,7 @@
 import hashlib
 from types import SimpleNamespace
 
-from . import patch, r_rules as r
+from . import patch, r_edges, r_rules as r
 from .r_context import SURVIVAL
 from .survival import TTE_SOURCES
 
@@ -38,16 +38,27 @@ def complete(parts, lines, extract, match):
     last_old = last_new = 0
     for p in parts:
         h = p.hunk
-        if p.method == "r-arguments" and p.scope:
+        test = p.method == "r-test-block" and p.scope is not None
+        if (p.method == "r-arguments" or test) and p.scope:
             limit = min(WINDOW, h.old_start-1-last_old, h.new_start-1-last_new)
             for n in range(1, limit+1):
                 prefix = "\n".join(lines[h.new_start-1-n:h.new_start-1]) + "\n"
                 try:
-                    old = extract(prefix+h.old, h.old_start-n)
-                    new = extract(prefix+h.new, h.new_start-n)
-                    if not (call_prefix(prefix, h.old, h.old_start, h.removed)
-                            and call_prefix(prefix, h.new, h.new_start, h.added)):
+                    if test:
+                        # A split namespace or member access can make a private
+                        # function look like an unqualified testthat assertion.
+                        begin = h.new_start-1-n
+                        previous = next((row for row in reversed(lines[h.new_start-1-limit:begin])
+                                         if row.strip() and not row.lstrip().startswith("#")), "")
+                        if previous.partition("#")[0].rstrip().endswith(("::", "$", "@")):
+                            continue
+                    if not (call_prefix(prefix, h.old, h.old_start, h.removed, test)
+                            and call_prefix(prefix, h.new, h.new_start, h.added, test)):
                         continue
+                    # Preserve the outer cropped block around a verified assertion.
+                    pad = "({" if test else ""
+                    old = extract(pad + prefix + h.old, h.old_start-n)
+                    new = extract(pad + prefix + h.new, h.new_start-n)
                 except (SyntaxError, ValueError, RecursionError, OverflowError):
                     continue
                 p.before, p.after = old, new
@@ -58,8 +69,14 @@ def complete(parts, lines, extract, match):
         last_new = max(h.added, default=last_new)
 
 
-def call_prefix(prefix, body, start, edits):
+def call_prefix(prefix, body, start, edits, test):
     """Require a visible call opener spanning from the prefix through the edit."""
+    if test:
+        ts = list(r.lex(body))
+        missing, _, _ = r_edges.delimiters(ts)
+        if not missing or ts[missing[0]].text != ")":
+            return False
+        body = body[:ts[missing[0]].end]
     tokens, pairs = r.tokenize(prefix+body)
     w = [t.text for t in tokens]
     i = 2 if w[1:2] in (["<-"], ["="]) and r.field_name(w[:1]) else 0
@@ -67,8 +84,13 @@ def call_prefix(prefix, body, start, edits):
     if w[i+1:i+2] == ["::"]:
         package = w[i]
         i += 2
-    if i >= len(w) or not ((w[i] == "list" and package in ("", "base"))
-                           or (w[i] in TTE_SOURCES and package in ("", "admiral"))):
+    if i >= len(w):
+        return False
+    if test:
+        if w[i] != "expect_equal" or package not in ("", "testthat") or pairs.get(i+1) != len(w)-1:
+            return False
+    elif not ((w[i] == "list" and package in ("", "base"))
+              or (w[i] in TTE_SOURCES and package in ("", "admiral"))):
         return False
     if w[i+1:i+2] != ["("] or tokens[i+1].start >= len(prefix):
         return False

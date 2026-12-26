@@ -6,10 +6,10 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
-from . import fragments, patch, presets, python_rules, r_context, r_rules, r_windows
+from . import fragments, patch, presets, python_rules, r_context, r_diagnostics, r_rules, r_windows
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-3"
+RECOVERY = "paired-4"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -197,6 +197,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
     policy["analysis_revision"] = "r-pipes-1"
+    policy["diagnostics"] = "r-delimiter-1"
     policy["matching"] = "unchanged-first-2"
     if preset:
         policy["preset"] = preset
@@ -286,7 +287,11 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
         if part is None:
-            emit("coverage", CONTEXT, "Incomplete or unsupported source fragment", hunk.new_start or None)
+            issue = r_diagnostics.locate(hunk)
+            if issue:
+                emit("coverage", CONTEXT, *issue)
+            else:
+                emit("coverage", CONTEXT, "Incomplete or unsupported source fragment", hunk.new_start or None)
             continue
         old = part.before
         if part.method:
@@ -337,6 +342,8 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                     continue
             result = (CONTEXT, "Several possible call matches") if ambiguous else compare(
                 rule, prior, current, roots)
+            if result and current.key == ("cropped-tolerance",) and result[0] == REVIEW:
+                result = REVIEW, "Visible tolerance increased in a cropped test. Confirm the assertion"
             if result:
                 emit(rule, *result, current.start, prior.start if prior else None)
     if grouped_sources:

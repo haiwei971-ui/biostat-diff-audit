@@ -64,3 +64,16 @@ if (requireNamespace("survival", quietly = TRUE)) {
 } else {
   cat("Optional survival package unavailable. Skipped survival semantics.\n")
 }
+
+# Syntax only. Keep the two failure shapes separate from scanner behavior.
+parses <- function(text) {
+  tryCatch({ parse(text = text, keep.source = FALSE)
+             TRUE }, error = function(e) FALSE)
+}
+stopifnot(
+  !parses("{ if (a && (b || f(x))\n  stop()\n}"),
+  parses("{ if (a && (b || f(x)))\n  stop()\n}"),
+  !parses("idx <- -c(\nnext_call()"),
+  parses("idx <- -c(1, 2)\nnext_call()")
+)
+cat("Unclosed call and condition controls passed.\n")

@@ -64,3 +64,34 @@ class ExternalReplay(unittest.TestCase):
         self.assertEqual(summarize(external, "expanded")["complete"], 47)
         self.assertEqual(summarize(external, "original")["differences"]["review rules and lines"],
                          ["external-33", "external-35", "external-48"])
+
+    def test_second_lock_and_disjoint_projects(self):
+        previous = manifest() + read(HERE / "pharmaverse.json") + read(HERE / "public.json")
+        held = manifest(True)
+        for key in ("repo", "sha", "patch_sha256"):
+            self.assertTrue({c[key] for c in previous}.isdisjoint(c[key] for c in held))
+        self.assertEqual(len({c["sha"] for c in held}), 50)
+        self.assertEqual(len({c["patch_sha256"] for c in held}), 50)
+        self.assertEqual(sorted(Counter(c["repo"] for c in held).values()), [10]*5)
+        self.assertEqual(sorted(Counter(c["repo"] for c in held if c["file"].startswith("R/")).values()), [6]*5)
+        self.assertEqual(sorted(Counter(c["repo"] for c in held if c["file"].startswith("tests/")).values()), [4]*5)
+
+    def test_regression_keeps_failed_inputs_and_first_run(self):
+        from evaluation.external import reference
+        rows = reference()
+        first = self.splits["external"]
+        self.assertEqual([r["expanded_sha256"] for r in rows], [r["expanded_sha256"] for r in first])
+        for mode, expected in (("original", [43, 42, 47, 41]), ("assisted", [43, 43, 48, 42])):
+            result = summarize(rows, mode)
+            self.assertEqual((result["complete"], result["parsed"], result["hunks"]), (47, 104, 107))
+            self.assertEqual([50-len(v) for v in result["differences"].values()], expected)
+        self.assertEqual(first[34]["original"]["status"], "no_signal")
+        self.assertEqual(rows[34]["original"]["status"], "review")
+        self.assertEqual(rows[34]["assisted"], rows[34]["expanded"])
+        self.assertEqual(rows[34]["windows"], [[1, 1]])
+        for index, old, new in [(4, 19, None), (5, None, 19), (31, 93, None)]:
+            for mode in ("original", "assisted", "expanded"):
+                report = rows[index-1][mode]
+                self.assertLess(report["parsed_hunks"], report["hunks"])
+                self.assertEqual(report["decisions"], [dict(rule="coverage", status="needs_context",
+                                                            old_line=old, new_line=new)])

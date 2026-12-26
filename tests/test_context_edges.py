@@ -12,7 +12,7 @@ class ContextEdges(unittest.TestCase):
         self.assertEqual((direct["parsed_hunks"], direct["status"]), (0, "needs_context"))
         report = audit(raw)
         self.assertEqual((report["parsed_hunks"], report["recovered_hunks"]), (1, 1))
-        self.assertEqual(report["context_mode"], "paired-3")
+        self.assertEqual(report["context_mode"], "paired-4")
         self.assertEqual(report["boundary_recovery"][0]["method"], method)
         self.assertEqual(report["patch_sha256"], direct["patch_sha256"])
         self.assertNotEqual(report["policy_sha256"], direct["policy_sha256"])

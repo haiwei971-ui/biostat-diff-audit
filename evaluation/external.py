@@ -11,21 +11,22 @@ from .evaluate import HERE, read
 from .pharmaverse import agreement, file_inputs
 
 LOCK = "e324f86c91996e4e7d4c7775d59cfc582b77b423fce0a62cab22f5932b302d8c"
+SECOND_LOCK = "5a46754f9e6ad4b112eadb5ae14fa665cea07aa2000c936391b5b4a73b28f409"
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def manifest():
-    path = HERE / "external.json"
-    if digest(path.read_bytes()) != LOCK:
+def manifest(holdout2=False):
+    path = HERE / ("holdout2.json" if holdout2 else "external.json")
+    if digest(path.read_bytes()) != (SECOND_LOCK if holdout2 else LOCK):
         raise ValueError("Held-out manifest changed")
     return read(path)
 
 
-def external_inputs(cache):
-    for case in manifest():
+def external_inputs(cache, holdout2=False):
+    for case in manifest(holdout2):
         sha = case["sha"]
         data = read(cache / (sha + ".json"))
         if data["sha"] != sha or [p["sha"] for p in data["parents"]] != [case["parent"]]:
@@ -87,24 +88,42 @@ def groups(rows):
     return {"development": prior, "added": held[:30], "combined": rows[:50], "external": held}
 
 
+def reference(holdout2=False):
+    rows = read(HERE / ("holdout2-results.json" if holdout2 else "external-regression.json"))
+    if [r["id"] for r in rows] != [case["id"] for case in manifest(holdout2)]:
+        raise ValueError("Unexpected sample order")
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pharmaverse_cache", type=Path)
-    parser.add_argument("external_cache", type=Path)
+    parser.add_argument("cache", type=Path, help="Pharmaverse cache, or second holdout cache with --holdout2")
+    parser.add_argument("external_cache", type=Path, nargs="?")
+    parser.add_argument("--holdout2", action="store_true", help="Only the second 50, in locked order")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    prior = list(replay(args.pharmaverse_cache, file_inputs(args.pharmaverse_cache)))
-    for observed, pinned in zip(prior, read(HERE / "pharmaverse-coverage.json"), strict=True):
-        if observed["expanded_sha256"] != pinned["expanded"]["sha256"]:
-            raise ValueError("Development input drift")
-        for mode in ("original", "expanded"):
-            if any(pinned[mode][k] != v for k, v in observed[mode].items()):
-                raise ValueError("Development report drift")
-    rows = prior + list(replay(args.external_cache, external_inputs(args.external_cache)))
-    splits = groups(rows)
+    if args.holdout2:
+        if args.external_cache:
+            parser.error("Supply only the second holdout cache")
+        rows = list(replay(args.cache, external_inputs(args.cache, True)))
+        splits = {"holdout2": rows}
+        expected = reference(True) if args.check else None
+    else:
+        if not args.external_cache:
+            parser.error("Supply both the Pharmaverse and first external caches")
+        prior = list(replay(args.cache, file_inputs(args.cache)))
+        for observed, pinned in zip(prior, read(HERE / "pharmaverse-coverage.json"), strict=True):
+            if observed["expanded_sha256"] != pinned["expanded"]["sha256"]:
+                raise ValueError("Development input drift")
+            for mode in ("original", "expanded"):
+                if any(pinned[mode][k] != v for k, v in observed[mode].items()):
+                    raise ValueError("Development report drift")
+        rows = prior + list(replay(args.external_cache, external_inputs(args.external_cache)))
+        splits = groups(rows)
+        expected = read(HERE / "external-results.json")[:20] + reference() if args.check else None
     if args.check:
-        if rows != read(HERE / "external-results.json"):
-            raise SystemExit("External results differ from the saved run")
+        if rows != expected:
+            raise SystemExit("Results differ from the saved run")
         for label, sample in splits.items():
             for mode in ("original", "assisted", "expanded"):
                 rep = summarize(sample, mode)

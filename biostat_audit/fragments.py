@@ -9,7 +9,7 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import r_edges, r_rules
+from . import r_edges, r_extensions, r_rules, r_tolerance
 
 
 class Plan(NamedTuple):
@@ -140,23 +140,28 @@ def _check_changed_complete(all_tokens, on_changed_line, extra_open_parens=0, *,
             raise SyntaxError("incomplete edited statement")
 
 
-def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor):
+def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, extended=False):
     """Check lexical limits once before comparing the two sides."""
     missing, stack, matched = r_edges.delimiters(tokens)
-    if not (missing or stack) or (at_top and missing):
+    middle = extended and not missing and not stack and not at_top
+    if not tokens or not (missing or stack or middle) or (at_top and missing):
         raise SyntaxError("no supported R boundary")
 
     extra = sum(tokens[i].text == ")" for i in missing)
+    if middle and tokens[-1].text == ",":
+        extra = 1  # Only a validated interior list can use this grouping.
     pipe = _check_changed_complete(tokens, on_changed_line, extra, paired=True)
     last = tokens[-1].text
-    if last in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::", ":::", "~", "^", ":"}:
+    if extended and last in r_rules.PIPES:
+        anchor(tokens[-1])
+    elif last in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::", ":::", "~", "^", ":"}:
         raise SyntaxError("unfinished trailing expression")
-    if last == "," and not (stack and tokens[stack[-1]].text == "("):
+    if last == "," and not middle and not (stack and tokens[stack[-1]].text == "("):
         raise SyntaxError("unfinished trailing argument")
     return r_edges.Side(source, tokens, start, stop, on_changed_line, anchor, missing, stack, matched, pipe)
 
 
-def r_plan(lines, lead, tail, changed_zero_based, at_top=False):
+def r_plan(lines, lead, tail, changed_zero_based, at_top=False, extended=False):
     source = "\n".join(lines)
     start = sum(len(s)+1 for s in lines[:lead])
     stop = len(source) - len("\n".join(lines[-tail:]))
@@ -192,6 +197,8 @@ def r_plan(lines, lead, tail, changed_zero_based, at_top=False):
         raise SyntaxError("missing leading context")
     if at_top and any("\n" in source[t.start:t.end] for t in all_tokens):
         raise SyntaxError("ambiguous first hunk with multiline literal")
+    if extended:
+        return _margins(source, all_tokens, start, stop, on_changed_line, at_top, anchor, True)
     try:
         plan = _r_scope(lines, lead, tail, stop, all_tokens, on_changed_line)
     except SyntaxError:
@@ -332,8 +339,17 @@ def _r_scope(lines, lead, tail, stop, all_tokens, on_changed_line):
     return Plan("r-test-block", prefix, suffix)
 
 
-def recover(hunk, extract):
+def _plan(hunk, extended=False):
     left, right = hunk.old.split("\n"), hunk.new.split("\n")
+    if (extended and min(hunk.old_start, hunk.new_start) > 1
+            and bool(hunk.removed) != bool(hunk.added)):
+        short, long = (left, right) if hunk.added else (right, left)
+        if long[:len(short)] == short:
+            edits = hunk.added or hunk.removed
+            start = hunk.new_start if hunk.added else hunk.old_start
+            if min(edits) >= start + len(short):
+                prefix = r_extensions.terminal(short, long)
+                return Plan("r-terminal-block", prefix), None
     lead, tail = edges(hunk, left, right)
     scope = None
     if hunk.language == "py":
@@ -343,18 +359,21 @@ def recover(hunk, extract):
     else:
         old_changed = {n - hunk.old_start for n in hunk.removed}
         new_changed = {n - hunk.new_start for n in hunk.added}
-        a = r_plan(left, lead, tail, old_changed, hunk.old_start == 1)
-        b = r_plan(right, lead, tail, new_changed, hunk.new_start == 1)
+        a = r_plan(left, lead, tail, old_changed, hunk.old_start == 1, extended)
+        b = r_plan(right, lead, tail, new_changed, hunk.new_start == 1, extended)
         if isinstance(a, Plan) or isinstance(b, Plan):
             if a != b:
                 raise SyntaxError("asymmetric context")
             plan = a
         else:
             # The same neutral grouping surrounds the original text on both sides.
-            method, scope = r_edges.recognize(a, b)
+            method, scope = (r_extensions if extended else r_edges).recognize(a, b)
             prefix = "".join(r_rules.PAIRS[t] for t in reversed(a.left))
             suffix = "".join(r_rules.CLOSERS[t] for t in reversed(a.right))
-            plan = Plan(method, prefix, "\n" + suffix if suffix else "")
+            if method == "r-literal-fields" and not a.left:
+                prefix, suffix = "(", ")"
+            pad = " .__tail__()" if method == "r-pipe-tail" else ""
+            plan = Plan(method, prefix, pad + ("\n" + suffix if suffix else ""))
 
     if scope:
         if plan.method == "r-function-split":
@@ -362,8 +381,22 @@ def recover(hunk, extract):
         else:
             scope = (scope, min(hunk.added, default=None), min(hunk.removed, default=None))
 
+    return plan, scope
+
+
+def recover(hunk, extract):
+    try:
+        plan, scope = _plan(hunk)
+    except SyntaxError:
+        if hunk.language != "r":
+            raise
+        plan, scope = _plan(hunk, extended=True)
+
     def parse(source, start):
         if plan.method == "python-indent":
             source = textwrap.dedent(source)
         return extract(plan.prefix + source + plan.suffix, start + plan.offset)
-    return parse(hunk.old, hunk.old_start), parse(hunk.new, hunk.new_start), plan.method, scope
+    old, new = parse(hunk.old, hunk.old_start), parse(hunk.new, hunk.new_start)
+    if plan.method == "r-test-block" and plan.prefix == "({(":
+        scope = r_tolerance.compare(hunk, old, new)
+    return old, new, plan.method, scope
