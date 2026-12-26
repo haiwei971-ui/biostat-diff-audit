@@ -21,7 +21,7 @@ The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/8
 
 Across the two synthetic sets there are 66 expected reviews, 66 quiet controls and 36 context requests. The 19-rule scanner matched all 168. The ten general public inputs below predate the three survival checks, while the separate 20-commit Pharmaverse replay below evaluates `BSA-17`, `BSA-18` and `BSA-19` on historical `admiral` and `tern` commits. There are no independent clinical programmer labels. Treat these counts as regression evidence and avoid inferring an error rate for future projects.
 
-The [current CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51876556543) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation and model terms. They never run code from supplied diffs.
+The [paired-3 CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51910884458) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation and model terms. They never run code from supplied diffs.
 
 ## Pharmaverse historical commit replay
 
@@ -65,7 +65,7 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
-| Current default, paired-3 | 32 | 89 | **121/121** | **20/20** | 12/20 |
+| [Current default, paired-3](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.

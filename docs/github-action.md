@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@ecab155c9ed067293a98ff111c9aab005dd6bded
+        uses: haiwei971-ui/biostat-diff-audit@d73f1fbced80a1cde06530e2aaf0c3f6ccb22831
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -42,6 +42,8 @@ For an existing UTF-8 unified diff within the checkout, replace the `with` block
 Use a trusted event or reviewed workflow for the job configuration. Use a pinned copy of the scanner when reviewing proposed code from another branch. Treat a contributor-supplied patch as an example unless its digest is independently tied to the intended commits. Avoid privileged triggers and never provide sensitive data, source logs or credentials as inputs. The scanner reads the patch as data and does not execute it.
 
 For a broader second review, add `whole-file: 'true'` to the repository-mode inputs above. This option is available at the pinned development commit. It does not change the existing `v0.1.0` tag. Both endpoints must be available locally. The usual size limits apply.
+
+The pinned Action uses `paired-3` recovery by default. A `scope` note means the visible fragment parsed but the reviewer needs to identify an enclosing call or compare functions across hunks. Look at `needs-context` even when every hunk parsed. Use the same two commit IDs for any whole-file follow-up.
 
 ## Inputs and outputs
 
@@ -69,6 +71,6 @@ The Action appends the checklist to the GitHub job summary. Large summaries over
 
 A successful job means that a report was produced. Review findings and context requests leave the step successful. Invalid inputs, unsupported diff formats, inaccessible revisions and empty comparisons fail the step. Check both status fields and the coverage section before making a decision.
 
-The [smoke test](../.github/workflows/checks.yml) checks all seven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51876556543).
+The [smoke test](../.github/workflows/checks.yml) checks all seven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51910884458).
 
 By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.
