@@ -150,8 +150,8 @@ class ExternalReplay(unittest.TestCase):
             manifest(True, holdout3=True)
 
     def test_third_holdout_first_score(self):
-        from evaluation.external import reference
-        rows = reference(holdout3=True)
+        rows = read(HERE / "holdout3-results.json")
+        self.assertEqual([r["id"] for r in rows], [case["id"] for case in manifest(holdout3=True)])
         self.assertEqual(digest((HERE / "holdout3-results.json").read_bytes()),
                          "98e322290333da085228ad51ba2d775ad6d5829256dfb5ae812647d8cb7d60f5")
         short, full = (summarize(rows, key) for key in ("original", "expanded"))
@@ -170,8 +170,8 @@ class ExternalReplay(unittest.TestCase):
         self.assertTrue(all(d["status"] == "needs_context" for d in rows[37]["expanded"]["decisions"]))
 
     def test_third_project_breakdown(self):
-        from evaluation.external import reference
-        rows = reference(holdout3=True)
+        rows = read(HERE / "holdout3-results.json")
+        self.assertEqual([r["id"] for r in rows], [case["id"] for case in manifest(holdout3=True)])
         cases = manifest(holdout3=True)
         expected = {
             "pharmaverse/teal": (11, 18, 6, 7, 6),
@@ -186,3 +186,40 @@ class ExternalReplay(unittest.TestCase):
             d = s["differences"]
             self.assertEqual((s["parsed"], s["hunks"], s["complete"], 10-len(d["status"]),
                               10-len(d["all decisions and lines"])), values)
+
+    def test_third_holdout_regression(self):
+        from evaluation.external import reference
+        rows = reference(holdout3=True)
+        prior = read(HERE / "holdout3-results.json")
+        self.assertEqual(digest((HERE / "holdout3-regression.json").read_bytes()),
+                         "1f3cfeb85f8ccaa4d19edb9326b090bdebe7aa0dadb08dd47a45e6543e4e0d07")
+        for row, old in zip(rows, prior, strict=True):
+            self.assertEqual(row["expanded"], old["expanded"])
+            self.assertEqual(row["expanded_sha256"], old["expanded_sha256"])
+            # No context requests disappear except for the seven verified call sites.
+            short = [d for d in row["original"]["decisions"] if d["rule"] != "scope"]
+            self.assertEqual(short, row["expanded"]["decisions"])
+            self.assertEqual(row["assisted"]["decisions"], row["expanded"]["decisions"])
+        self.assertEqual([(r["id"], r["windows"]) for r in rows if r["windows"]],
+                         [("holdout3-08", [[1, 6], [2, 6], [3, 6]]), ("holdout3-12", [[1, 5], [2, 5]]),
+                          ("holdout3-47", [[1, 2], [7, 4]])])
+        for mode, expected in (("original", [48, 48, 50, 47]), ("assisted", [50]*4)):
+            result = summarize(rows, mode)
+            self.assertEqual((result["complete"], result["parsed"], result["hunks"]), (50, 116, 116))
+            self.assertEqual([50-len(d) for d in result["differences"].values()], expected)
+
+    def test_fourth_project_lock(self):
+        previous = (manifest() + manifest(True) + manifest(holdout3=True)
+                    + read(HERE / "pharmaverse.json") + read(HERE / "public.json"))
+        cases = manifest(holdout4=True)
+        self.assertEqual([r["id"] for r in cases], [f"holdout4-{i:03d}" for i in range(1, 101)])
+        for key in ("repo", "sha", "patch_sha256"):
+            values = {r[key] for r in cases}
+            self.assertTrue(values.isdisjoint(r[key] for r in previous))
+            self.assertEqual(len(values), 10 if key == "repo" else 100)
+        self.assertEqual(len({(r["repo"], r["file"]) for r in cases}), 87)
+        for subset, prefix, count in ((cases[:60], "R/", 6), (cases[60:], "tests/", 4)):
+            counts = Counter(r["repo"] for r in subset if r["file"].startswith(prefix))
+            self.assertEqual(sorted(counts.values()), [count]*10)
+        with self.assertRaises(ValueError):
+            manifest(holdout3=True, holdout4=True)

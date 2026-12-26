@@ -9,7 +9,7 @@ from itertools import groupby
 from . import fragments, patch, presets, python_rules, r_context, r_diagnostics, r_rules, r_windows
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-5"
+RECOVERY = "paired-6"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -203,7 +203,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-2"
+        policy["file_evidence"] = "r-context-3"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {

@@ -1,5 +1,5 @@
 """Additional paired R boundaries. Each recognizer checks both sides of an edit."""
-from . import r_rules as r
+from . import r_rules as r, r_sequences
 from .r_edges import complete_functions, delimiters, require
 
 HIDDEN = "Enclosing call outside this hunk. Check the changed arguments"
@@ -11,12 +11,18 @@ def terminal(short, long):
     common = list(r.lex("\n".join(short)))
     missing, stack, _ = delimiters(common)
     left = "".join(common[i].text for i in missing)
-    require(not stack and left in ("}", "})", ")})", "})})") and missing[-1] == len(common)-1)
+    require(not stack and missing and missing[-1] == len(common)-1)
+    source = "\n".join(long[len(short):])
+    tokens, pairs = r.tokenize(source)
+    if not source.strip() and left in ("}", ")") and short[-1].strip() == left and len(common) > 1:
+        return r.PAIRS[left]
+    if left == "}}":
+        require(short[-1].strip() == "" and len(short) >= 3 and short[-2].rstrip() == "}")
+        return r_sequences.control_tail(common, missing, tokens, pairs)
+    require(left in ("}", "})", ")})", "})})"))
     if left == "})})":
         require(missing == list(range(len(common)-4, len(common))) and short[-2].strip() == "})")
     require(short[-1].rstrip() == ("}" if left == "}" else "})"))
-    source = "\n".join(long[len(short):])
-    tokens, pairs = r.tokenize(source)
     w = [t.text for t in tokens]
     require(w)
     if left == "}":

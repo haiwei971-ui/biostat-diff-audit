@@ -66,6 +66,44 @@ def comparison_prefix(prefix, body):
     return source, args, named, flag
 
 
+def settings_prefix(prefix, body):
+    """Identify a complete named list registration or a data.frame option edit."""
+    source = prefix + body
+    ts, pairs = r.tokenize(source)
+    w = [t.text for t in ts]
+    i = 2 if w[1:2] == ["<-"] and r.field_name(w[:1]) else 0
+    package = ""
+    if w[i+1:i+2] == ["::"]:
+        package = w[i]
+        i += 2
+    if w[i+1:i+2] != ["("] or ts[i+1].start >= len(prefix):
+        return None
+    close = pairs[i+1]
+    if ts[close].start < len(prefix):
+        return None
+    args, fields = r.arguments(w, i+2, close, pairs)
+    if args or not fields or not all(fields.values()):
+        return None
+    tail = w[close+1:]
+    if w[i] == "data.frame" and package in ("", "base"):
+        flag = fields.pop("stringsAsFactors", None)
+        if not fields or flag not in (None, ("TRUE",), ("FALSE",)):
+            return None
+        return "verified-frame-option", fields, flag, tail
+    key = {"set_pred": "value", "set_encoding": "options"}.get(w[i])
+    if not key or package not in ("", "parsnip") or tail:
+        return None
+    nested = fields.pop(key, ())
+    op = close-len(nested)+1
+    if (not {"model", "eng", "mode"} <= fields.keys() or nested[:2] != ("list", "(")
+            or pairs.get(op) != close-1 or ts[op].start >= len(prefix)):
+        return None
+    positional, settings = r.arguments(w, op+1, close-1, pairs)
+    if positional or not settings or not all(settings.values()):
+        return None
+    return "verified-registration-list", fields, settings, tail
+
+
 def verify_scope(part, prefix, n, extract, match):
     """Resolve a boundary only if the supported rule matches are preserved."""
     h = part.hunk
@@ -75,6 +113,12 @@ def verify_scope(part, prefix, n, extract, match):
             return False
         sources = prefix+h.old, prefix+h.new
         evidence = "verified-function-boundaries"
+    elif part.method == "r-arguments" and "ignore_attr" not in h.old and "ignore_attr" not in h.new:
+        x, y = (settings_prefix(prefix, body) for body in (h.old, h.new))
+        if not (x and y and x[:2] == y[:2] and x[2] != y[2] and x[3] == y[3]):
+            return False
+        sources = prefix+h.old, prefix+h.new
+        evidence = x[0]
     else:
         x, y = (comparison_prefix(prefix, body) for body in (h.old, h.new))
         if not (x and y and x[1:3] == y[1:3] and x[3] != y[3]):
@@ -104,27 +148,29 @@ def complete(parts, lines, extract, match):
         h = p.hunk
         test = p.method == "r-test-block"
         option = p.method in ("r-arguments", "r-outer-option") and ("ignore_attr" in h.old or "ignore_attr" in h.new)
+        settings = p.method == "r-arguments" and not option
         split = p.method == "r-function-split" and not p.evidence
-        if p.scope and (p.method == "r-arguments" or test or option or split):
+        if p.scope and (settings or test or option or split):
             limit = min(WINDOW, h.old_start-1-last_old, h.new_start-1-last_new)
             for n in range(1, limit+1):
                 begin = h.new_start-1-n
                 prefix = "\n".join(lines[begin:h.new_start-1]) + "\n"
                 try:
-                    if test or option or split:
-                        # Reject a split qualifier outside the proposed prefix.
-                        previous = next((row for row in reversed(lines[h.new_start-1-limit:begin])
-                                         if row.strip() and not row.lstrip().startswith("#")), "")
-                        if previous.partition("#")[0].rstrip().endswith(("::", "$", "@")):
-                            continue
-                        if option and begin and not previous.strip():
-                            # An unknown qualifier just beyond the window cannot
-                            # establish the start of a standalone expression.
-                            continue
+                    # Reject a split qualifier outside the proposed prefix.
+                    previous = next((row for row in reversed(lines[h.new_start-1-limit:begin])
+                                     if row.strip() and not row.lstrip().startswith("#")), "")
+                    if previous.partition("#")[0].rstrip().endswith(("::", "$", "@")):
+                        continue
+                    if option and begin and not previous.strip():
+                        # An unknown qualifier just beyond the window cannot
+                        # establish the start of a standalone expression.
+                        continue
                     if option or split:
                         if verify_scope(p, prefix, n, extract, match):
                             break
                         continue
+                    if settings and (not begin or previous.strip()) and verify_scope(p, prefix, n, extract, match):
+                        break
                     if not (call_prefix(prefix, h.old, h.old_start, h.removed, test)
                             and call_prefix(prefix, h.new, h.new_start, h.added, test)):
                         continue

@@ -47,8 +47,12 @@ def markdown(report):
                 note = " · verified equality assertion with changed attribute comparison"
             elif item.get("evidence") == "verified-function-boundaries":
                 note = " · verified enclosing function definitions"
+            elif item.get("evidence") == "verified-frame-option":
+                note = " · check stringsAsFactors and expected column types"
+            elif item.get("evidence") == "verified-registration-list":
+                note = " · check the changed model registration settings"
             if "verified_prefix_lines" in item:
-                note = f" · {item['verified_prefix_lines']} verified preceding lines"
+                note += f" · {item['verified_prefix_lines']} verified preceding lines"
             if "ambiguous_model" in item:
                 group = item["ambiguous_model"]
                 note += f" · function boundary {group['old_boundary']} to {group['new_boundary']}"

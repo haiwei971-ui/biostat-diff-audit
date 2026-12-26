@@ -9,7 +9,7 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import r_boundaries, r_edges, r_extensions, r_rules, r_tolerance
+from . import r_boundaries, r_edges, r_extensions, r_rules, r_sequences, r_tolerance
 
 
 class Plan(NamedTuple):
@@ -148,8 +148,9 @@ def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, exten
         raise SyntaxError("no supported R boundary")
 
     extra = sum(tokens[i].text == ")" for i in missing)
-    if middle and tokens[-1].text == ",":
-        extra = 1  # Only a validated interior list can use this grouping.
+    outer_comma = extended and not at_top and not stack and tokens[-1].text == ","
+    if outer_comma:
+        extra += 1  # Only a validated interior list can use this grouping.
     pipe = _check_changed_complete(tokens, on_changed_line, extra, paired=True)
     last = tokens[-1].text
     if middle and last == "<-":
@@ -158,7 +159,7 @@ def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, exten
         anchor(tokens[-1])
     elif last in (r_rules.CONTINUE - {","}) | {"|>", "%>%", "::", ":::", "~", "^", ":"}:
         raise SyntaxError("unfinished trailing expression")
-    if last == "," and not middle and not (stack and tokens[stack[-1]].text == "("):
+    if last == "," and not outer_comma and not (stack and tokens[stack[-1]].text == "("):
         raise SyntaxError("unfinished trailing argument")
     return r_edges.Side(source, tokens, start, stop, on_changed_line, anchor, missing, stack, matched, pipe)
 
@@ -372,16 +373,26 @@ def _plan(hunk, extended=False):
             if not extended:
                 method, scope = r_edges.recognize(a, b)
             elif not lead:
-                method, scope = r_boundaries.test_boundary(a, b, True)
+                if a.right == "(":
+                    method, scope = r_sequences.preamble(a, b)
+                else:
+                    method, scope = r_boundaries.test_boundary(a, b, True)
+            elif any(x.missing and not x.stack and x.words[-1] == "," for x in (a, b)):
+                method, scope = r_sequences.recognize(a, b)
             else:
                 try:
                     method, scope = r_extensions.recognize(a, b)
                 except SyntaxError:
-                    method, scope = r_boundaries.recognize(a, b, at_top=hunk.old_start == hunk.new_start == 1)
+                    try:
+                        method, scope = r_boundaries.recognize(a, b, at_top=hunk.old_start == hunk.new_start == 1)
+                    except SyntaxError:
+                        method, scope = r_sequences.recognize(a, b)
             prefix = "".join(r_rules.PAIRS[t] for t in reversed(a.left))
             suffix = "".join(r_rules.CLOSERS[t] for t in reversed(a.right))
             if method == "r-literal-fields" and not a.left:
                 prefix, suffix = "(", ")"
+            if method in ("r-method-list", "r-literal-rows", "r-commented-call") and a.words[-1] == ",":
+                prefix, suffix = "(" + prefix, suffix + ")"
             pad = " .__tail__()" if method == "r-pipe-tail" else ""
             if method == "r-assignment-tail":
                 pad = " .__unseen_rhs__"

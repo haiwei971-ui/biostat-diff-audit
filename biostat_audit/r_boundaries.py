@@ -54,20 +54,29 @@ def test_boundary(a, b, at_top):
     return "r-test-guards", None
 
 
-def nested_function(s):
-    """Require a whole named signature and stable inner control or call edges."""
-    require(s.left in ("", "}") and s.right.startswith("{") and len(s.stack) > 1)
-    start = s.missing[0]+1 if s.left else 0
-    require(len(s.functions(start)) == 1 and s.pairs[start+3]+1 == s.stack[0])
-    end = s.stack[0]-1
+def formal_names(s, i, end):
     fields = []
-    i = start+4
     while i < end:
         fields.append(s.words[i])
         while i < end and s.words[i] != ",":
             i = s.pairs.get(i, i)+1
         i += 1
     require(len(fields) >= 2)
+    return fields
+
+
+def check_formals(before, after):
+    common = set(before) & set(after)
+    require(len(common) >= 2 and [x for x in before if x in common] == [x for x in after if x in common])
+
+
+def nested_function(s):
+    """Require a whole named signature and stable inner control or call edges."""
+    require(s.left in ("", "}") and s.right.startswith("{") and len(s.stack) > 1)
+    start = s.missing[0]+1 if s.left else 0
+    require(len(s.functions(start)) == 1 and s.pairs[start+3]+1 == s.stack[0])
+    end = s.stack[0]-1
+    fields = formal_names(s, start+4, end)
     edges = []
     for op in s.stack[1:]:
         w = s.words
@@ -230,9 +239,8 @@ def recognize(a, b, *, at_top):
     if a.right.startswith("{") and len(a.stack) > 1:
         left, before = nested_function(a)
         right, after = nested_function(b)
-        common = set(before) & set(after)
-        require(left == right and len(common) >= 2
-                and [x for x in before if x in common] == [x for x in after if x in common])
+        require(left == right)
+        check_formals(before, after)
         return "r-nested-function", None
     if a.right == "((":
         require(snapshot_wrapper(a) == snapshot_wrapper(b))
