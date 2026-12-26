@@ -1,6 +1,6 @@
 # Experimental evaluation · 26 December 2026
 
-The default scanner parsed **121/121 hunks in 20/20 files** using only the original GitHub patches. Short patches and full files agreed on **20/20 statuses**, including the independent `needs_context` flag. All 24 `review` observations matched by rule and source coordinates. Counting every context prompt, 17/20 ordered observation lists matched.
+The default scanner parsed **121/121 hunks in 20/20 files** using only the original GitHub patches. Short patches and full files agreed on **20/20 statuses**, including the independent `needs_context` flag. All 24 `review` observations matched by rule and source coordinates. Counting every context prompt, 19/20 ordered observation lists matched. Adding verified context to two hunks in one file brought this to 20/20. On a separate [50-file project holdout](external-replay.md), 32/50 lists matched.
 
 The 19 checks matched the project labels for 20 selected Pharmaverse excerpts, 10 earlier public excerpts and 168 synthetic examples. The labels and samples were visible during development. These are regression results.
 
@@ -21,7 +21,7 @@ The [previous scanner](https://github.com/haiwei971-ui/biostat-diff-audit/tree/8
 
 Across the two synthetic sets there are 66 expected reviews, 66 quiet controls and 36 context requests. The 19-rule scanner matched all 168. The ten general public inputs below predate the three survival checks, while the separate 20-commit Pharmaverse replay below evaluates `BSA-17`, `BSA-18` and `BSA-19` on historical `admiral` and `tern` commits. There are no independent clinical programmer labels. Treat these counts as regression evidence and avoid inferring an error rate for future projects.
 
-The [scanner CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51912433690) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation, model terms and the default confidence level for Cox summaries. They never run code from supplied diffs.
+The [scanner CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51913917539) checks the Python suite, fixed synthetic R examples and all seven Action outputs, including the SARIF report. The R examples verify event counts, start–stop representation, model terms and the default confidence level for Cox summaries. They never run code from supplied diffs.
 
 ## Pharmaverse historical commit replay
 
@@ -66,7 +66,7 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
 | [Paired-3 before file-level comparison](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
-| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/97878eccabd076f29f4de8675eee25c589848018) | 32 | 89 | **121/121** | **20/20** | 11/20 |
+| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/819328ad3b4fa7716fcfde8564b5cdd5b5560a7a) | 32 | 89 | **121/121** | **20/20** | 11/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.
@@ -81,31 +81,48 @@ The boundary parser still recovers the same 89 hunks. These five groups account 
 | `r-function-split` | 2 | 4 | A sequence of named function definitions with an anchored shared edge. The new enclosing scope needs review. |
 | `r-test-sequence` | 2 | 18 | A common test boundary, literal test headers and corresponding pipe operators around visible calls. |
 
-The scanner applies the normal rule extractors to the original edit lines surrounded by paired grouping delimiters. It never substitutes an omitted callee. A `scope` note marks uncertainty about the enclosing code after structural recovery. Four such notes remain in cases 4 and 11. Strict mode skips both boundary recovery and cross-hunk matching.
+The scanner applies the normal rule extractors to the original edit lines surrounded by paired grouping delimiters. It never substitutes an omitted callee. A `scope` note marks uncertainty about the enclosing code after structural recovery. Two such notes remain in case 11. The ambiguous model group in case 4 records both function boundaries alongside the candidate lines. Strict mode skips both boundary recovery and cross-hunk matching.
 
 ### How the two inputs differ
 
-Each comparison uses the same 20 files. The [previous run](https://github.com/haiwei971-ui/biostat-diff-audit/blob/53c25dc0a4955c2da83580aed6392575a597aeae/evaluation/pharmaverse-coverage.json) and [current run](../evaluation/pharmaverse-coverage.json) share the same input digests, excerpt labels and expanded results.
+The [earlier scanner](https://github.com/haiwei971-ui/biostat-diff-audit/blob/439ff008336236fdaf0b3f37b9d80b305c3df3de/evaluation/pharmaverse-coverage.json) and the [current scanner](../evaluation/pharmaverse-coverage.json) used the same 20 development files. All source and patch digests, excerpt labels and expanded results are unchanged.
 
-| Agreement by file | Previous | Current |
-| --- | ---: | ---: |
-| Top-level `status` | 18/20 | **20/20** |
-| `status` and `needs_context` together | 18/20 | **20/20** |
-| Ordered `review` rules and old/new lines | 19/20 | **20/20** |
-| All ordered rules, statuses and old/new lines | 16/20 | **17/20** |
+| Agreement by file | Previous | Patch only | With verified source |
+| --- | ---: | ---: | ---: |
+| Top-level `status` | 20/20 | 20/20 | 20/20 |
+| `status` and `needs_context` together | 20/20 | 20/20 | 20/20 |
+| Ordered `review` rules and old/new lines | 20/20 | 20/20 | 20/20 |
+| All ordered rules, statuses and old/new lines | 17/20 | **19/20** | **20/20** |
 
-Both modes report 6 files with `review`, 8 with `needs_context` and 6 with `no_signal`. The independent context flag is true for 11 files, including three with review findings. Both modes return the same 24 review findings. The two short-patch changes are described below.
+Both modes report 6 files with `review`, 8 with `needs_context` and 6 with `no_signal`. The independent context flag is true for 11 files, including three with review findings. Both modes return the same 24 review findings. The file-level comparisons rely on the following evidence.
 
 - **Case 2 now reports `no_signal`.** The two visible function signatures introduce the same default and a named argument forwards it unchanged. Both Cox model calls retain their terms. The level matches the [documented Cox summary default](https://stat.ethz.ch/R-manual/R-devel/library/survival/html/summary.coxph.html) and reproduces the two prior percentage labels. The three edits at new lines 152, 381 and 408 appear under `boundary_recovery` with `confidence-default` evidence. The checklist still asks about runtime overrides. The scan cannot establish the identity of an omitted callee or prove that control flow is equivalent.
-- **Case 4 now reports `review` with `needs_context`.** A unique Cox assignment is visible on opposite sides of a function split. BSA-19, BSA-17 and BSA-18 pair old line 248 with new line 215. Identical fitting options cancel. The two fragments carry `paired-model-assignment` evidence. Multiple possible survival fits still require inspection.
+- **Case 3 retains two prompts at line 706.** Four complete `test_that` blocks changed position with identical text. The scanner matches unique titles and whole blocks, then cancels only unpaired, known survival facts at identical relative coordinates. The `moved_tests` records and QC prompts preserve the need to check fixture order. Changed, duplicated and incomplete tests retain their prompts.
+- **Case 4 now reports `review` with `needs_context`.** A unique Cox assignment is visible on opposite sides of a function split. BSA-19, BSA-17 and BSA-18 pair old line 248 with new line 215. Identical fitting options cancel. The two fragments carry `paired-model-assignment` evidence. Three competing prior fits at old lines 215, 223 and 231 lead to three unresolved rule observations at new line 204. The scanner makes no unique assignment. JSON and SARIF preserve candidate and boundary coordinates under `ambiguous_model`. The QC checklist identifies the lines to inspect.
+- **Case 11 still differs with the patch alone.** Both lists contain seven observations. The patch begins one argument list at line 1714. The enclosing call at 1711 and the filter at 1713 are absent. Claiming their identities or line numbers from this patch would be speculative. The scanner retains two `scope` notes until the reviewer supplies a matching source file.
 
 The scanner only compares hunks within a single file and skips the comparison if any hunk fails to parse. For confidence levels it requires matching visible model calls, consistent old and new levels and an exact label match. Ambiguous assignments, dynamic levels, conflicting defaults or unrecognized uses leave the relevant context prompts in place. The [synthetic controls](../tests/test_r_context.py) exercise these limits.
 
-| Remaining context differences | Short patch | Whole file | What to inspect |
-| --- | ---: | ---: | --- |
-| 3 | 28 prompts | 2 prompts | Repeated expressions move between hunks. Some cancel with the full file in view. |
-| 4 | 14 prompts | 3 prompts | Function boundaries and multiple candidate fits leave more unpaired expressions in the patch. |
-| 11 | 7 prompts | 7 prompts | Cropped calls lead to different rules, pairings and coordinates despite equal counts. |
+### Verified context for a single patch
+
+Provide a trusted after-image and the expected SHA-256 from the pinned target revision. For example, to reproduce case 11, use the [Pharmaverse cache](#reproduce-the-pharmaverse-replay) and run the following from the repository root.
+
+```bash
+sha=$(jq -r '.[10].sha' evaluation/pharmaverse.json)
+file=$(jq -r '.[10].file' evaluation/pharmaverse.json)
+digest=$(jq -r '.[10].source_sha256' evaluation/pharmaverse-coverage.json)
+jq -r --arg file "$file" '.files[] | select(.filename == $file) |
+  "--- a/" + $file + "\n+++ b/" + $file + "\n" + .patch' "$pcache/$sha.json" > "$pcache/case11.diff"
+
+python3 -B -m biostat_audit "$pcache/case11.diff" --preset cdisc --format json \
+  --after-image "$pcache/$sha.source" --after-sha256 "$digest"
+```
+
+This opt-in mode reads the supplied file, checks its digest and validates all after-side hunks and intervening gap lengths. It accepts a single R patch with nonempty aligned ranges. It cannot be combined with repository or strict mode. The scanner never opens a path from a patch. The caller is responsible for the trusted digest and the base revision.
+
+After ordinary recovery, only unaccounted argument tails can use up to 12 preceding unchanged lines. Both sides must expose a complete recognized list or time-to-event source opener. The scanner reconsiders competing source fields together and keeps any established local changes. In case 11, hunks 21 and 22 used 7 and 3 preceding lines respectively. Three of those lines were already visible in the preceding hunk. JSON records the source digest and `verified_prefix_lines` separately from the original patch digest. This run reproduced all seven observations, including the unresolved source arguments.
+
+See [the negative controls](../tests/test_hunk_evidence.py), [the saved three-way comparison](../evaluation/external-results.json) and [the external replay](external-replay.md).
 
 These results measure parsing coverage and agreement on visible development samples. They do not establish generalization to other repositories or the correctness of the changes.
 

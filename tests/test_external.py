@@ -1,0 +1,66 @@
+"""Check immutable sample selection, split accounting and the first external run."""
+from collections import Counter
+import unittest
+
+from evaluation.external import HERE, digest, groups, manifest, read, summarize
+
+
+class ExternalReplay(unittest.TestCase):
+    def setUp(self):
+        self.path = HERE / "external-results.json"
+        self.rows = read(self.path)
+        self.splits = groups(self.rows)
+
+    def test_lock_and_separation(self):
+        previous = read(HERE / "pharmaverse.json") + read(HERE / "public.json")
+        held = manifest()
+        self.assertEqual(len(held), 50)
+        for key in ("repo", "sha", "patch_sha256"):
+            self.assertTrue({c[key] for c in previous}.isdisjoint(c[key] for c in held))
+        self.assertEqual(len({c["sha"] for c in held}), 50)
+        self.assertEqual(len({c["patch_sha256"] for c in held}), 50)
+        self.assertEqual(sorted(Counter(c["repo"] for c in held).values()), [10]*5)
+        self.assertTrue(all(c["file"].startswith("R/") for c in held[:30]))
+        self.assertTrue(all(c["file"].startswith("tests/") for c in held[30:]))
+        self.assertEqual(len(self.rows), 70)
+        self.assertEqual(len({r["id"] for r in self.rows}), 70)
+        self.assertEqual(self.splits["combined"][20:], self.splits["external"][:30])
+        self.assertEqual(digest(self.path.read_bytes()),
+                         "7629da8328af3b475a904eb3bae679f4ec3d299a22f19f4e2083653558a152f0")
+
+    def test_observation_lists_and_windows(self):
+        development = self.splits["development"]
+        for before, row in zip(read(HERE / "pharmaverse-coverage.json"), development, strict=True):
+            for mode in ("original", "expanded"):
+                self.assertEqual(row[mode], {k: before[mode][k] for k in row[mode]})
+        self.assertEqual([r["id"] for r in self.rows if r["windows"]], ["pharmaverse-11"])
+        self.assertEqual(development[10]["windows"], [[21, 7], [22, 3]])
+        for r in self.rows:
+            if not r["windows"]:
+                self.assertEqual(r["original"], r["assisted"])
+            for mode in ("original", "assisted", "expanded"):
+                rec = r[mode]
+                statuses = {x["status"] for x in rec["decisions"]}
+                self.assertEqual(rec["needs_context"], "needs_context" in statuses)
+                self.assertEqual(rec["status"], "review" if "review" in statuses
+                                 else "needs_context" if statuses else "no_signal")
+
+    def test_denominators_and_published_counts(self):
+        # Total, parsed files, parsed hunks, hunks, four agreement levels, assisted exact.
+        expected = {
+            "development": (20, 20, 121, 121, 20, 20, 20, 19, 20),
+            "added": (30, 18, 60, 73, 21, 21, 30, 18, 18),
+            "combined": (50, 38, 181, 194, 41, 41, 50, 37, 38),
+            "external": (50, 34, 88, 107, 37, 37, 47, 32, 32),
+        }
+        for group, rows in self.splits.items():
+            s = summarize(rows, "original")
+            assisted = summarize(rows, "assisted")
+            n = len(rows)
+            self.assertEqual((n, s["complete"], s["parsed"], s["hunks"],
+                              *(n-len(d) for d in s["differences"].values()),
+                              n-len(assisted["differences"]["all decisions and lines"])), expected[group])
+        external = self.splits["external"]
+        self.assertEqual(summarize(external, "expanded")["complete"], 47)
+        self.assertEqual(summarize(external, "original")["differences"]["review rules and lines"],
+                         ["external-33", "external-35", "external-48"])

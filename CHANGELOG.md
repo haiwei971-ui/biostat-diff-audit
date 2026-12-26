@@ -5,8 +5,11 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-26
 
+- Recognize unchanged moved tests and preserve all competing fit locations in split-function QC records. On 20 development changes the complete ordered lists agree on 19 patches alone and 20 with a verified after-image.
+- Add opt-in `--after-image` and `--after-sha256` to supply bounded R call context. The default scanner remains patch-only.
+- Record [the first project holdout](docs/external-replay.md). Of 50 changes in five additional projects, 37 match on status and 32 match on the complete ordered observation list.
 - Pair unique R survival model assignments across split functions and verify forwarded confidence levels against summary calls and labels. Record the evidence in JSON and add targeted QC prompts. The default policy digest changes.
-- Report agreement for short and expanded patches separately. All 20 pinned file statuses, context flags and 24 review findings match. Ordered observations including context prompts match on 17/20 files.
+- Report agreement for short and expanded patches separately. All 20 pinned file statuses, context flags and 24 review findings match. The initial cross-hunk comparison matched 17/20 ordered observation lists.
 - Recover the last 19 cropped R hunks on the pinned sample with `paired-3`. Default coverage reaches 121/121 hunks across 20/20 files. Strict coverage stays at 32/121.
 - Add `scope` as a context note for edited arguments with hidden callees and function boundaries moved across hunks. It carries no automatic decision. The 19 statistical checks are unchanged.
 - Add a JSON-only replay with `python3 -B -m evaluation.pharmaverse CACHE --patch-only --check`. This mode needs no source snapshots.

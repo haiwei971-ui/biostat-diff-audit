@@ -134,6 +134,8 @@ A `coverage` note can indicate a fragment the scanner could not parse. A `scope`
 
 The scanner can compare a unique model assignment across a function split. It can also trace a confidence level from two matching defaults through a forwarding argument, a Cox summary and a matching percentage label. JSON records the evidence under `boundary_recovery`. The Markdown checklist asks you to verify the pairing and any runtime overrides.
 
+For a single modified R file, `--after-image` with `--after-sha256` can supply missing lines above a cropped list or time-to-event source. See [verified context](docs/evaluation.md#verified-context-for-a-single-patch). The default scanner reads only the patch.
+
 The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_recovery` to locate them. Use `--strict-context` to disable the fallback. Omitted definitions or scopes may change the result, so review important findings against complete functions.
 
 ## Read a report
@@ -178,7 +180,9 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | Current default, paired-3 | **121/121** | **20/20** |
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
-The default parsed 32 hunks directly and recovered 89 from the patches alone. Short patches and whole files agreed on **20/20** top-level statuses and context flags. All 24 `review` observations matched by rule and old/new line. Both modes requested more context for 11 files. Including those prompts, **17/20** ordered observation lists matched. See [the three remaining differences](docs/evaluation.md#how-the-two-inputs-differ) and [replay commands](docs/evaluation.md#reproduce-the-pharmaverse-replay).
+On these 20 development files, short patches and whole files agreed on every top-level status, context flag and `review` location. Ordered observations including context prompts matched on **19/20** patches alone and **20/20** with verified source assistance. Eleven files requested additional context in both modes.
+
+On [50 held-out changes from five other projects](docs/external-replay.md), 34/50 short patches parsed completely. Top-level status matched the strict full-file run on **37/50**, and the full observation list matched on **32/50**. A cropped test hid an assertion whose tolerance increased. For consequential changes, check the complete call even when the scanner returns `no_signal`.
 
 The scanner matched project labels on [168 synthetic examples](evaluation/metrics.json), [10 general public excerpts](evaluation/results.csv) and [20 Pharmaverse excerpts](evaluation/pharmaverse-results.csv). All 30 hunks in the ten general public patches parsed. The examples have no independent adjudication. See [how to run a separate review](docs/independent-review.md).
 
