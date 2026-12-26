@@ -5,6 +5,10 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-26
 
+- Recover 42 clipped R hunks with `paired-7`. All 26 review findings on the [fourth regression](docs/holdout4-regression.md) match the whole-file comparison, including test guards and a seed scope change.
+- Restore a missing join location with verified source while retaining the dynamic key question. Add QC checks for case branches, forwarded settings, literal vector alignment and snapshot controls.
+- Preserve the first score separately. The short scanner matches all ordered observations in 95/100 files. Verified source raises agreement to 100/100 on this development set.
+
 - Recover clipped R methods, test sequences, declarations and conditional blocks with `paired-6`. All 116 third-set hunks now parse in regression. Short patches reproduce all 11 review findings.
 - Check selected model registration and data frame options with verified preceding source. Preserve the QC prompts about settings and column types.
 - Record the [fourth holdout](docs/holdout4.md) on 100 changes from ten new projects. Short patches reproduce 13 of 26 whole-file review findings. Cases 071 and 073 account for the difference.

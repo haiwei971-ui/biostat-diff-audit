@@ -23,7 +23,7 @@ jobs:
 
       - name: Run Harvey Biostat Diff Audit
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@5ba6d648068791e6b818e34e1ee98f855cc95bc3
+        uses: haiwei971-ui/biostat-diff-audit@5e4332ffe0c4a6042e1c8346df3cec9098735bfe
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD

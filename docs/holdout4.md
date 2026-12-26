@@ -2,6 +2,8 @@
 
 **26 December 2026 · Fourth project holdout · Experimental**
 
+This report preserves the first score. Use the [archived revision](https://github.com/haiwei971-ui/biostat-diff-audit/tree/508dd4e12bc119ace23ae51c17c415ff4a7b96e9) to reproduce it. The current `--holdout4 --check` verifies the [separate regression record](holdout4-regression.md).
+
 Short patches reproduced **13 of the 26 review findings** that the same scanner reported on whole files. All 13 missing findings came from two test files. Both short reports requested more context and parsed zero hunks. Check coverage before relying on an empty review list.
 
 [Pre-scoring protocol](https://github.com/haiwei971-ui/biostat-diff-audit/tree/bf6d33966352366f9872bd0c96bfdaa4a5e67ef6/evaluation/holdout4.md) · [Frozen scanner and evaluator](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5ba6d648068791e6b818e34e1ee98f855cc95bc3) · [Scanner CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/51967252041) · [100 pinned changes](../evaluation/holdout4.json) · [First scores](../evaluation/holdout4-results.json)
@@ -61,7 +63,7 @@ Short input preserves seven extra scope questions across three files. A verified
 
 ## Reproduce the archived scores
 
-Use this report's revision with Python 3.10 or later, Bash, Git, GitHub CLI and jq. The cache stores public patches and source snapshots. The evaluator checks the patch digest, both endpoint digests and the reconstructed normalized file contents. The separate Git comparison builds temporary snapshots directly from the endpoint blobs. Neither path executes upstream R code.
+Use the archived revision linked above with Python 3.10 or later, Bash, Git, GitHub CLI and jq. The cache stores public patches and source snapshots. The evaluator checks the patch digest, both endpoint digests and the reconstructed normalized file contents. The separate Git comparison builds temporary snapshots directly from the endpoint blobs. Neither path executes upstream R code.
 
 ```bash
 set -euo pipefail
