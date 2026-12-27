@@ -9,8 +9,8 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import (r_blocks, r_boundaries, r_edges, r_extensions, r_rules,
-               r_sequences, r_test_edges, r_tolerance)
+from . import (r_blocks, r_boundaries, r_edges, r_extensions, r_paired, r_rules,
+               r_sequences, r_test_edges, r_test_runs, r_tolerance, r_widget_edges)
 
 
 class Plan(NamedTuple):
@@ -352,7 +352,10 @@ def _recognize(a, b, extended, lead, at_top):
         try:
             return r_boundaries.test_boundary(a, b, True)
         except SyntaxError:
-            return r_test_edges.recognize(a, b, True)
+            try:
+                return r_test_edges.recognize(a, b, True)
+            except SyntaxError:
+                return r_test_runs.recover(a, b, at_top)
     if any(x.missing and not x.stack and x.words[-1] == "," for x in (a, b)):
         if a.left == b.left == ")" and a.words != b.words:
             r_edges.require(r_blocks.forwarded(a) == r_blocks.forwarded(b))
@@ -366,7 +369,7 @@ def _recognize(a, b, extended, lead, at_top):
             return check(a, b)
         except SyntaxError:
             continue
-    raise SyntaxError("unsupported paired R fragment")
+    return r_test_runs.recover(a, b, at_top)
 
 
 def _plan(hunk, extended=False):
@@ -416,16 +419,21 @@ def _plan(hunk, extended=False):
                 raise SyntaxError("asymmetric context")
             plan = a
         else:
-            # The same neutral grouping surrounds the original text on both sides.
-            method, scope = _recognize(a, b, extended, lead, hunk.old_start == hunk.new_start == 1)
+            # A split assertion is the only plan with different neutral margins per side.
+            try:
+                method, scope = _recognize(a, b, extended, lead, hunk.old_start == hunk.new_start == 1)
+            except SyntaxError:
+                if not extended or not lead:
+                    raise
+                method = r_paired.recognize(a, b)
             prefix = "".join(r_rules.PAIRS[t] for t in reversed(a.left))
             suffix = "".join(r_rules.CLOSERS[t] for t in reversed(a.right))
             if method == "r-literal-fields" and not a.left:
                 prefix, suffix = "(", ")"
             grouped = ("r-method-list", "r-literal-rows", "r-commented-call", "r-forwarded-fields")
-            if method in grouped and a.words[-1] == ",":
+            if (method in grouped or method.startswith("r-paired-") and not a.stack) and a.words[-1] == ",":
                 prefix, suffix = "(" + prefix, suffix + ")"
-            pad = " .__tail__()" if method == "r-pipe-tail" else ""
+            pad = " .__tail__()" if a.words[-1] in r_rules.PIPES else ""
             if method == "r-assignment-tail":
                 pad = " .__unseen_rhs__"
             plan = Plan(method, prefix, pad + ("\n" + suffix if suffix else ""))
@@ -445,13 +453,24 @@ def recover(hunk, extract):
     except SyntaxError:
         if hunk.language != "r":
             raise
-        plan, scope = _plan(hunk, extended=True)
+        try:
+            plan, scope = _plan(hunk, extended=True)
+        except SyntaxError:
+            lead, tail = edges(hunk, hunk.old.split("\n"), hunk.new.split("\n"))
+            plan, scope = Plan(*r_widget_edges.recover(hunk, lead, tail)), None
 
     def parse(source, start):
         if plan.method == "python-indent":
             source = textwrap.dedent(source)
-        return extract(plan.prefix + source + plan.suffix, start + plan.offset)
-    old, new = parse(hunk.old, hunk.old_start), parse(hunk.new, hunk.new_start)
+        prefix, suffix = plan.prefix, plan.suffix
+        if plan.method == "r-test-split":
+            tokens = list(r_rules.lex(source))
+            left, right, _ = r_edges.delimiters(tokens)
+            prefix = "".join(r_rules.PAIRS[tokens[k].text] for k in reversed(left))
+            suffix = "\n"+"".join(r_rules.CLOSERS[tokens[k].text] for k in reversed(right))
+        return extract(prefix + source + suffix, start + plan.offset)
+    old = parse(hunk.old, hunk.old_start)
+    new = parse(hunk.new, hunk.new_start)
     if plan.method == "r-test-block" and plan.prefix == "({(":
         scope = r_tolerance.compare(hunk, old, new)
     return old, new, plan.method, scope

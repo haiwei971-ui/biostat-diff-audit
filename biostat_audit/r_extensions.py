@@ -14,6 +14,25 @@ def terminal(short, long):
     require(not stack and missing and missing[-1] == len(common)-1)
     source = "\n".join(long[len(short):])
     tokens, pairs = r.tokenize(source)
+    if left == "}" and short[-1].rstrip() == "}" and len(common) > 1 and not tokens:
+        return "{"
+    if left == "}}" and short[-2].strip() == "}" and short[-1] == "}":
+        w = [t.text for t in tokens]
+        if len(w) == 3 and r.field_name(w[:1]) and w[1] == "<-" and r.number(w[2]) is not None:
+            return "{{"
+    if left in ("})", "))})") and len(short) >= 3 and tokens:
+        if ((left == "})" and [s.strip() for s in short[-2:]] == ["}", ")"])
+                or (left == "))})" and short[-1] == "})" and missing == list(range(4)))):
+            require(complete_tests(source, tokens, pairs))
+            return "".join(r.PAIRS[c] for c in reversed(left))
+    if left == ")}" and short[-1] == "}" and tokens:
+        r_sequences.check_ends([t.text for t in tokens])
+        complete_functions(source, tokens, pairs)
+        return "{("
+    if left == "}" and short[-1] == "" and short[-2] == "}" and len(common) >= 2:
+        r_sequences.check_ends([t.text for t in tokens])
+        complete_functions(source, tokens, pairs)
+        return "{"
     if not source.strip() and left in ("}", ")", "})") and short[-1].strip() == left and len(common) > 1:
         return "".join(r.PAIRS[t] for t in reversed(left))
     if left in ("}}", "))}") and short[-1].rstrip() == "}":
@@ -61,9 +80,33 @@ def complete_tests(source, tokens, pairs, i=0):
     return titles
 
 
+def inserted_run(hunk, left, right):
+    """The common test close may align with the earlier of two test ends."""
+    short, long, start, edits = ((left, right, hunk.new_start, hunk.added) if hunk.added
+                                 else (right, left, hunk.old_start, hunk.removed))
+    require(len(short) >= 3 and short[-1] == "})" and short[-2].strip() == ")")
+    first = len(short)-1
+    require(long[:first] == short[:-1] and min(edits) == start+first)
+    close = next((k for k in range(first, len(long)) if start+k not in edits), None)
+    require(close and long[close] == "})" and close+1 < len(long))
+    nodes = list(r.lex("\n".join(short)))
+    missing, stack, _ = delimiters(nodes)
+    require(not stack and [nodes[k].text for k in missing] == [")", "}", ")"])
+    body, _ = r.tokenize("\n".join(long[first:close]))
+    require(body)
+    r_sequences.check_ends([t.text for t in body])
+    source = "\n".join(long[close+1:])
+    tokens, pairs = r.tokenize(source)
+    require(complete_tests(source, tokens, pairs))
+    return "({("
+
+
 def split_tail(hunk, left, right):
     """Both sides end on the same close, with complete definitions after it on one side."""
-    require(min(hunk.old_start, hunk.new_start) > 1 and hunk.removed and hunk.added)
+    require(min(hunk.old_start, hunk.new_start) > 1)
+    if bool(hunk.removed) != bool(hunk.added):
+        return inserted_run(hunk, left, right)
+    require(hunk.removed and hunk.added)
     def sections(lines, start, edits):
         require(start not in edits)
         stop = len(lines)

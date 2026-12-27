@@ -6,10 +6,11 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
-from . import fragments, patch, presets, python_rules, r_context, r_diagnostics, r_peers, r_rules, r_windows
+from . import (fragments, patch, presets, python_rules, r_context, r_diagnostics,
+               r_local, r_peers, r_rules, r_windows)
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-8"
+RECOVERY = "paired-9"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -219,7 +220,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-5"
+        policy["file_evidence"] = "r-context-6"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {
@@ -277,6 +278,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 if assisted:
                     r_windows.complete(parts, lines, extract_r, match)
                     grouped_sources = r_windows.group_sources(parts, match)
+                r_local.resolve(parts)
             yield from rows
 
     seen_files = set()
@@ -320,10 +322,15 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             record["recovered_hunks"] += 1
             recovery = dict(file_index=hunk.file_id, hunk_index=record["hunks"], method=part.method,
                             old_start=hunk.old_start, new_start=hunk.new_start)
+            if part.guard_candidates:
+                recovery.update(evidence="repeated-test-guard", candidate_old_lines=list(part.guard_candidates),
+                                new_line=part.guard_line)
             if part.prefix_lines:
                 recovery["verified_prefix_lines"] = part.prefix_lines
             if part.evidence:
                 recovery["evidence"] = part.evidence
+                if part.evidence in r_local.CHECKS:
+                    recovery.update(caller_verified=False, qc_check=r_local.CHECKS[part.evidence])
                 if part.peer_hunks:
                     recovery.update(supporting_hunks=[file_offset+1+i for i in part.peer_hunks],
                                     caller_verified=False)

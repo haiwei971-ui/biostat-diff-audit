@@ -37,6 +37,9 @@ def markdown(report):
         lines += ["", "Review preset " + report["preset"]]
     if report["recovered_hunks"]:
         lines += ["", f"Boundary recovery used for {report['recovered_hunks']} hunks."]
+        pending = sum(item.get("caller_verified") is False for item in report["boundary_recovery"])
+        if pending:
+            lines += ["", f"**Unverified callers in {pending} hunks.** Check the full calls before sign-off.", ""]
         for item in report["boundary_recovery"]:
             note = ""
             if item.get("evidence") == "confidence-default":
@@ -56,6 +59,10 @@ def markdown(report):
             if "supporting_hunks" in item:
                 peers = ", ".join(map(str, item["supporting_hunks"]))
                 note += f" · {item['evidence']} · supporting hunks {peers} · caller unverified"
+            elif "qc_check" in item:
+                note += f" · {item['evidence']} · caller unverified"
+            if "candidate_old_lines" in item:
+                note += " · possible previous lines " + ", ".join(map(str, item["candidate_old_lines"]))
             if "verified_prefix_lines" in item:
                 note += f" · {item['verified_prefix_lines']} verified preceding lines"
             if "ambiguous_model" in item:

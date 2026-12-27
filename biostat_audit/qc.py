@@ -32,6 +32,8 @@ def checklist(report):
     if report["recovered_hunks"]:
         lines.append("- [ ] Check all recovered boundaries against the original complete functions.")
     evidence = {item.get("evidence") for item in report.get("boundary_recovery", [])}
+    if "repeated-test-guard" in evidence:
+        lines.append("- [ ] Disambiguate repeated test titles and compare dependency guards in each test.")
     if "confidence-default" in evidence:
         lines.append("- [ ] Verify the confidence level, any overrides and the displayed interval labels.")
     if "paired-model-assignment" in evidence:
@@ -42,7 +44,11 @@ def checklist(report):
         lines.append("- [ ] Verify the responsibilities and callers of the changed functions.")
     if "verified-unchanged-join" in evidence:
         lines.append("- [ ] Compare the unchanged join with the added call. Confirm dynamic keys and multiplicity.")
-    if any(item.get("supporting_hunks") for item in report.get("boundary_recovery", [])):
+    for item in report.get("boundary_recovery", []):
+        if "qc_check" in item:
+            lines.append(f"- [ ] Hunk {item['hunk_index']} · {item['qc_check']}")
+    unverified = any(item.get("caller_verified") is False for item in report.get("boundary_recovery", []))
+    if unverified:
         lines.append("- [ ] Inspect the omitted caller and intervening lines. Patch evidence is indirect.")
     if evidence & {"verified-case-branches", "patch-literal-mapping"}:
         lines.append("- [ ] Check category assignments, condition order and the fallback value.")
@@ -65,7 +71,7 @@ def checklist(report):
     if incomplete:
         lines.append("- [ ] Resolve unparsed hunks before drawing a conclusion.")
     if report.get("comparison", {}).get("function_context") and (
-            incomplete or groups or any(row["rule"] == "scope" for row in rows)):
+            incomplete or unverified or groups or any(row["rule"] == "scope" for row in rows)):
         lines.append("- [ ] Retry these commits with `--whole-file` and compare the source lines.")
     if not rows:
         lines.append("- [ ] Check unsupported calls and omitted context even though no signal was reported.")

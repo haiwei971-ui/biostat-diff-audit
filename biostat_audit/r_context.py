@@ -30,6 +30,8 @@ class Analysis:
     prefix_lines: int = 0
     evidence_lines: tuple | None = None
     peer_hunks: tuple = ()
+    guard_candidates: tuple = ()
+    guard_line: int | None = None
 
 
 def assignment(line, model):
@@ -380,7 +382,41 @@ def split_candidates(parts, splits):
         p.scope = None
 
 
+def repeated_guards(parts):
+    """A repeated literal test title cannot identify a unique prior guard.
+
+    Require isolated replacements with identical old and new signatures
+    across tests. Preserve every changed location and its candidate lines.
+    """
+    groups = defaultdict(list)
+    counts = Counter()
+    for p in parts:
+        for fact in p.before + p.after:
+            if fact.rule == "BSA-02":
+                counts[fact.key] += 1
+        if len(p.matches) != 1 or p.method != "r-test-block":
+            continue
+        old, new, ambiguous = p.matches[0]
+        if not old or not new or ambiguous or new.rule != "BSA-02" or old.key != new.key:
+            continue
+        scope = new.key[0]
+        if (len(scope) == 1 and r.text_literal(scope[0]) and old.value is not None
+                and new.value is not None and old.value != new.value):
+            groups[new.key].append((p, old, new))
+    for key, group in groups.items():
+        if (not 2 <= len(group) <= 32 or counts[key] != 2*len(group)
+                or len({(a.value, b.value) for _, a, b in group}) != 1):
+            continue
+        candidates = tuple(old.start for _, old, _ in group)
+        # As in the whole-file matcher, emit each key at its first occurrence.
+        for p, _, new in group:
+            p.guard_candidates, p.guard_line = candidates, new.start
+            p.matches = []
+        group[0][0].matches = [(None, new, True) for _, _, new in group]
+
+
 def resolve(parts):
+    repeated_guards(parts)
     if (all(p.method != "r-string-end" for p in parts)
             and sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2):
         test_moves(parts)

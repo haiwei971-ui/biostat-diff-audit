@@ -407,3 +407,30 @@ class ExternalReplay(unittest.TestCase):
                               if d["status"] == "needs_context"], [6, 146, 77, 216])
         self.assertEqual([d["new_line"] for d in rows[177]["expanded"]["decisions"]
                           if d["rule"] == "BSA-03"], [35, 48, 53, 58])
+
+    def test_fifth_regression_against_every_frozen_whole_file(self):
+        from evaluation.external import reference
+        prior = read(HERE / "holdout5-results.json")
+        rows = reference(holdout5=True)
+        self.assertEqual(digest((HERE / "holdout5-regression.json").read_bytes()),
+                         "fc345fd2504777eaae57463d0e8ec2eb49347009e704a738c5caa0b085f55de5")
+        for row, old in zip(rows, prior, strict=True):
+            for k in ("id", "expanded_sha256", "expanded"):
+                self.assertEqual(row[k], old[k])
+            for mode in ("original", "assisted"):
+                actual = row[mode]
+                self.assertEqual(actual["hunks"], old["original"]["hunks"])
+                self.assertEqual(actual["parsed_hunks"], actual["hunks"])
+                for k in ("status", "needs_context", "decisions"):
+                    self.assertEqual(actual[k], old["expanded"][k], row["id"])
+        for mode in ("original", "assisted"):
+            s = summarize(rows, mode)
+            self.assertEqual((s["complete"], s["parsed"], s["hunks"], s["context"], s["review"]),
+                             (200, 436, 436, 7, 20))
+            self.assertFalse(any(s["differences"].values()))
+            self.assertEqual(sum(r[mode]["status"] == "review" for r in rows), 12)
+            self.assertEqual(sum(not r[mode]["decisions"] for r in rows), 183)
+        self.assertEqual([i for i, (a, b) in enumerate(zip(rows, prior, strict=True), 1)
+                          if a["original"]["decisions"] != b["original"]["decisions"]
+                          and b["original"]["hunks"] == b["original"]["parsed_hunks"]],
+                         [14, 16, 70, 74, 80, 93, 98, 105, 184])
