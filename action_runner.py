@@ -62,7 +62,7 @@ def main():
         md_path.write_text(content, encoding="utf-8")
         sarif_path.write_text(json.dumps(sarif_doc, allow_nan=False, indent=2) + "\n", encoding="utf-8")
         pending = report["unverified_callers"]
-        attention = bool(report["observations"] or pending or report["parsed_hunks"] < report["hunks"])
+        attention = report["attention_required"]
         if len(content.encode("utf-8")) > 900_000:
             content = ("# Biostat review · " + report["status"] +
                        f"\n\nUnverified callers {pending}. The full checklist exceeds the summary limit. "

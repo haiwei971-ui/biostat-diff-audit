@@ -5,11 +5,12 @@ rule match or a change in an additional expression keeps the scope request.
 """
 import re
 
-from . import r_cuts, r_rules as r
+from . import r_cuts, r_peer_tasks, r_rules as r
 from .r_edges import require
 from .r_peers import changes, words
 
 CHECKS = {
+    **r_peer_tasks.CHECKS,
     "sample-weights": "Check category order, weight length and normalization, replacement and seeded results in both branches.",
     "column-names": "Compare generated column names and confirm downstream selections still use the same columns.",
     "method-choice": "Check the additional method, selection default and reproducibility with the supplied seed.",
@@ -453,7 +454,7 @@ def classify(i, parts, edits, fields):
 
 def resolve(parts, fields):
     sites = [(i,p) for i,p in enumerate(parts) if p.scope and not p.matches and not p.evidence
-             and p.method in ("r-member-fields", "r-clipped-fields", "r-arguments")]
+             and p.method in ("r-member-fields", "r-clipped-fields", "r-arguments", "r-function-split")]
     if not sites or len(parts) > 32 or sum(len(p.hunk.old)+len(p.hunk.new) for p in parts) > 96000:
         return
     for left, right in zip(parts, parts[1:]):
@@ -466,6 +467,21 @@ def resolve(parts, fields):
     except (SyntaxError, RecursionError, ValueError, OverflowError):
         return
     for i, p in sites:
+        linked = None
+        if not (p.before or p.after) and len(parts) > 1:
+            try:
+                linked = r_peer_tasks.match(i, parts, edits)
+            except (SyntaxError, KeyError, IndexError, ValueError, RecursionError, OverflowError):
+                pass
+        if linked:
+            # Preserve both original scope coordinates, even when these are
+            # the function edges instead of the first changed lines.
+            p.handler_lines = (p.scope[2], p.scope[1])
+            p.evidence, p.peer_hunks = linked
+            p.scope = None
+            continue
+        if p.method == "r-function-split":
+            continue
         try:
             tag, peers = classify(i, parts, edits, fields)
         except (SyntaxError, KeyError, IndexError, ValueError, RecursionError, OverflowError):

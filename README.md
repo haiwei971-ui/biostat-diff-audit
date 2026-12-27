@@ -4,7 +4,7 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文说明](docs/review.zh-CN.md) · [1,000-patch comparison and release checks](docs/paired13.md) · [1,000-patch blind replay](docs/holdout7.md) · [500-patch regression and QC tasks](docs/holdout6-recovery.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文说明](docs/review.zh-CN.md) · [1,000-patch comparison and pending work](docs/paired14.md) · [1,000-patch blind replay](docs/holdout7.md) · [500-patch regression and QC tasks](docs/holdout6-recovery.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Try the survival QC example
 
@@ -12,7 +12,7 @@ Review statistical code changes that can alter who gets counted, which tests run
 python3 -B -m biostat_audit examples/survival.diff --format markdown
 ```
 
-From a trusted checkout, expect three prompts about an event definition, a time field and a removed stratification term. The Markdown report includes a pending QC checklist. The [GitHub Action](docs/github-action.md) writes the checklist to the job summary and creates matching JSON and SARIF reports. A successful job can contain review findings. Check `attention-required` and `unverified-callers` even when the observation list is empty. In the latest 1,000-patch replay, 174 reports had only manual tasks.
+From a trusted checkout, expect three prompts about an event definition, a time field and a removed stratification term. The Markdown report includes a pending QC checklist. The [GitHub Action](docs/github-action.md) writes the checklist to the job summary and creates matching JSON and SARIF reports. A successful job can contain review findings. Check `attention-required` and `unverified-callers` even when the observation list is empty. In the latest 1,000-patch replay, 177 reports had only manual tasks.
 
 [Survival checks and limits](docs/survival.md) · [Sample checklist](examples/survival-qc.md) · [48 paired results](evaluation/survival-results.csv)
 
@@ -128,7 +128,7 @@ R also recognizes simple subset and dplyr::filter predicates. A time field such 
 
 ## Default-context diffs
 
-For incomplete hunks the default `paired-13` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, piped calls, named literal fields, rows of string literals, method lists, adjacent tests, first-line test guards, renamed and nested tests, terminal conditional blocks and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
+For incomplete hunks the default `paired-14` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, piped calls, named literal fields, rows of string literals, method lists, adjacent tests, first-line test guards, renamed and nested tests, terminal conditional blocks and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
 
 Inspect `unverified_callers` in JSON or SARIF run properties even when `status` is `no_signal`. Each pending entry in `boundary_recovery` has `caller_verified: false`. Some now carry `unverified_scope: true` and a specific task in place of a generic scope observation. The Markdown checklist lists these tasks by hunk. An omitted caller may change the interpretation of a recovered edit.
 
@@ -154,6 +154,8 @@ The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_reco
 | `needs_context` | The available context could not resolve at least one check. | 0 |
 | `no_signal` | No supported signal was found in the parsed changes. | 0 |
 | `error` | Invalid input, unreadable patch or invalid policy. | 2 |
+
+Check `attention_required` in JSON or SARIF run properties before sign-off. It includes incomplete parsing and unverified callers even if `status` is `no_signal`. Use the attached line locations, peer hunks and manual tasks to review the original revisions.
 
 A report can contain both findings and unresolved observations. Check the JSON `needs_context` flag as well as the top-level status. An observation includes a one-based file index in patch order and source line numbers where available. Source lines and filenames are omitted; JSON records per-file `path_sha256` entries under `file_digests`, and `--local-index` prints the one-based file mapping to `stderr` only for local terminal navigation. The report carries UTC time, identifiers for the rule set and SHA-256 digests of the input and policy. Keep the source patch, trusted revision, selected policy and review decision in the appropriate controlled location.
 
@@ -185,12 +187,14 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | GitHub three-line patches, strict | 32/121 | 2/20 |
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/b02234c6e0371b27131e82c2f3b1becc8e2296ce) | 73/121 | 5/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 102/121 | 14/20 |
-| Current default, paired-13 | **121/121** | **20/20** |
+| Current default, paired-14 | **121/121** | **20/20** |
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
 On these 20 development files, short patches and whole files agreed on every top-level status, context flag and `review` location. Ordered observations including context prompts matched on **19/20** patches alone and **20/20** with verified source assistance. Eleven files requested additional context in both modes.
 
 On [1,000 fresh R patches from 100 other projects](docs/holdout7.md), the frozen scanner parsed **1,526/1,765** short hunks. Ordered observations matched strict whole-file input on **800/1,000** patches. Both lists were empty in 757 cases. When either list had entries, **43/243** matched. Review rules and lines agreed in **24/32** cases with reviews on either side. The strict scan itself parsed 996/1,000 files completely. Human accuracy metrics are pending.
+
+The [paired-14 replay](docs/paired14.md) matched **1,000/1,000 ordered observation lists** against the same version on whole files. Both lists were empty for 935 patches. Against the frozen paired-13 reference, 999/1,000 matched. Four hunks remain incomplete. **242 patches still require attention**. Including manual caller checks, agreement is **809/1,000**. The new scanner retains all 48 review items and moves three generic scope requests into specific manual tasks. Independent human accuracy remains unknown.
 
 In the [paired-13 replay](docs/paired13.md), the short and whole-file scans agreed on all **48 review items**. All 47 previous whole-file items remain. The added item concerns an unconditional test skip. Ordered observations matched on **996/1,000** patches, including **932 empty pairs**. Against the unchanged previous reference, 985/1,000 matched. Including pending caller tasks gives **808/1,000** within the new version. Four hunks remain incomplete. These are development results on previously seen patches.
 

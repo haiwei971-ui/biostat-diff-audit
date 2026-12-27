@@ -1,4 +1,4 @@
-"""Localize a single exposed parenthesis without repairing either endpoint."""
+"""Locate visible delimiter issues without repairing either endpoint."""
 from bisect import bisect_left
 
 from . import r_rules as r
@@ -86,6 +86,66 @@ def signature(hunk):
     if len(candidates) == 1:
         side, new, old = candidates[0]
         return f"Check for a missing closing parenthesis before the {side} R function body", new, old
+
+
+def repeated_edits(hunk):
+    """Localize duplicated structural edits even if the complete file is broken.
+
+    A whole-file diff may join several such edits into one hunk. Require
+    support for every nonblank change and report only what is visible.
+    """
+    if hunk.language != "r":
+        return []
+    candidates = []
+    for side, body, first, edits in (("prior", hunk.old, hunk.old_start, hunk.removed),
+                                      ("target", hunk.new, hunk.new_start, hunk.added)):
+        lines = body.split("\n")
+        affected = sorted(n-first for n in edits if lines[n-first].strip())
+        if affected:
+            candidates.append((side, lines, first, affected))
+    if len(candidates) != 1:
+        return []
+    side, lines, first, affected = candidates[0]
+    if len(affected) > 256:
+        return []
+    runs = []
+    for n in affected:
+        if not runs or n > runs[-1][-1]+1:
+            runs.append([])
+        runs[-1].append(n)
+    if len(runs) > 16:
+        return []
+    issues = []
+    for run in runs:
+        start, stop = run[0], run[-1]+1
+        block = lines[start:stop]
+        if (len(block) >= 2 and all(line.strip() == "}" for line in block)
+                and start >= len(block) and lines[start-len(block):start] == block):
+            reason = f"Check repeated closing braces in the visible {side} R source"
+            pos = first+start
+        elif len(block) >= 4 and lines[stop:stop+3] == block[:3]:
+            # The edited block repeats its prefix immediately afterwards.
+            # Locate a nested, incomplete call inside a control block.
+            source = "\n".join(block)
+            stack = []
+            try:
+                for t in r.lex(source):
+                    if t.text in r.CLOSERS:
+                        stack.append(t)
+                    elif t.text in r.PAIRS and (not stack or stack.pop().text != r.PAIRS[t.text]):
+                        return []
+                    if len(stack) > 100:
+                        return []
+            except SyntaxError:
+                return []
+            if len(stack) < 2 or stack[0].text != "{" or stack[-1].text != "(":
+                return []
+            reason = f"Check the open call before a repeated block in the visible {side} R source"
+            pos = first+start+source.count("\n", 0, stack[-1].start)
+        else:
+            return []
+        issues.append((reason, None, pos) if side == "prior" else (reason, pos, None))
+    return issues
 
 
 def locate(hunk):

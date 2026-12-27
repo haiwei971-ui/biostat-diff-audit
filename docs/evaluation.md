@@ -1,6 +1,8 @@
 # Experimental evaluation · 27 December 2026
 
-The [paired-13 comparison](paired13.md) replays the [seventh set](holdout7.md). All 48 review items agree by rule and location. Ordered observations agree on 996/1,000 patches, including 932 empty pairs. Agreement falls to 808/1,000 when pending caller checks are included. The same short outputs match 985/1,000 observation lists against the previous strict reference. Run the [new versioned comparison](paired13.md#reproduce-the-comparison) from the current checkout. Use [7b43bbe](https://github.com/haiwei971-ui/biostat-diff-audit/tree/7b43bbe5b037d3018abb834eda946a4057d18da6) to reproduce the previous policy.
+In the [paired-14 replay](paired14.md) all 48 review items and all 1,000 observation lists agree within version. The previous strict reference matches 999 lists. The same 242 short patches require attention, including 177 with manual tasks only. Compare caller tasks too and 809/1,000 agree. Reproduce these numbers with the [versioned runner](paired14.md#reproduce).
+
+The [paired-13 comparison](paired13.md) replays the [seventh set](holdout7.md). All 48 review items agree by rule and location. Ordered observations agree on 996/1,000 patches, including 932 empty pairs. Agreement falls to 808/1,000 when pending caller checks are included. The same short outputs match 985/1,000 observation lists against the previous strict reference. Run the [new versioned comparison](paired13.md#reproduce-the-comparison) from [cb5590e](https://github.com/haiwei971-ui/biostat-diff-audit/tree/cb5590e5058511c50fd624cbc7cf062a542036f4). Use [7b43bbe](https://github.com/haiwei971-ui/biostat-diff-audit/tree/7b43bbe5b037d3018abb834eda946a4057d18da6) to reproduce the previous policy.
 
 The [sixth set](holdout6.md) remains at 500/500 ordered observations and 458/500 with pending caller checks. These are development replays. Independent human review remains open.
 

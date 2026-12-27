@@ -10,7 +10,7 @@ from . import (fragments, patch, presets, python_rules, r_context, r_cuts, r_dia
                r_linked, r_local, r_options, r_peers, r_rules, r_structural, r_windows)
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-13"
+RECOVERY = "paired-14"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -256,13 +256,13 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
     policy["analysis_revision"] = "r-test-scopes-2"
-    policy["diagnostics"] = "r-delimiter-2"
+    policy["diagnostics"] = "r-delimiter-3"
     policy["matching"] = "unchanged-first-4"
     if preset:
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-9"
+        policy["file_evidence"] = "r-context-10"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {
@@ -382,6 +382,11 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
             continue
         if part is None:
+            issues = r_diagnostics.repeated_edits(hunk)
+            if issues:
+                for diagnostic in issues:
+                    emit("coverage", CONTEXT, *diagnostic)
+                continue
             issue = r_diagnostics.locate(hunk)
             if issue:
                 emit("coverage", CONTEXT, *issue)
@@ -465,4 +470,6 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses
+    record["attention_required"] = bool(record["observations"] or record["unverified_callers"]
+                                        or record["parsed_hunks"] < record["hunks"])
     return record

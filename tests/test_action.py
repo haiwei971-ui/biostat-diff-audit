@@ -50,9 +50,12 @@ class Action(unittest.TestCase):
         self.assertEqual(values["unverified-callers"], str(report["unverified_callers"]))
         expected = report["status"] != "no_signal" or report["unverified_callers"] > 0
         self.assertEqual(values["attention-required"], str(expected).lower())
+        self.assertIs(report["attention_required"], expected)
+        self.assertIn("Attention required · " + ("yes" if expected else "no"), content)
         self.assertIn("QC checklist", content)
         sarif_doc = json.loads(Path(values["report-sarif"]).read_text())
         self.assertEqual(sarif_doc["version"], "2.1.0")
+        self.assertIs(sarif_doc["runs"][0]["properties"]["attention_required"], expected)
         self.assertEqual(len(sarif_doc["runs"][0]["results"]), len(report["observations"]))
         return report, sarif_doc
 

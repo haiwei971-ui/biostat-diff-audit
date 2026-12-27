@@ -77,3 +77,19 @@ stopifnot(
   parses("idx <- -c(1, 2)\nnext_call()")
 )
 cat("Unclosed call and condition controls passed.\n")
+
+# Literal syntax controls. Parse only, never evaluate a reviewed input.
+accepts_syntax <- function(text) {
+  tryCatch({
+    parse(text = text, keep.source = FALSE)
+    TRUE
+  }, error = function(e) FALSE)
+}
+valid_head <- "f <- function(x,\n label = NA_character_) {\n x\n}"
+broken_head <- "f <- function(x,\n label = NA_character_ {\n x\n}"
+complete_body <- "f <- function(x) {\n if (x) {\n message(paste('a', 'b'))\n }\n}"
+duplicated <- "f <- function(x) {\n if (x) {\n message(paste('a',\n if (x) {\n message(paste('a','b'))\n }\n}"
+stopifnot(accepts_syntax(valid_head), !accepts_syntax(broken_head),
+          accepts_syntax(complete_body), !accepts_syntax(duplicated),
+          !accepts_syntax(paste0(complete_body, "\n}\n}")))
+cat("Independent R syntax controls passed.\n")

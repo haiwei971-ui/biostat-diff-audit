@@ -5,6 +5,12 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+### Paired-14 and independent review preparation
+
+- Locate repeated structural edits in broken R inputs while keeping those hunks incomplete. Retain three cropped scope questions as specific, linked manual tasks.
+- Expose `attention_required` consistently across JSON, Markdown, SARIF and the Action. The [latest replay](docs/paired14.md) matches 1,000/1,000 observation lists and 809/1,000 when manual tasks are included. The same 242 patches still need attention.
+- Check independent returns locally before scoring. The preflight reads no predictions and prints no individual votes.
+
 ### Paired-13 and pre-release checks
 
 - Isolate directory tests, account for a removed skip condition and preserve ambiguity when several edited calls compete. Improve locations for piped readers and incomplete R function signatures.

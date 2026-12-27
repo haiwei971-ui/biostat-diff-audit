@@ -19,6 +19,8 @@ def markdown(report):
     lines = [
         "# Biostat review · " + report["status"],
         "", f"Advisory only · {report['ruleset']} · {report['created_utc']}",
+        "", f"**Attention required · {'yes' if report['attention_required'] else 'no'}**"
+            f" · Observations {len(report['observations'])} · Unverified callers {report['unverified_callers']}",
         "", f"Parsed hunks {report['parsed_hunks']}/{report['hunks']} · Files {report['files']}",
         "", f"Patch SHA-256 \u0060{report['patch_sha256']}\u0060",
         "", f"Policy SHA-256 \u0060{report['policy_sha256']}\u0060",
@@ -64,6 +66,9 @@ def markdown(report):
                 note += f" · {item['evidence']} · caller unverified"
             if item.get("unverified_scope"):
                 note += " · enclosing call still unknown"
+                for side in ("old", "new"):
+                    if item.get(side+"_line"):
+                        note += f" · {side} line {item[side+'_line']}"
             if item.get("evidence") == "warning-handler-transfer":
                 note += f" · skip at old line {item['old_line']} and new line {item['new_line']}"
             if "candidate_old_lines" in item:

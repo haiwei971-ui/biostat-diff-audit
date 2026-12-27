@@ -31,7 +31,7 @@ def verify():
         assert report["patch_sha256"] == hashlib.sha256(raw).hexdigest()
         assert report["status"] == "review" and report["reviewer_decision"] is None
         assert report["hunks"] == report["parsed_hunks"] == 1
-        assert report["unverified_callers"] == 0
+        assert report["unverified_callers"] == 0 and report["attention_required"] is True
         rules = [row["rule"] for row in report["observations"]]
         assert sorted(rules) == ["BSA-17", "BSA-18", "BSA-19"]
         md = run("--format", "markdown")
@@ -39,6 +39,7 @@ def verify():
         assert [v["ruleId"] for v in doc["results"]] == rules
         for key in ("policy_sha256", "patch_sha256"):
             assert report[key] in md and report[key] == doc["properties"][key]
+        assert doc["properties"]["attention_required"] is True and "Attention required · yes" in md
         assert "## QC checklist" in md and all(rule in md for rule in rules)
         for data in (b"", b"invalid patch", b"\xff"):
             error = json.loads(run("--format", "json", data=data, code=2))
