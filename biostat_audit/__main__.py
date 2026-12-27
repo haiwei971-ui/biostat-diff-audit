@@ -36,6 +36,8 @@ def markdown(report):
     if "comparison" in report:
         c = report["comparison"]
         scope = "whole-file context" if c.get("whole_file") else "function context"
+        if c.get("context_retry"):
+            scope = "three-line context after overlapping Git function hunks"
         lines += ["", f"Git commits {c['base_commit']} to {c['head_commit']} · {scope}"]
     lines += ["", "Parser mode " + report["context_mode"]]
     if report.get("preset"):

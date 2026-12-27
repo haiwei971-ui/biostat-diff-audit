@@ -118,3 +118,49 @@ jobs:
           grep -q 'id="evidence"' "$profile/mobile.html"
           timeout 45s "${chrome[@]}" --print-to-pdf="$profile/qc.pdf" "$url"
           test -s "$profile/qc.pdf"
+  evidence-loop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build two local synthetic Git objects without changing the checkout
+        id: pair
+        run: |
+          export GIT_AUTHOR_NAME=Replay GIT_AUTHOR_EMAIL=ci@example.invalid
+          export GIT_COMMITTER_NAME=Replay GIT_COMMITTER_EMAIL=ci@example.invalid
+          for revision in 0 1; do
+            blob="$(printf 'fit <- Surv(t, CNSR == %s)\n' "$revision" | git hash-object --no-filters -w --stdin)"
+            tree="$(printf '100644 blob %s\texample.R\n' "$blob" | git mktree)"
+            commit="$(git commit-tree "$tree" -m 'Synthetic revision')"
+            echo "commit$revision=$commit" >> "$GITHUB_OUTPUT"
+          done
+      - name: Run the isolated verification action
+        uses: ./verify
+        id: evidence
+        with:
+          base: ${{ steps.pair.outputs.commit0 }}
+          head: ${{ steps.pair.outputs.commit1 }}
+          preset: cdisc
+      - name: Require verified evidence and an open human task
+        env:
+          REVIEW_DIR: ${{ steps.evidence.outputs.review-dir }}
+          DIGEST: ${{ steps.evidence.outputs.receipt-sha256 }}
+          ATTENTION: ${{ steps.evidence.outputs.attention-required }}
+          MATCH: ${{ steps.evidence.outputs.observations-match }}
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import os, hashlib, json
+          root = Path(os.environ["REVIEW_DIR"])
+          data = (root / "receipt.json").read_bytes()
+          assert hashlib.sha256(data).hexdigest() == os.environ["DIGEST"]
+          r = json.loads(data)
+          assert os.environ["ATTENTION"] == os.environ["MATCH"] == "true"
+          assert r["reviewer_decision"] is None and r["next_actions"] == ["review_findings"]
+          assert set(r["passes"]) == {"primary", "whole"}
+          for name in r["passes"]:
+              report = json.loads((root / name / "report.json").read_bytes())
+              assert [row["rule"] for row in report["observations"]] == ["BSA-18"]
+          PY

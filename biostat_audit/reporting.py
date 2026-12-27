@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from .inputs import read_local
 from .report_html import html_report
 
 
@@ -36,25 +37,41 @@ def as_json(obj):
     return json.dumps(obj, allow_nan=False, indent=2)
 
 
+def bundle_files(report, markdown, sarif_doc):
+    """Produce the exact byte contract, including the final newline on every file."""
+    files = {}
+    for name, text in (("report.json", as_json(report)), ("qc.md", markdown),
+                       ("report.sarif", as_json(sarif_doc)), ("report.html", html_report(report))):
+        files[name] = (text + "\n").encode("utf-8")
+    files["SHA256SUMS"] = "".join(
+        hashlib.sha256(data).hexdigest() + "  " + name + "\n" for name, data in files.items()
+    ).encode("ascii")
+    return files
+
+
+def write_new(path, data):
+    """Use exclusive creation and read the saved bytes back without following links."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+        if read_local(path, len(data), follow_links=False) != data:
+            raise OSError("Report readback failed")
+    except BaseException:
+        with suppress(OSError):
+            path.unlink()
+        raise
+
+
 def write_bundle(directory, report, markdown, sarif_doc):
     """Create once. Write the manifest last and roll back only files created here."""
     root = Path(directory)
     root.mkdir(mode=0o700, exist_ok=False)
     created = []
-
-    def write(name, text):
-        path = root / name
-        data = (text + "\n").encode("utf-8")
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-        created.append(path)
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(data)
-        return hashlib.sha256(data).hexdigest() + "  " + name
-
     try:
-        hashes = [write("report.json", as_json(report)), write("qc.md", markdown),
-                  write("report.sarif", as_json(sarif_doc)), write("report.html", html_report(report))]
-        write("SHA256SUMS", "\n".join(hashes))
+        for name, data in bundle_files(report, markdown, sarif_doc).items():
+            write_new(root / name, data)
+            created.append(root / name)
     except BaseException:
         for path in created:
             with suppress(OSError):

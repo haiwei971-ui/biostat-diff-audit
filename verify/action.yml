@@ -1,0 +1,42 @@
+name: Harvey Biostat evidence verification
+description: Verify function and whole-file evidence against the same local Git pair.
+inputs:
+  base:
+    description: Base commit in a trusted local checkout.
+    required: true
+  head:
+    description: Target revision in this checkout.
+    default: HEAD
+    required: false
+  preset:
+    description: Optional cdisc preset.
+    default: ''
+    required: false
+  fail-on-attention:
+    description: Set true to fail the step when a human task remains.
+    default: 'false'
+    required: false
+outputs:
+  attention-required:
+    description: True when either pass or their comparison needs human review.
+    value: ${{ steps.verify.outputs.attention-required }}
+  observations-match:
+    description: Whether the ordered observations match. Caller checks are handled separately.
+    value: ${{ steps.verify.outputs.observations-match }}
+  receipt-sha256:
+    description: Digest of the receipt after the independent readback.
+    value: ${{ steps.verify.outputs.receipt-sha256 }}
+  review-dir:
+    description: Private verified output directory for later steps of this job.
+    value: ${{ steps.verify.outputs.review-dir }}
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        BSA_BASE: ${{ inputs.base }}
+        BSA_HEAD: ${{ inputs.head }}
+        BSA_PRESET: ${{ inputs.preset }}
+        BSA_GATE: ${{ inputs.fail-on-attention }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/runner.py"

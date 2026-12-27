@@ -18,6 +18,10 @@ class InvalidDiff(ValueError):
     pass
 
 
+class OverlappingHunks(InvalidDiff):
+    """Git function expansion can repeat context. Never consume overlapping ranges."""
+
+
 @dataclass
 class Hunk:
     file_id: int
@@ -214,8 +218,10 @@ def parse(raw):
             a, n, b, m = (int(v) if v is not None else 1 for v in match.groups())
             if max(a + max(n-1, 0), b + max(m-1, 0)) > 2_147_483_647:
                 raise InvalidDiff("Hunk coordinates out of range")
-            if (a == 0 and n) or (b == 0 and m) or a < prior_old or b < prior_new:
+            if (a == 0 and n) or (b == 0 and m):
                 raise InvalidDiff("Invalid or overlapping hunk range")
+            if a < prior_old or b < prior_new:
+                raise OverlappingHunks("Invalid or overlapping hunk range")
             if (original == "/dev/null" and n) or (target == "/dev/null" and m):
                 raise InvalidDiff("Inconsistent file lifecycle")
             prior_old, prior_new = a+n, b+m

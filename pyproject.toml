@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 biostat-diff-audit = "biostat_audit.__main__:main"
+biostat-verify = "biostat_audit.verify:main"
 
 [tool.setuptools]
 packages = ["biostat_audit"]

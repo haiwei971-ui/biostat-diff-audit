@@ -21,8 +21,8 @@ def verify():
     cli = Path(sys.executable).parent / ("biostat-diff-audit.exe" if sys.platform == "win32" else "biostat-diff-audit")
     raw = (Path(__file__).resolve().parents[1] / "examples/survival.diff").read_bytes()
     with tempfile.TemporaryDirectory() as tmp:
-        def run(*args, data=raw, code=0):
-            result = subprocess.run([str(cli), *args], input=data, capture_output=True, cwd=tmp, timeout=20)
+        def run(*args, data=raw, code=0, program=cli):
+            result = subprocess.run([str(program), *args], input=data, capture_output=True, cwd=tmp, timeout=20)
             assert result.returncode == code, (args, result.returncode)
             assert not result.stderr, args
             return result.stdout.decode("utf-8")
@@ -54,7 +54,20 @@ def verify():
             assert (root / name).is_file()
         assert "new report directory" in run("--report-dir", "trial", code=2)
         assert "mismatch" in run("--patch-sha256", "0" * 64, code=2)
-        print("Installed CLI verified across four reports, summary, exit codes and rejected input.")
+        verify_cli = cli.with_name("biostat-verify" + cli.suffix)
+        def loop(*flags, code=1):
+            return json.loads(run("-", *flags, code=code, program=verify_cli))
+        created = loop("--out", "evidence")
+        assert created["operation"] == "created" and created["reviewer_decision"] is None
+        check = ("--check", "evidence", "--receipt-sha256", created["receipt_sha256"])
+        assert loop(*check)["operation"] == "verified"
+        damaged = Path(tmp) / "evidence/primary/qc.md"
+        damaged.write_bytes(b"synthetic change")
+        assert loop(*check, code=2)["code"] == "damaged"
+        assert loop(*check, "--repair-to", "rebuilt")["operation"] == "rebuilt"
+        assert loop("--check", "rebuilt", *check[2:])["operation"] == "verified"
+        assert damaged.read_bytes() == b"synthetic change"
+        print("Installed CLI verified across four reports, replay, damage detection and guarded recovery.")
 
 
 if __name__ == "__main__":

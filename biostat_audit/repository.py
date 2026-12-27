@@ -30,7 +30,7 @@ def _git(repo, *args, limit=LIMIT):
             timer.cancel()
 
 
-def diff_commits(repo, base, head="HEAD", *, whole_file=False):
+def diff_commits(repo, base, head="HEAD", *, whole_file=False, unified_only=False):
     repo = Path(repo).resolve(strict=True)
     if not (repo / ".git").exists():
         raise ValueError("Expected a repository root")
@@ -47,12 +47,16 @@ def diff_commits(repo, base, head="HEAD", *, whole_file=False):
     a, b = resolve(base), resolve(head)
     # Request at least the parser's entire line budget on either side. If
     # Git could omit any text, the diff already exceeds the input limit.
+    if whole_file and unified_only:
+        raise ValueError("Conflicting diff context")
     context = (f"--unified={LINE_LIMIT}",) if whole_file else ("-W", "--unified=3")
+    if unified_only:
+        context = ("--unified=3",)
     raw = _git(repo, "diff", *context, "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
                "--src-prefix=a/", "--dst-prefix=b/", a, b, "--")
     if not raw:
         raise ValueError("No changes between commits")
-    comparison = dict(base_commit=a, head_commit=b, function_context=not whole_file)
+    comparison = dict(base_commit=a, head_commit=b, function_context=not (whole_file or unified_only))
     if whole_file:
         comparison["whole_file"] = True
     return raw, comparison
