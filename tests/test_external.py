@@ -358,3 +358,52 @@ class ExternalReplay(unittest.TestCase):
             self.assertEqual(sorted(counts.values()), [count]*20)
         with self.assertRaises(ValueError):
             manifest(holdout4=True, holdout5=True)
+
+    def test_fifth_first_run_including_incomplete_files(self):
+        rows = read(HERE / "holdout5-results.json")
+        self.assertEqual(digest((HERE / "holdout5-results.json").read_bytes()),
+                         "92169bd107ebcbad53d70ea965e9b50221d2b13fd21313427d7b1193c3d39752")
+        self.assertEqual([r["id"] for r in rows], [c["id"] for c in manifest(holdout5=True)])
+        for sample, mode, counts, scores in [
+            (rows, "original", (146, 322, 436, 67, 22), [139, 138, 197, 137]),
+            (rows, "assisted", (146, 322, 436, 66, 22), [140, 139, 197, 138]),
+            (rows, "expanded", (200, 200, 200, 7, 20), [200]*4),
+        ]:
+            result = summarize(sample, mode)
+            self.assertEqual(tuple(result[k] for k in ("complete", "parsed", "hunks", "context", "review")),
+                             counts)
+            self.assertEqual([len(sample)-len(v) for v in result["differences"].values()], scores)
+        self.assertEqual([(r["id"], r["windows"]) for r in rows if r["windows"]],
+                         [("holdout5-074", [[3, 11]])])
+        self.assertEqual([i for i, r in enumerate(rows, 1)
+                          if r["original"]["hunks"] == r["original"]["parsed_hunks"]
+                          and r["original"]["decisions"] != r["expanded"]["decisions"]],
+                         [14, 16, 70, 74, 80, 93, 98, 105, 184])
+        for sample, counts in [(rows[:120], (85, 222, 287, 120, 77)), (rows[120:], (61, 100, 149, 77, 60))]:
+            result = summarize(sample, "original")
+            diffs = result["differences"]
+            self.assertEqual((result["complete"], result["parsed"], result["hunks"],
+                              len(sample)-len(diffs["review rules and lines"]),
+                              len(sample)-len(diffs["all decisions and lines"])), counts)
+
+    def test_fifth_first_run_review_locations(self):
+        rows = read(HERE / "holdout5-results.json")
+        def reviews(row, mode):
+            return [(d["rule"], d["old_line"], d["new_line"])
+                    for d in row[mode]["decisions"] if d["status"] == "review"]
+
+        for mode in ("original", "assisted"):
+            pairs = [(reviews(row, mode), reviews(row, "expanded")) for row in rows]
+            self.assertEqual(sum(not a and not b for a, b in pairs), 188)
+            self.assertEqual(sum(bool(a) and a == b for a, b in pairs), 9)
+            self.assertEqual(sum((Counter(a) & Counter(b)).total() for a, b in pairs), 18)
+            self.assertEqual([i for i, (a, b) in enumerate(pairs, 1) if a != b], [164, 168, 184])
+            for i, line in ((164, 1), (168, 17)):
+                self.assertEqual(pairs[i-1], ([], [("BSA-02", None, line)]))
+                self.assertEqual(rows[i-1][mode]["parsed_hunks"], 0)
+            short, full = pairs[183]
+            self.assertEqual(short, [("BSA-02", i, i) for i in (6, 77, 146, 216)] + full)
+            self.assertEqual([d["new_line"] for d in rows[183]["expanded"]["decisions"]
+                              if d["status"] == "needs_context"], [6, 146, 77, 216])
+        self.assertEqual([d["new_line"] for d in rows[177]["expanded"]["decisions"]
+                          if d["rule"] == "BSA-03"], [35, 48, 53, 58])

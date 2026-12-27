@@ -3,7 +3,13 @@
 All notable changes to `biostat-diff-audit` are documented here.
 The tool is advisory only and does not establish GxP compliance or automated approval.
 
-## Unreleased · 2026-12-26
+## Unreleased · 2026-12-27
+
+- Keep surviving dynamic joins separate from inserted copies. Show supporting hunks and the unverified caller in QC output for four kinds of R edits.
+- Preserve both historical scores on the [fourth set](docs/paired8.md). The current scan matches 100/100 complete lists and 99/100 against the previous strict record.
+- Archive the [first 200-patch replay](docs/holdout5.md) from 20 unseen projects. Of 436 hunks, 322 parsed. The default scanner matched 137 observation lists and 9 of 12 active review lists.
+
+### 2026-12-26
 
 - Recover 42 clipped R hunks with `paired-7`. All 26 review findings on the [fourth regression](docs/holdout4-regression.md) match the whole-file comparison, including test guards and a seed scope change.
 - Restore a missing join location with verified source while retaining the dynamic key question. Add QC checks for case branches, forwarded settings, literal vector alignment and snapshot controls.

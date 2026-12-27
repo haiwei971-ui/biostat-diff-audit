@@ -4,7 +4,7 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文说明](docs/review.zh-CN.md) · [100-patch replay](docs/holdout4-regression.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文说明](docs/review.zh-CN.md) · [200 new patches](docs/holdout5.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Try the survival QC example
 
@@ -128,13 +128,15 @@ R also recognizes simple subset and dplyr::filter predicates. A time field such 
 
 ## Default-context diffs
 
-For incomplete hunks the default `paired-7` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, piped calls, named literal fields, rows of string literals, method lists, adjacent tests, first-line test guards, renamed and nested tests, terminal conditional blocks and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
+For incomplete hunks the default `paired-8` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, piped calls, named literal fields, rows of string literals, method lists, adjacent tests, first-line test guards, renamed and nested tests, terminal conditional blocks and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
 
 A `coverage` note can indicate a fragment the scanner could not parse. A `scope` note means the scanner parsed the visible edits but needs the enclosing call or function to interpret them. Both set `needs_context`. Check that flag even when `status` is `review`. With a trusted checkout, repeat the comparison with `--whole-file`.
 
 The scanner can compare a unique model assignment across a function split. It can also trace a confidence level from two matching defaults through a forwarding argument, a Cox summary and a matching percentage label. JSON records the evidence under `boundary_recovery`. The Markdown checklist asks you to verify the pairing and any runtime overrides.
 
-For a single modified R file, `--after-image` with `--after-sha256` can supply missing lines above a cropped list, time-to-event source, testthat equality assertion, model registration, data frame constructor or split function definition. A changed attribute comparison still appears in the QC checklist when a verified assertion resolves the scope question. See [verified context](docs/evaluation.md#verified-context-for-a-single-patch). The default scanner reads only the patch. A verified preceding join can supply a missing line number while the keys remain unresolved. Review that prompt even when the source location is known.
+For a small set of cropped R edits, [supporting hunks](docs/paired8.md) can explain a literal mapping, forwarded option, aligned vector insertion or test control. JSON and SARIF record `caller_verified: false` with `supporting_hunks`. Check the missing caller in the full revisions even if the status is `no_signal`. Markdown retains the corresponding QC task.
+
+For a single modified R file, `--after-image` with `--after-sha256` can supply missing lines above a cropped list, time-to-event source, testthat equality assertion, model registration, data frame constructor or split function definition. A changed attribute comparison still appears in the QC checklist when a verified assertion resolves the scope question. See [verified context](docs/evaluation.md#verified-context-for-a-single-patch). The default scanner reads only the patch. An unchanged dynamic join is recorded separately from a new occurrence. Review the unresolved key question even if the earlier call is visible.
 
 If a cropped test shows a larger literal tolerance and matching operands, BSA-03 points to the edited argument. A separate scope question asks you to confirm the assertion. A verified `expect_equal` opener can establish the call location. An unmatched parenthesis on one edited side can produce a coverage note at the affected line. The hunk remains unparsed.
 
@@ -179,12 +181,14 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | GitHub three-line patches, strict | 32/121 | 2/20 |
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/b02234c6e0371b27131e82c2f3b1becc8e2296ce) | 73/121 | 5/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 102/121 | 14/20 |
-| Current default, paired-7 | **121/121** | **20/20** |
+| Current default, paired-8 | **121/121** | **20/20** |
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
 On these 20 development files, short patches and whole files agreed on every top-level status, context flag and `review` location. Ordered observations including context prompts matched on **19/20** patches alone and **20/20** with verified source assistance. Eleven files requested additional context in both modes.
 
-On the [first run across ten new projects](docs/holdout4.md), short patches reproduced 13 of 26 whole-file review findings. Two incomplete test files accounted for the other 13. After development on this set, [the regression run](docs/holdout4-regression.md) parsed **188/188 hunks in 100/100 files** and reproduced **26/26 review findings**. Seven files had findings and 93 had empty review lists in both modes. Ordered observations including context prompts matched on 95/100 short patches and 100/100 with verified source.
+On [200 new patches from 20 unseen projects](docs/holdout5.md), the default scanner parsed **322/436 hunks** and matched **137/200** complete observation lists. Of 197 matching review lists, 188 were empty. Nine of the 12 patches with reviews matched exactly on review locations. Two short patches missed test guards and one classified four ambiguous calls as reviews.
+
+The [previous 100 patches](docs/paired8.md) were used for development. On these inputs the scanner parsed **188/188 hunks**, retained **26/26 reviews** and matched **100/100** complete lists against the current strict scan. Agreement with the [previous strict results](docs/holdout4-regression.md) is **99/100**. Case 3 corrected an old-line association for a duplicated join. Both archived scores remain available.
 
 After development on the [third set](docs/holdout3.md), coverage rose from 88/116 to **116/116** hunks. All 50 patches parsed completely. Ordered observations agreed on 47/50 short patches and 50/50 with verified source. The [regression record](evaluation/holdout3-regression.json) preserves the distinction from the original 31/50 first score.
 

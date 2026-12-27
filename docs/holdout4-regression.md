@@ -1,6 +1,8 @@
 # Fourth set regression · 100 R patches
 
-**26 December 2026 · Experimental**
+**26 December 2026 · Archived paired-7 regression**
+
+The [paired-8 follow-up](paired8.md) corrects the earlier join pairing in case 3. This page describes the previous scanner. Use the [archived repository](https://github.com/haiwei971-ui/biostat-diff-audit/tree/1cc8c1009e421e5d67e7bf8fbe0a449828818957) for the original `--holdout4 --check` below.
 
 The short scanner now reports all 26 whole-file review findings across the seven affected files. It still needs more evidence in five files to reproduce every context prompt and source coordinate. If a review depends on a missing line, use the same revisions with `--whole-file` or supply the verified target file.
 
@@ -44,7 +46,7 @@ These six checks leave seven files requesting context, the same as the whole-fil
 
 ## Reproduce
 
-Use the repository revision linked above. Define `fetch_sample` from the [cache instructions](holdout4.md#reproduce-the-archived-scores) using Bash, GitHub CLI and jq. The evaluator uses Python 3.10 or later and Git. No upstream R source is executed.
+Use the [archived paired-7 checkout](https://github.com/haiwei971-ui/biostat-diff-audit/tree/1cc8c1009e421e5d67e7bf8fbe0a449828818957). Define `fetch_sample` from the [cache instructions](holdout4.md#reproduce-the-archived-scores) using Bash, GitHub CLI and jq. The evaluator uses Python 3.10 or later and Git. No upstream R source is executed.
 
 ```bash
 set -euo pipefail

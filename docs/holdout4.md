@@ -2,7 +2,7 @@
 
 **26 December 2026 · Fourth project holdout · Experimental**
 
-This report preserves the first score. Use the [archived revision](https://github.com/haiwei971-ui/biostat-diff-audit/tree/508dd4e12bc119ace23ae51c17c415ff4a7b96e9) to reproduce it. The current `--holdout4 --check` verifies the [separate regression record](holdout4-regression.md).
+This report preserves the first score. Use the [archived revision](https://github.com/haiwei971-ui/biostat-diff-audit/tree/508dd4e12bc119ace23ae51c17c415ff4a7b96e9) to reproduce it. The current `--holdout4 --check` verifies the [paired-8 regression record](paired8.md).
 
 Short patches reproduced **13 of the 26 review findings** that the same scanner reported on whole files. All 13 missing findings came from two test files. Both short reports requested more context and parsed zero hunks. Check coverage before relying on an empty review list.
 
