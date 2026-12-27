@@ -1,0 +1,140 @@
+candidate	outcome
+pharmaverse/teal.modules.general	history unavailable (404)
+pharmaverse/teal.modules.clinical	history unavailable (404)
+pharmaverse/teal.code	retained
+pharmaverse/teal.logger	retained
+pharmaverse/rtables.officer	history unavailable (404)
+pharmaverse/rlistings	retained
+pharmaverse/chevron	history unavailable (404)
+pharmaverse/nestcolor	history unavailable (404)
+pharmaverse/metatools	retained
+pharmaverse/metacore	history unavailable (404)
+pharmaverse/xportr	history unavailable (404)
+pharmaverse/valtools	history unavailable (404)
+pharmaverse/admiralmetabolic	Too few tests commits
+pharmaverse/sierra	history unavailable (404)
+pharmaverse/riskassessment	history unavailable (404)
+insightsengineering/scda	Too few tests commits
+insightsengineering/osprey	retained
+insightsengineering/random.cdisc.data	retained
+insightsengineering/synthetic.cdisc.data	history unavailable (404)
+insightsengineering/goshawk	retained
+openpharma/dunlin	history unavailable (404)
+tidyverse/readxl	retained
+tidyverse/reprex	retained
+tidyverse/googlesheets4	retained
+tidyverse/googledrive	retained
+tidyverse/tidyverse	retained
+tidyverse/dtplyr	retained
+tidyverse/hms	retained
+r-lib/tidyselect	retained
+r-lib/lifecycle	retained
+r-lib/cli	retained
+r-lib/glue	history unavailable (404)
+r-lib/fs	retained
+r-lib/pkgload	retained
+r-lib/roxygen2	retained
+r-lib/pkgdown	retained
+r-lib/usethis	retained
+r-lib/devtools	retained
+r-lib/remotes	retained
+r-lib/processx	retained
+r-lib/callr	retained
+r-lib/withr	retained
+r-lib/pkgbuild	retained
+r-lib/desc	retained
+r-lib/styler	retained
+r-lib/gargle	retained
+r-lib/gh	retained
+r-lib/crayon	retained
+r-lib/covr	retained
+r-lib/magrittr	history unavailable (404)
+rstudio/rmarkdown	retained
+rstudio/bookdown	retained
+rstudio/blogdown	retained
+rstudio/htmltools	retained
+rstudio/htmlwidgets	history unavailable (404)
+rstudio/DT	retained
+rstudio/leaflet	retained
+rstudio/reticulate	retained
+rstudio/renv	retained
+rstudio/rsconnect	retained
+rstudio/pins	non-list response
+rstudio/plumber	retained
+rstudio/crosstalk	only 3 eligible tests
+rstudio/thematic	retained
+rstudio/markdown	retained
+rstudio/sass	retained
+rstudio/shinydashboard	Too few tests commits
+rstudio/shinytest2	retained
+yihui/knitr	retained
+r-spatial/stars	retained
+r-spatial/s2	retained
+r-spatial/spdep	Too few tests commits
+r-spatial/spatialreg	Too few tests commits
+r-spatial/units	history unavailable (404)
+rspatial/terra	retained
+rspatial/raster	retained
+ropensci/skimr	retained
+ropensci/rtweet	non-list response
+ropensci/drake	retained
+ropensci/assertr	non-list response
+ropensci/CoordinateCleaner	retained
+ropensci/RefManageR	retained
+ropensci/rnaturalearth	retained
+ropensci/crew	history unavailable (404)
+ropensci/visdat	retained
+ropensci/tidyhydat	retained
+mlr-org/mlr3measures	retained
+mlr-org/mlr3benchmark	retained
+mlr-org/mlr3filters	retained
+mlr-org/mlr3viz	retained
+mlr-org/mlr3fselect	retained
+mlr-org/mlr3mbo	retained
+mlr-org/mlr3proba	retained
+mlr-org/mlr3extralearners	retained
+mlr-org/bbotk	retained
+mlr-org/mlr3misc	retained
+stan-dev/cmdstanr	retained
+stan-dev/rstantools	retained
+stan-dev/rstan	Too few R commits
+stan-dev/projpred	retained
+stan-dev/shinystan	retained
+rvlenth/emmeans	retained
+glmmTMB/glmmTMB	Too few R commits
+Rdatatable/data.table	retained
+RcppCore/Rcpp	retained
+RcppCore/RcppArmadillo	retained
+tidymodels/tidypredict	retained
+tidymodels/tidymodels	Too few tests commits
+tidyverts/tsibbledata	Too few tests commits
+tidyverts/fable.prophet	history unavailable (404)
+tidyverts/distributional	history unavailable (404)
+business-science/modeltime	retained
+business-science/timetk	retained
+business-science/anomalize	retained
+business-science/sweep	retained
+business-science/tidyquant	retained
+thomasp85/patchwork	retained
+thomasp85/ggraph	Too few tests commits
+thomasp85/ggforce	Too few tests commits
+thomasp85/tidygraph	retained
+thomasp85/gganimate	retained
+thomasp85/scico	Too few tests commits
+thomasp85/farver	retained
+thomasp85/transformr	Too few tests commits
+thomasp85/tweenr	retained
+wilkelab/cowplot	retained
+kassambara/ggpubr	retained
+kassambara/rstatix	retained
+kassambara/factoextra	Too few tests commits
+davidgohel/flextable	retained
+davidgohel/officer	retained
+klmr/box	retained
+slowkow/ggrepel	retained
+ggobi/ggally	retained
+jrnold/ggthemes	retained
+rich-iannone/DiagrammeR	retained
+rich-iannone/pointblank	non-list response
+rich-iannone/blastula	non-list response
+rstudio/pointblank	retained
