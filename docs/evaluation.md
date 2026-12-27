@@ -80,7 +80,7 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
 | [Paired-3 before file-level comparison](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
-| [Current default, paired-13](https://github.com/haiwei971-ui/biostat-diff-audit/tree/559ebbf13bfe81faaaf46d22c79c404be4be04cf) | 32 | 89 | **121/121** | **20/20** | 11/20 |
+| [Current default, paired-14](https://github.com/haiwei971-ui/biostat-diff-audit/tree/383d935121a8e3b700b38e217cdfd7045b289b72) | 32 | 89 | **121/121** | **20/20** | 11/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.
