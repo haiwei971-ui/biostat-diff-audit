@@ -4,7 +4,7 @@ import re
 
 LIMIT = 2_000_000
 LINE_LIMIT = 50_000
-HEADER = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$')
+HEADER = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$', re.ASCII)
 GIT_META = (
     "index ", "old mode ", "new mode ", "new file mode ",
     "deleted file mode ", "similarity index ", "dissimilarity index ",
@@ -54,7 +54,9 @@ def unquote(raw):
             octal = body[i:i+3]
             if len(octal) != 3 or any(c not in "01234567" for c in octal):
                 raise InvalidDiff("Unsupported filename encoding")
-            out.append(int(octal, 8) & 0xFF)
+            if int(octal, 8) > 255:
+                raise InvalidDiff("Unsupported filename encoding")
+            out.append(int(octal, 8))
             i += 3
         elif esc in ESCAPES:
             out.append(ESCAPES[esc])
@@ -87,7 +89,11 @@ def filename(header):
         name = unquote(body[:end+1])
     else:
         name = body.split('\t')[0]
-    if not name or any(ord(c) < 32 or ord(c) == 127 for c in name):
+    return valid_label(name)
+
+
+def valid_label(name):
+    if not name or not name.isprintable():
         raise InvalidDiff("Unsupported filename encoding")
     return name
 
@@ -120,9 +126,7 @@ def git_header_label(line):
         else:
             parts = tail.split(" b/", 1)
             dst = "b/" + parts[1] if len(parts) == 2 else tail
-    if any(ord(c) < 32 or ord(c) == 127 for c in dst):
-        raise InvalidDiff("Unsupported filename encoding")
-    return dst[2:] if dst.startswith("b/") else dst
+    return valid_label(dst[2:] if dst.startswith("b/") else dst)
 
 
 def consume_binary_patch(lines, i):
@@ -141,6 +145,8 @@ def parse(raw):
     lines = raw.decode("utf-8-sig").replace("\r\n", "\n").split("\n")
     if lines[-1] == "":
         lines.pop()
+    if not lines:
+        raise InvalidDiff("Empty diff")
     if len(lines) > LINE_LIMIT or any(len(s) > 32000 or '\r' in s for s in lines):
         raise InvalidDiff("Unsupported line format or size")
     files = i = 0
@@ -153,7 +159,7 @@ def parse(raw):
             i += 1
             while i < len(lines) and lines[i].startswith(GIT_META):
                 if lines[i].startswith(("rename to ", "copy to ")):
-                    meta_label = unquote(lines[i].split(" ", 2)[2])
+                    meta_label = valid_label(unquote(lines[i].split(" ", 2)[2]))
                 i += 1
             if i >= len(lines) or lines[i].startswith("diff --git "):
                 files += 1
@@ -181,7 +187,7 @@ def parse(raw):
         files += 1
         if original == target == "/dev/null" or files > 500:
             raise InvalidDiff("Invalid file pair or too many files")
-        label = clean_label(original, target) or meta_label
+        label = valid_label(clean_label(original, target))
         def language(name):
             return name.rpartition(".")[2].lower() if "." in name else ""
         lang = language(original if target == "/dev/null" else target)
@@ -203,7 +209,11 @@ def parse(raw):
             if not match:
                 raise InvalidDiff("Malformed hunk header")
             heading = lines[i].partition(" @@")[2].strip()
+            if any(v and len(v) > 10 for v in match.groups()):
+                raise InvalidDiff("Hunk coordinates out of range")
             a, n, b, m = (int(v) if v is not None else 1 for v in match.groups())
+            if max(a + max(n-1, 0), b + max(m-1, 0)) > 2_147_483_647:
+                raise InvalidDiff("Hunk coordinates out of range")
             if (a == 0 and n) or (b == 0 and m) or a < prior_old or b < prior_new:
                 raise InvalidDiff("Invalid or overlapping hunk range")
             if (original == "/dev/null" and n) or (target == "/dev/null" and m):

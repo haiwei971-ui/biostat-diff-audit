@@ -57,7 +57,18 @@ class Action(unittest.TestCase):
         self.assertEqual(sarif_doc["version"], "2.1.0")
         self.assertIs(sarif_doc["runs"][0]["properties"]["attention_required"], expected)
         self.assertEqual(len(sarif_doc["runs"][0]["results"]), len(report["observations"]))
+        html = Path(values["report-html"]).read_text()
+        self.assertEqual(html.count("<article"), len(report["observations"]) + report["unverified_callers"])
+        self.assertIn(report["patch_sha256"], html)
+        files = [Path(values["report-" + key]) for key in ("json", "markdown", "sarif", "html")]
+        sums = Path(values["report-checksums"]).read_text().splitlines()
+        self.assertEqual(sums, [hashlib.sha256(f.read_bytes()).hexdigest() + "  " + f.name for f in files])
         return report, sarif_doc
+
+    def test_pin_matches_exact_bytes_or_returns_no_output(self):
+        for digest in ("z" * 64, "0" * 64):
+            self.invoke(fail=True, BSA_PATCH="input example.diff", BSA_PATCH_SHA256=digest)
+        self.invoke(BSA_PATCH="input example.diff", BSA_PATCH_SHA256=hashlib.sha256(self.raw).hexdigest())
 
     def test_no_observation_with_outstanding_work(self):
         old = "    fit = m,\n    value = a,\n    args = b,\n    opt = TRUE,\n    x = 1,\n    y = 2)"

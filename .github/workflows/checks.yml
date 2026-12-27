@@ -54,9 +54,12 @@ jobs:
         id: qc
         with:
           patch: examples/survival.diff
+          expected-patch-sha256: 07287ce93b22b2e9c3a838f140ead1f0fb80a1c8b77a57dbdd7630cc29456d8e
           preset: cdisc
       - name: Verify report files and outputs
         env:
+          HTML_FILE: ${{ steps.qc.outputs.report-html }}
+          SUMS_FILE: ${{ steps.qc.outputs.report-checksums }}
           JSON_FILE: ${{ steps.qc.outputs.report-json }}
           SARIF_FILE: ${{ steps.qc.outputs.report-sarif }}
           MARKDOWN_FILE: ${{ steps.qc.outputs.report-markdown }}
@@ -94,5 +97,24 @@ jobs:
               location = result["locations"][0]["physicalLocation"]
               assert location["artifactLocation"]["uri"] == "file-1"
               assert location["region"]["startLine"] == row["new_line"]
-          print("Checked all nine Action outputs and matched JSON, Markdown and SARIF.")
+          html = path(os.environ["HTML_FILE"]).read_text()
+          assert digest in html and html.count("<article") == 3
+          assert "<script" not in html.lower() and "model.R" not in html
+          sums = path(os.environ["SUMS_FILE"]).read_text().splitlines()
+          files = [path(os.environ[k + "_FILE"]) for k in ("JSON", "MARKDOWN", "SARIF", "HTML")]
+          assert sums == [hashlib.sha256(f.read_bytes()).hexdigest() + "  " + f.name for f in files]
+          print("Checked all eleven Action outputs, including the offline page and digests.")
           PY
+      - name: Check the synthetic report in headless Chrome
+        env:
+          HTML_FILE: ${{ steps.qc.outputs.report-html }}
+        run: |
+          profile="$(mktemp -d "$RUNNER_TEMP/biostat-browser-XXXXXX")"
+          chrome=(google-chrome --headless --disable-background-networking --disable-gpu --user-data-dir="$profile")
+          url="$(python3 -I -c 'import os, pathlib; print(pathlib.Path(os.environ["HTML_FILE"]).as_uri())')"
+          timeout 45s "${chrome[@]}" --window-size=390,844 --dump-dom "$url" > "$profile/mobile.html"
+          grep -q 'Changes need review' "$profile/mobile.html"
+          grep -q 'BSA-17' "$profile/mobile.html"
+          grep -q 'id="evidence"' "$profile/mobile.html"
+          timeout 45s "${chrome[@]}" --print-to-pdf="$profile/qc.pdf" "$url"
+          test -s "$profile/qc.pdf"

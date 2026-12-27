@@ -44,7 +44,17 @@ def verify():
         for data in (b"", b"invalid patch", b"\xff"):
             error = json.loads(run("--format", "json", data=data, code=2))
             assert error["status"] == "error"
-        print("Installed CLI verified across JSON, Markdown, SARIF and rejected input.")
+        message = run("--report-dir", "trial", "--patch-sha256", report["patch_sha256"],
+                      "--fail-on", "attention", code=1)
+        assert "review 3" in message and "Saved report.html" in message
+        root = Path(tmp) / "trial"
+        html = (root / "report.html").read_text(encoding="utf-8")
+        assert html.count("<article") == 3 and report["patch_sha256"] in html
+        for name in ("report.json", "report.sarif", "qc.md", "SHA256SUMS"):
+            assert (root / name).is_file()
+        assert "new report directory" in run("--report-dir", "trial", code=2)
+        assert "mismatch" in run("--patch-sha256", "0" * 64, code=2)
+        print("Installed CLI verified across four reports, summary, exit codes and rejected input.")
 
 
 if __name__ == "__main__":

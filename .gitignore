@@ -5,3 +5,14 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+
+# Extra guard for local review materials. Keep these outside the checkout.
+qc-run*/
+Harvey-1000-*.html
+Harvey-1000-*.json
+Harvey-1000-Coordinator*.zip
+private-C.html
+/key.json
+/first.json
+/disputes.json
+/human-score.json

@@ -1,5 +1,4 @@
 """Composite Action entry point. Inputs are data, never shell commands."""
-import json
 import os
 from pathlib import Path
 import sys
@@ -10,7 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from biostat_audit import audit
 from biostat_audit.__main__ import markdown
-from biostat_audit.patch import LIMIT, parse as parse_patch
+from biostat_audit.inputs import read_local, check_patch
+from biostat_audit.patch import parse as parse_patch
+from biostat_audit.reporting import write_bundle
 from biostat_audit.repository import diff_commits
 from biostat_audit.sarif import sarif
 
@@ -32,10 +33,10 @@ def build(env):
         candidate = (workspace / name).resolve(strict=True)
         if not candidate.is_relative_to(workspace) or not candidate.is_file():
             raise ValueError("Invalid patch")
-        with candidate.open("rb") as stream:
-            raw = stream.read(LIMIT + 1)
+        raw = read_local(candidate)
     else:
         raw, comparison = diff_commits(workspace, base, head or "HEAD", whole_file=whole == "true")
+    check_patch(raw, env.get("BSA_PATCH_SHA256") or None)
     report = audit(raw, preset=env.get("BSA_PRESET") or None,
                    strict_context=whole == "true" or strict == "true")
     if comparison:
@@ -54,13 +55,13 @@ def main():
         root = Path(tempfile.mkdtemp(prefix="biostat-", dir=os.environ["RUNNER_TEMP"])).resolve()
         if "\n" in str(root) or "\r" in str(root):
             raise ValueError("Invalid output directory")
+        root = root / "review"
         json_path = root / "report.json"
         md_path = root / "qc.md"
         sarif_path = root / "report.sarif"
-        content = markdown(report) + "\n"
-        json_path.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n", encoding="utf-8")
-        md_path.write_text(content, encoding="utf-8")
-        sarif_path.write_text(json.dumps(sarif_doc, allow_nan=False, indent=2) + "\n", encoding="utf-8")
+        rendered = markdown(report)
+        write_bundle(root, report, rendered, sarif_doc)
+        content = rendered + "\n"
         pending = report["unverified_callers"]
         attention = report["attention_required"]
         if len(content.encode("utf-8")) > 900_000:
@@ -72,15 +73,16 @@ def main():
         outputs = {"status": report["status"], "needs-context": str(report["needs_context"]).lower(),
                    "unverified-callers": pending, "attention-required": str(attention).lower(),
                    "observation-count": len(report["observations"]), "patch-sha256": report["patch_sha256"],
-                   "report-json": json_path, "report-markdown": md_path, "report-sarif": sarif_path}
+                   "report-json": json_path, "report-markdown": md_path, "report-sarif": sarif_path,
+                   "report-html": root / "report.html", "report-checksums": root / "SHA256SUMS"}
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
             for key, value in outputs.items():
                 print(f"{key}={value}", file=stream)
         print(f"Biostat QC · {report['status']} · {len(report['observations'])} observations · "
               f"{pending} unverified callers")
         return 0
-    except (OSError, ValueError, KeyError, RecursionError, OverflowError):
-        print("::error::Biostat review failed. Check input mode, local revisions, diff, limits and preset.")
+    except (OSError, ValueError, KeyError, RuntimeError, OverflowError):
+        print("::error::Biostat review failed. Check input mode, local revisions, diff, expected SHA-256, limits and preset.")
         return 2
 
 

@@ -1,6 +1,6 @@
 """Strict loader for reviewer-supplied JSON policy files."""
 import json
-from pathlib import Path
+from .inputs import read_local
 
 POLICY_LIMIT = 65_536
 KEYS = {
@@ -24,8 +24,7 @@ def _unique_object(pairs):
 
 def load_policy(path):
     """Read a small UTF-8 JSON object mapping policy names to non-empty string lists."""
-    with Path(path).open("rb") as stream:
-        raw = stream.read(POLICY_LIMIT + 1)
+    raw = read_local(path, POLICY_LIMIT)
     if len(raw) > POLICY_LIMIT:
         raise ValueError("Policy file exceeds size limit")
     data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)

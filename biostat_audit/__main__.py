@@ -1,12 +1,15 @@
 """Print an advisory report. Never execute source or open paths found in a diff."""
 import argparse
-import json
+import os
 import sys
 from pathlib import Path
 
 from . import __version__
 from .audit import audit
-from .patch import LIMIT, parse as parse_patch
+from .inputs import read_local, check_patch
+from .patch import InvalidDiff, LIMIT, parse as parse_patch
+from .reporting import as_json, summary, write_bundle
+from .report_html import html_report
 from .policy import load_policy
 from .repository import diff_commits
 from .qc import checklist
@@ -87,11 +90,34 @@ def markdown(report):
     return "\n".join(lines)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+ERRORS = {
+    "input_file": "Use a readable regular patch file or pipe a diff to stdin with -.",
+    "repository": "Check the trusted Git root, both local commits and a nonempty diff within the size limit.",
+    "patch_limit": "Split the diff into complete file changes of at most 2,000,000 bytes each.",
+    "empty_patch": "Empty patch. Check the two revisions and regenerate the diff.",
+    "patch_digest": "Patch SHA-256 mismatch or invalid digest. Verify the exact bytes against the trusted original.",
+    "patch_format": "Regenerate a UTF-8 unified diff. Check headers, hunk counts, file names and line limits.",
+    "source": "Check the target R file, its SHA-256 and alignment with every hunk of one modified file.",
+    "policy": "Check the UTF-8 JSON policy, scope names and overrides. Policy files are limited to 65,536 bytes.",
+    "analysis": "Review failed. Check the patch and retry with smaller complete file changes.",
+    "sarif_paths": "Use repository-relative paths without traversal or omit --sarif-paths.",
+    "report_dir": "Choose a new report directory under an existing writable parent and check free space.",
+}
+
+
+def _run():
+    parser = argparse.ArgumentParser(
+        prog="biostat-diff-audit", description=__doc__, allow_abbrev=False,
+        epilog="Example: python3 -m biostat_audit examples/survival.diff --report-dir qc-run. "
+               "Exit 0 on success, 1 for an explicit --fail-on match, 2 on error.")
     parser.add_argument("--version", action="version", version=f"biostat-diff-audit {__version__}")
     parser.add_argument("patch", nargs="?", help="UTF-8 unified diff, or - for stdin")
-    parser.add_argument("--format", choices=("json", "markdown", "sarif"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "sarif", "html", "summary"),
+                        help="Stdout format. Markdown by default, summary with --report-dir")
+    parser.add_argument("--report-dir", type=Path, help="Create a new private directory with four reports and digests")
+    parser.add_argument("--patch-sha256", help="Check exact diff bytes against a trusted SHA-256 before scanning")
+    parser.add_argument("--fail-on", choices=("review", "attention"),
+                        help="Exit 1 on review findings or on any pending work, including incomplete coverage")
     parser.add_argument("--policy", type=Path, help="Trusted JSON policy file defining scope lists")
     parser.add_argument("--sarif-paths", action="store_true",
                         help="Include relative patch paths in SARIF artifactLocation.uri (opt-in)")
@@ -111,7 +137,7 @@ def main():
     parser.add_argument("--head", help="Target commit for --repo, defaults to HEAD")
     parser.add_argument("--preset", choices=("cdisc",), help="Review statistical dataset references")
     parser.add_argument("--local-index", action="store_true",
-                        help="Print local file_index-to-path mapping to stderr (never stored in report)")
+                        help="Print local file_index-to-path mapping to stderr (does not enable --sarif-paths)")
     args = parser.parse_args()
     if args.repo is not None:
         if args.patch is not None or not args.base:
@@ -122,53 +148,98 @@ def main():
         parser.error("--after-image and --after-sha256 must be used together")
     if args.after_image is not None and (args.repo or args.strict_context):
         parser.error("--after-image requires default patch mode")
+    if args.sarif_paths and args.format != "sarif" and args.report_dir is None:
+        parser.error("--sarif-paths requires --format sarif or --report-dir")
+    if args.patch is None and args.repo is None and sys.stdin.isatty():
+        parser.print_help(sys.stderr)
+        return 2
+    mode = args.format or ("summary" if args.report_dir else "markdown")
     comparison = None
+    stage = "input_file"
     try:
         if args.repo is not None:
+            stage = "repository"
             raw, comparison = diff_commits(args.repo, args.base, args.head or "HEAD",
                                            whole_file=args.whole_file)
         elif args.patch in (None, "-"):
             raw = sys.stdin.buffer.read(LIMIT + 1)
         else:
-            with Path(args.patch).open("rb") as stream:
-                raw = stream.read(LIMIT + 1)
+            raw = read_local(args.patch)
+        stage = "patch_limit"
+        if len(raw) > LIMIT:
+            raise ValueError
+        stage = "empty_patch"
+        if not raw.removeprefix(b"\xef\xbb\xbf").strip():
+            raise ValueError
+        stage = "patch_digest"
+        check_patch(raw, args.patch_sha256)
+        stage = "patch_format"
+        raw.decode("utf-8-sig")
         image = None
         if args.after_image is not None:
-            with args.after_image.open("rb") as stream:
-                image = stream.read(LIMIT + 1)
+            stage = "source"
+            image = read_local(args.after_image)
+        stage = "policy"
         policy_file = load_policy(args.policy) if args.policy is not None else {}
         supplied = dict(roots=args.protected_root, frames=args.frame, denominators=args.denominator,
                         columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
         merged = {**policy_file, **{k: v for k, v in supplied.items() if v is not None}}
+        stage = "source" if image is not None else "policy" if merged else "analysis"
         report = audit(raw, strict_context=args.strict_context or args.whole_file,
                        preset=args.preset, after_image=image, after_sha256=args.after_sha256, **merged)
         if comparison:
             report["comparison"] = comparison
-        if args.local_index or (args.format == "sarif" and args.sarif_paths):
-            file_uris = {}
-            seen = set()
+        labels = {}
+        if args.local_index or args.sarif_paths:
             for hunk in parse_patch(raw):
-                if hunk.file_id not in seen:
-                    seen.add(hunk.file_id)
-                    file_uris[hunk.file_id] = hunk.label
-                    if args.local_index:
-                        print(f"# file {hunk.file_id}\t{hunk.label}", file=sys.stderr)
+                labels.setdefault(hunk.file_id, hunk.label)
+        if mode == "sarif" or args.report_dir:
+            stage = "sarif_paths" if args.sarif_paths else "analysis"
+            document = sarif(report, file_uris=labels if args.sarif_paths else None)
+        stage = "analysis"
+        if mode == "json":
+            output = as_json(report)
+        elif mode == "sarif":
+            output = as_json(document)
+        elif mode == "summary":
+            output = summary(report)
+        elif mode == "html":
+            output = html_report(report)
         else:
-            file_uris = None
-        if args.format == "sarif":
-            output = sarif(report, file_uris=file_uris)
-    except (ValueError, OSError, RecursionError, OverflowError):
-        report = {"status": "error", "message": "Check the repository, commits, nonempty text diff, size limits and policy."}
-        if args.after_image is not None:
-            report["message"] = "Check the patch, R after-image, digest, size limits and policy."
-        output = report
-    if args.format == "json":
-        print(json.dumps(report, indent=2, allow_nan=False))
-    elif args.format == "sarif":
-        print(json.dumps(output, indent=2, allow_nan=False))
-    else:
-        print(markdown(report))
-    return 2 if report["status"] == "error" else 0
+            output = markdown(report)
+        if args.report_dir:
+            stage = "report_dir"
+            write_bundle(args.report_dir, report, markdown(report), document)
+            if mode == "summary":
+                output += "\nSaved report.html, qc.md, report.json, report.sarif and SHA256SUMS."
+    except (ValueError, OSError, RuntimeError, OverflowError) as exc:
+        if isinstance(exc, InvalidDiff):
+            stage = "patch_format"
+        error = {"status": "error", "code": stage, "message": ERRORS[stage]}
+        print(as_json(error) if mode in ("json", "sarif") else markdown(error))
+        return 2
+    if args.local_index:
+        for index, label in labels.items():
+            print(f"# file {index}\t{label}", file=sys.stderr)
+    print(output)
+    return int((args.fail_on == "review" and report["status"] == "review")
+               or (args.fail_on == "attention" and report["attention_required"]))
+
+
+def main():
+    # An HTML or Markdown file redirected from a non-UTF-8 terminal must stay readable.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+    try:
+        status = _run()
+        sys.stdout.flush()
+        return status
+    except OSError:
+        # A closed consumer or full output device is never a successful scan.
+        with open(os.devnull, "w") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        return 2
 
 
 if __name__ == "__main__":

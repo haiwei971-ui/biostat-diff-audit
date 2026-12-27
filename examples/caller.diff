@@ -1,0 +1,10 @@
+--- a/example.R
++++ b/example.R
+@@ -20,6 +20,7 @@ fit <- function(
+     fit = m,
+     value = a,
+     args = b,
++    .options.future = list(seed = TRUE),
+     opt = TRUE,
+     x = 1,
+     y = 2)
