@@ -5,6 +5,11 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+- Record the [first blind replay on 1,000 new patches](docs/holdout7.md) with the scanner frozen. Original patches matched 800/1,000 whole-file observation lists, including 757 empty pairs. Among nonempty pairs on either side, 43/243 matched.
+- Add a locked sample, independent Git replay and a two-reader scoring workflow. Independent human judgments are pending.
+
+### Second 500-patch regression
+
 - Recover the remaining 43 R hunks using `paired-11` and preserve ambiguous write destinations across hunks. The [current regression](docs/holdout6-recovery.md) matches 500/500 ordered observation lists and 458/500 lists when pending caller checks are included.
 - Expose `unverified_callers` in JSON and SARIF. Retain 43 earlier scope questions as specific QC tasks with the original old and new lines.
 
