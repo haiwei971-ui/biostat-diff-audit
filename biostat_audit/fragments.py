@@ -9,7 +9,7 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import (r_blocks, r_boundaries, r_edges, r_extensions, r_frames, r_guards, r_paired, r_rules,
+from . import (r_blocks, r_boundaries, r_cuts, r_edges, r_extensions, r_frames, r_guards, r_paired, r_rules,
                r_sequences, r_test_edges, r_test_runs, r_tolerance, r_widget_edges)
 
 
@@ -530,7 +530,18 @@ def recover(hunk, extract):
         try:
             plan, scope = _plan(hunk, extended=True)
         except SyntaxError:
-            plan, scope = paired_fallback(hunk), None
+            try:
+                plan, scope = paired_fallback(hunk), None
+            except SyntaxError:
+                left, right = hunk.old.split("\n"), hunk.new.split("\n")
+                try:
+                    lead, tail = edges(hunk, left, right)
+                except SyntaxError:
+                    short, long = sorted((left, right), key=len)
+                    r_edges.require(min(hunk.old_start, hunk.new_start) > 1 and
+                                    len(short) >= 3 and long[:len(short)] == short)
+                    lead, tail = len(short), 0
+                return r_cuts.recover(hunk, lead, tail, extract)
             if plan.method in ("r-member-fields", "r-clipped-fields"):
                 scope = (r_extensions.HIDDEN, min(hunk.added, default=None), min(hunk.removed, default=None))
 

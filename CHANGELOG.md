@@ -5,6 +5,11 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+- Recover the remaining 43 R hunks using `paired-11` and preserve ambiguous write destinations across hunks. The [current regression](docs/holdout6-recovery.md) matches 500/500 ordered observation lists and 458/500 lists when pending caller checks are included.
+- Expose `unverified_callers` in JSON and SARIF. Retain 43 earlier scope questions as specific QC tasks with the original old and new lines.
+
+### First 500-patch regression
+
 - Restore 14 environment checks in cropped R tests with `paired-10`. Preserve a possible warning-handler transfer as a manual caller check with both line numbers.
 - Record the [500-patch regression](docs/holdout6-regression.md) separately from the [first blind result](docs/holdout6.md). The scanner parsed 1,003/1,046 hunks, matched 45/45 review items and agreed on 437/500 complete lists.
 

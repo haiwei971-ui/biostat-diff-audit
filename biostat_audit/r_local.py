@@ -3,11 +3,13 @@
 Only edits with no emitted rule facts qualify. Specific manual checks replace
 the generic scope question. A caller is never inferred from the edit alone.
 """
-from . import r_rules as r
+from . import r_cuts, r_options, r_rules as r
 from .r_edges import delimiters, require
 from .r_peers import changes, words
 
 CHECKS = {
+    **r_cuts.TASKS,
+    **r_options.CHECKS,
     "warning-handler-transfer": "Trace both warning handlers and check which additional calls can now skip tests.",
     "literal-name": "Check the added literal name against the complete registry and its consumer.",
     "widget-style": "Check that the enclosing widget loads the stylesheet alongside its script.",

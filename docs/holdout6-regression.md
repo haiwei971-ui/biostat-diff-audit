@@ -4,7 +4,7 @@
 
 All **45 whole-file review items** now appear at the same locations in short patches. The complete ordered observations agree on **437 of 500** patches. The remaining 63 differences concern requests for context. These 500 patches guided the changes to the scanner. Only the [first replay](holdout6.md) was blind.
 
-[Aggregate and digests](../evaluation/holdout6-regression.json) · [Replay code](../evaluation/regression500.py) · [Sampling protocol](../evaluation/holdout6.md) · [First aggregate](../evaluation/holdout6-summary.json)
+[Aggregate and digests](../evaluation/holdout6-regression.json) · [Archived replay code](https://github.com/haiwei971-ui/biostat-diff-audit/blob/fe264a5b22052c01940b06526d81d392ed0c5dd1/evaluation/regression500.py) · [Sampling protocol](../evaluation/holdout6.md) · [First aggregate](../evaluation/holdout6-summary.json)
 
 ## What changed
 
@@ -43,7 +43,7 @@ This measures consistency between two inputs to one scanner. Independent reviewe
 
 ## Reproduce privately
 
-Use the [archived first-run checkout](https://github.com/haiwei971-ui/biostat-diff-audit/tree/a2a6ec974dc43b85e66ee6a160b85322584c02a6) and its [cache instructions](holdout6.md#reproduce-privately) to obtain the original files. Keep the cache outside the repository. From the checkout containing this regression, run the following with the same absolute cache path.
+Use the [archived first-run checkout](https://github.com/haiwei971-ui/biostat-diff-audit/tree/a2a6ec974dc43b85e66ee6a160b85322584c02a6) and its [cache instructions](holdout6.md#reproduce-privately) to obtain the original files. Keep the cache outside the repository. For the [latest regression and manual comparison](holdout6-recovery.md), use the current evaluator. To reproduce the 437/500 result, switch to the [paired-10 checkout](https://github.com/haiwei971-ui/biostat-diff-audit/tree/fe264a5b22052c01940b06526d81d392ed0c5dd1) and run the following with the same absolute cache path.
 
 ```bash
 python3 -B -m evaluation.regression500 "$cache" --check --git \

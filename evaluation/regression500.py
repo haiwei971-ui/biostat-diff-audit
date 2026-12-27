@@ -12,7 +12,7 @@ from .blind500 import (HERE, LOCK, capture, checked_inputs, digest, encoded, man
 # SHA-256 over ordered [ID, original digest, expanded digest, strict prediction]
 # rows taken from the sealed first predictions, including all observation fields.
 STRICT = "def197c3ebb79f6b2235e127d3ce8d0584d77bcd4239c34231f75f774a8359e1"
-POLICY = "af5e1e97dde6380b3782d59df1750e634e6eb2188f7d0c724ac1d00892110785"
+POLICY = "1246cc3e89b063fdf8d9d2118f0eaaad8444b8e3253f524cbb6f982bb038ce91"
 
 
 def strict_record(rows):
@@ -48,7 +48,7 @@ def transitions(first, current, mode):
                 matched_on_first_active=fixed_matches)
 
 
-def scan(cache):
+def scan(cache, checks=None):
     for case, expected, raw, full in checked_inputs(cache, manifest()):
         image = (cache / (case["sha"] + ".source")).read_bytes()
         row = dict(id=case["id"], patch=case["patch_sha256"], expanded_sha256=digest(full))
@@ -61,10 +61,16 @@ def scan(cache):
             if name == "original" and report["policy_sha256"] != POLICY:
                 raise ValueError("Regression policy changed")
             row[name] = capture(report)
+            pending = [t for t in report["boundary_recovery"] if t.get("caller_verified") is False]
+            if report["unverified_callers"] != len(pending):
+                raise ValueError("Missing caller checks")
+            if checks is not None:
+                checks[name].append(pending)
             for item in report["boundary_recovery"]:
                 if "qc_check" in item:
                     properties = sarif(report)["runs"][0]["properties"]
-                    if (item not in properties["boundary_recovery"]
+                    if (properties["unverified_callers"] != len(pending)
+                            or item not in properties["boundary_recovery"]
                             or item["qc_check"] not in markdown(report)):
                         raise ValueError("Missing manual QC task")
         yield row
@@ -86,6 +92,27 @@ def aggregate(rows):
                 original=details("original"), assisted=details("assisted"))
 
 
+def manual_comparison(rows, checks):
+    """Also measure agreement when comparing outstanding caller work."""
+    result = {"checks_sha256": digest(encoded(checks))}
+    for mode in ("original", "assisted"):
+        active = same = unresolved = scope_files = 0
+        for row, source, reference in zip(rows, checks[mode], checks["expanded"], strict=True):
+            a, b = row[mode], row["expanded"]
+            if len(source) != a["caller_checks"] or len(reference) != b["caller_checks"]:
+                raise ValueError("Caller count differs")
+            if a["observations"] or b["observations"] or source or reference:
+                active += 1
+            same += a["observations"] == b["observations"] and source == reference
+            count = sum(bool(item.get("unverified_scope")) for item in source)
+            unresolved += count
+            scope_files += count > 0
+        result[mode] = dict(scope_tasks=unresolved, scope_files=scope_files,
+                            observations_and_checks_equal=same,
+                            active_with_checks=active, active_matches_with_checks=same-len(rows)+active)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
@@ -94,12 +121,14 @@ def main():
     parser.add_argument("--git", action="store_true")
     args = parser.parse_args()
     first = verify_first(args.first) if args.first else None
-    rows = list(scan(args.cache))
+    checks = {mode: [] for mode in ("original", "assisted", "expanded")}
+    rows = list(scan(args.cache, checks))
     result = aggregate(rows)
+    result["manual"] = manual_comparison(rows, checks)
     if first is not None:
         result["paired"] = {m: transitions(first, rows, m) for m in ("original", "assisted")}
     if args.check:
-        expected = read(HERE / "holdout6-regression.json")
+        expected = read(HERE / "holdout6-recovery.json")
         if first is None:
             expected.pop("paired")
         if result != expected:

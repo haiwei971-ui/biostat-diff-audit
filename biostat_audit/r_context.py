@@ -416,11 +416,33 @@ def repeated_guards(parts):
         group[0][0].matches = [(None, new, True) for _, _, new in group]
 
 
+def ambiguous_writes(parts):
+    """Do not assign a preceding write locally when several sites compete."""
+    def groups(attr, edits):
+        result = defaultdict(list)
+        for i, p in enumerate(parts):
+            for fact in getattr(p, attr):
+                if fact.rule == "BSA-10" and fact.value is None and fact.start in getattr(p.hunk, edits):
+                    result[fact.key].append((i, fact))
+        return result
+
+    prior, current = groups("before", "removed"), groups("after", "added")
+    for key, candidates in current.items():
+        if (not prior[key] or max(len(prior[key]), len(candidates)) < 2 or
+                len({i for i, _ in prior[key]+candidates}) < 2):
+            continue
+        for i, fact in candidates:
+            p = parts[i]
+            p.matches = [(None, b, True) if b is fact and (a is None or a.value is None)
+                         else (a, b, ambiguous) for a, b, ambiguous in p.matches]
+
+
 def resolve(parts):
+    ambiguous_writes(parts)
     repeated_guards(parts)
     # Cross-hunk title and argument matching requires lexically complete
     # raw strings, including when a local plan recovered an opaque edge.
-    if any(p.method in ("r-string-end", "r-markup-literal", "r-widget-script-start",
+    if any(p.method in ("r-script-edge", "r-string-end", "r-markup-literal", "r-widget-script-start",
                         "r-widget-script-end", "r-widget-bindings") for p in parts):
         return
     if sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2:

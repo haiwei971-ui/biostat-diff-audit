@@ -6,11 +6,11 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
-from . import (fragments, patch, presets, python_rules, r_context, r_diagnostics, r_guards,
-               r_local, r_peers, r_rules, r_windows)
+from . import (fragments, patch, presets, python_rules, r_context, r_cuts, r_diagnostics, r_guards,
+               r_local, r_options, r_peers, r_rules, r_windows)
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-10"
+RECOVERY = "paired-11"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -220,7 +220,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-7"
+        policy["file_evidence"] = "r-context-8"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {
@@ -256,7 +256,10 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 old, new, method, scope = fragments.recover(hunk, extract)
         except (SyntaxError, RecursionError, ValueError, OverflowError):
             return None
-        return r_context.Analysis(hunk, old, new, list(match(old, new, hunk)), method, scope)
+        part = r_context.Analysis(hunk, old, new, list(match(old, new, hunk)), method, scope)
+        if method in r_cuts.TASKS:
+            part.evidence = method
+        return part
 
     grouped_sources = False
 
@@ -269,6 +272,20 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             record["after_sha256"] = after_sha256
         for _, group in groupby(hunks, key=lambda h: h.file_id):
             rows = [(h, analyze(h)) for h in group]
+            if not strict_context and rows[0][0].language == "r":
+                for i in range(1, len(rows)):
+                    first, last = rows[i-1][0], rows[i][0]
+                    if rows[i-1][1] or rows[i][1] or "expect_identical" not in first.old:
+                        continue
+                    try:
+                        recovered = r_cuts.vector_pair(first, last, extract_r)
+                    except (SyntaxError, ValueError, KeyError, IndexError, OverflowError, RecursionError):
+                        continue
+                    for j, peer, (old, new) in ((i-1, i, recovered[0]), (i, i-1, recovered[1])):
+                        h = rows[j][0]
+                        part = r_context.Analysis(h, old, new, list(match(old, new, h)), "r-test-vector",
+                                                  evidence="r-test-vector", peer_hunks=(peer,))
+                        rows[j] = h, part
             if not strict_context and rows[0][0].language == "r" and all(part for _, part in rows):
                 parts = [part for _, part in rows]
                 if len(parts) > 1:
@@ -279,6 +296,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                     r_windows.complete(parts, lines, extract_r, match)
                     grouped_sources = r_windows.group_sources(parts, match)
                 r_local.resolve(parts)
+                r_options.resolve(parts, r_local.fields)
                 r_guards.relocation(parts)
             yield from rows
 
@@ -330,6 +348,8 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 recovery["verified_prefix_lines"] = part.prefix_lines
             if part.evidence:
                 recovery["evidence"] = part.evidence
+                if part.evidence in r_options.CHECKS:
+                    recovery["unverified_scope"] = True
                 if part.evidence in r_local.CHECKS:
                     recovery.update(caller_verified=False, qc_check=r_local.CHECKS[part.evidence])
                 if part.peer_hunks:
@@ -383,6 +403,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 emit(rule, *result, current.start, prior.start if prior else None)
     if grouped_sources:
         record["observations"].sort(key=lambda o: o["rule"] not in r_context.SURVIVAL)
+    # Consumers can see an outstanding check even when the rule list is empty.
+    record["unverified_callers"] = sum(item.get("caller_verified") is False
+                                       for item in record["boundary_recovery"])
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses
