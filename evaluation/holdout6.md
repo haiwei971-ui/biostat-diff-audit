@@ -19,3 +19,17 @@ Use a patch-level extension of [the independent review process](../docs/independ
 Two independent reviewers each see all 500 original diff bodies, in separate random orders with opaque IDs. Withhold project headers, commit messages, results, prevalence and each other's decisions. Source text can still contain clues. Do not execute the text, look up projects or use automated predictions. Record a reviewer code, decision, rationale, seconds and a primary R rule for positive decisions. Mark `needs_context` when missing evidence prevents a decision, and `no_signal` for no relevant change. Record independent judgments before comparing. Send exactly the label or primary-rule disagreements to a third reviewer without labels or predictions. Keep the crosswalk, patch text, individual predictions, labels and rationales private. Verify identities and independence outside the scorer.
 
 Lock both complete ballots and any adjudications before joining to the first predictions. Report initial agreement, adjudications, excluded human uncertainties and eligible denominators. A scanner `review` is positive, including mixed reports. Both `no_signal` and context-only reports count as unflagged in the primary analysis. Report context-only cases separately. Use FN / (TP + FN) for the miss rate and FP / (FP + TN) for the false-positive rate. Undefined denominators stay null. Report uncertainty by resampling whole projects. Do not estimate either error rate from scanner self-agreement or from incomplete labels.
+
+## Locked selection
+
+[Five ordered shards](holdout6/) contain 500 different commits in 50 projects and 363 project/file pairs. The concatenated SHA-256 in filename order is `5c7e3a4bf913979a195c4b1a7c987fdfead8efa6e275c55c525e1d0738defeec`. Even after the file headers are removed, the 500 diff bodies are distinct. Before-image hashes have 498 distinct values, after-image hashes have 500. Each blob was checked against its Git object ID. Both normalized endpoints were reconstructed before scoring. All seven previous manifests were checked for overlap.
+
+| Candidate | Reason | Final project |
+| --- | --- | --- |
+| pharmaverse/admiralvaccines | Commit list returned 404 | r-lib/vctrs |
+| ddsjoberg/ggsurvfit | Empty R history under the path and cutoff | r-lib/rlang |
+| kassambara/survminer | Three eligible tests, entire group of nine set aside | r-lib/waldo |
+| broom-mixed/broom.mixed | Commit list returned 404 | rstudio/bslib |
+| DavisVaughan/clock and DavisVaughan/slider | Moved repositories | r-lib/clock and r-lib/slider |
+
+The [replay](blind500.py) checks the sample before each scan. The [human scorer](blind_labels.py) pins a digest of three randomized private assignments. A and B are complete rounds. C is used only for adjudication. No reviewer has been assigned or certified by this software.

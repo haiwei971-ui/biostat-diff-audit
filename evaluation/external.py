@@ -39,7 +39,13 @@ def manifest(holdout2=False, *, holdout3=False, holdout4=False, holdout5=False):
 
 
 def external_inputs(cache, holdout2=False, *, holdout3=False, holdout4=False, holdout5=False):
-    for case in manifest(holdout2, holdout3=holdout3, holdout4=holdout4, holdout5=holdout5):
+    cases = manifest(holdout2, holdout3=holdout3, holdout4=holdout4, holdout5=holdout5)
+    yield from checked_inputs(cache, cases)
+
+
+def checked_inputs(cache, cases):
+    """Validate a pre-locked selection before yielding its paired diff inputs."""
+    for case in cases:
         sha = case["sha"]
         data = read(cache / (sha + ".json"))
         if data["sha"] != sha or [p["sha"] for p in data["parents"]] != [case["parent"]]:
