@@ -4,7 +4,7 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文说明](docs/review.zh-CN.md) · [1,000-patch blind replay](docs/holdout7.md) · [500-patch regression and QC tasks](docs/holdout6-recovery.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文说明](docs/review.zh-CN.md) · [1,000-patch regression](docs/holdout7-regression.md) · [1,000-patch blind replay](docs/holdout7.md) · [500-patch regression and QC tasks](docs/holdout6-recovery.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Try the survival QC example
 
@@ -128,7 +128,7 @@ R also recognizes simple subset and dplyr::filter predicates. A time field such 
 
 ## Default-context diffs
 
-For incomplete hunks the default `paired-11` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, piped calls, named literal fields, rows of string literals, method lists, adjacent tests, first-line test guards, renamed and nested tests, terminal conditional blocks and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
+For incomplete hunks the default `paired-12` mode compares syntax on both sides of the patch. It handles cropped R argument lists, function signatures and bodies, selected package qualifiers, piped calls, named literal fields, rows of string literals, method lists, adjacent tests, first-line test guards, renamed and nested tests, terminal conditional blocks and some function splits. It also handles indented Python suites and numeric sequences. It keeps the edited lines and their original coordinates. It never opens paths from the diff.
 
 Inspect `unverified_callers` in JSON or SARIF run properties even when `status` is `no_signal`. Each pending entry in `boundary_recovery` has `caller_verified: false`. Some now carry `unverified_scope: true` and a specific task in place of a generic scope observation. The Markdown checklist lists these tasks by hunk. An omitted caller may change the interpretation of a recovered edit.
 
@@ -185,18 +185,20 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | GitHub three-line patches, strict | 32/121 | 2/20 |
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/b02234c6e0371b27131e82c2f3b1becc8e2296ce) | 73/121 | 5/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 102/121 | 14/20 |
-| Current default, paired-11 | **121/121** | **20/20** |
+| Current default, paired-12 | **121/121** | **20/20** |
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
 On these 20 development files, short patches and whole files agreed on every top-level status, context flag and `review` location. Ordered observations including context prompts matched on **19/20** patches alone and **20/20** with verified source assistance. Eleven files requested additional context in both modes.
 
 On [1,000 fresh R patches from 100 other projects](docs/holdout7.md), the frozen scanner parsed **1,526/1,765** short hunks. Ordered observations matched strict whole-file input on **800/1,000** patches. Both lists were empty in 757 cases. When either list had entries, **43/243** matched. Review rules and lines agreed in **24/32** cases with reviews on either side. The strict scan itself parsed 996/1,000 files completely. Human accuracy metrics are pending.
 
+After development on those same 1,000 patches, [paired-12](docs/holdout7-regression.md) parsed **1,761/1,765** short hunks and matched **47/47** whole-file review items. It raised one additional review. Ordered observations agreed on **976/1,000** changes, including 921 empty pairs. Including unresolved caller checks gives **800/1,000**. Check `unverified_callers` even if the report has no observations. There were 262 outstanding checks across 183 patches.
+
 The [first blind replay of 500 new patches](docs/holdout6.md) from 50 other R projects parsed **834/1,046** short hunks. Complete observation lists agreed on **342/500** patches, including 311 empty pairs. Among patches with observations on either side, **31/189** matched. Short input retained 31 of 45 whole-file review items. Independent human labeling is pending, so miss and false-positive rates remain unknown.
 
 After development on these same patches, [the first regression](docs/holdout6-regression.md) parsed **1,003/1,046** hunks and matched **45/45** review items across 27 patches. Full lists agreed on **437/500** patches, including 393 empty pairs. On the original 189 active patches, **126/189** now agree. One possible warning-handler transfer still needs a manual caller check. At that stage 63 differences concerned context requests.
 
-The [current regression](docs/holdout6-recovery.md) parsed **1,046/1,046** hunks. The ordered observation lists agree on **500/500** patches, including **455 empty pairs**. Comparing outstanding caller checks as well gives **458/500**. Short input still requires 60 checks on 42 patches, including 43 generic scope questions that became specific manual tasks. These results measure agreement with the same scanner on whole files. Independent human review is pending.
+The [second 500-patch regression](docs/holdout6-recovery.md) parsed **1,046/1,046** hunks. The ordered observation lists agree on **500/500** patches, including **455 empty pairs**. Comparing outstanding caller checks as well gives **458/500**. Short input still requires 60 checks on 42 patches, including 43 generic scope questions that became specific manual tasks. These results measure agreement with the same scanner on whole files. Independent human review is pending.
 
 On the [first run across 200 patches from 20 unseen projects](docs/holdout5.md), the default scanner parsed **322/436 hunks** and matched **137/200** complete observation lists. Of 197 matching review lists, 188 were empty. Nine of the 12 patches with reviews matched exactly on review locations. Two short patches missed test guards and one classified four ambiguous calls as reviews.
 

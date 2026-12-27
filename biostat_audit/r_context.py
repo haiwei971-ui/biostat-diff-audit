@@ -437,12 +437,29 @@ def ambiguous_writes(parts):
                          else (a, b, ambiguous) for a, b, ambiguous in p.matches]
 
 
+def repeated_predicates(parts):
+    """A repeated edit of the same selection need not have a unique prior site."""
+    sites = defaultdict(list)
+    for i, part in enumerate(parts):
+        for j, (prior, current, ambiguous) in enumerate(part.matches):
+            if (current and prior and current.rule == prior.rule == "BSA-11"
+                    and not ambiguous and prior.key == current.key
+                    and prior.value is not None and current.value is not None
+                    and prior.value != current.value):
+                sites[current.key, prior.value, current.value].append((i, j, current))
+    for group in sites.values():
+        if len({i for i, _, _ in group}) > 1:
+            for i, j, current in group:
+                parts[i].matches[j] = None, current, True
+
+
 def resolve(parts):
+    repeated_predicates(parts)
     ambiguous_writes(parts)
     repeated_guards(parts)
     # Cross-hunk title and argument matching requires lexically complete
     # raw strings, including when a local plan recovered an opaque edge.
-    if any(p.method in ("r-script-edge", "r-string-end", "r-markup-literal", "r-widget-script-start",
+    if any(p.method in ("r-script-edge", "r-string-end", "r-literal-frame", "r-markup-literal", "r-widget-script-start",
                         "r-widget-script-end", "r-widget-bindings") for p in parts):
         return
     if sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2:

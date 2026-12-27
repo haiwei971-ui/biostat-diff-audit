@@ -5,6 +5,11 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+- Extend paired R recovery to test transitions, method wrappers and selected string boundaries. Keep clipped callers explicit in JSON, SARIF and the Markdown checklist.
+- Recover all 15 missing review items and retain one new patch-only review. The [first 1,000-patch regression](docs/holdout7-regression.md) parses 1,761/1,765 hunks, matches 976/1,000 ordered observation lists and matches 800/1,000 when outstanding caller checks are included.
+
+### First 1,000-patch replay
+
 - Record the [first blind replay on 1,000 new patches](docs/holdout7.md) with the scanner frozen. Original patches matched 800/1,000 whole-file observation lists, including 757 empty pairs. Among nonempty pairs on either side, 43/243 matched.
 - Add a locked sample, independent Git replay and a two-reader scoring workflow. Independent human judgments are pending.
 

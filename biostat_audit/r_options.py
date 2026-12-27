@@ -10,6 +10,14 @@ from .r_edges import require
 from .r_peers import changes, words
 
 CHECKS = {
+    "plot-parameter": "Compare line widths, marker sizes, padding and alignment in both rendered outputs.",
+    "printed-digits": "Check rounding at the display threshold and verify the underlying p-values are unchanged.",
+    "parallel-stream": "Repeat the full call with fixed inputs and compare RNG streams across worker counts.",
+    "flag-default": "Check the effective flag, including inherited defaults and any rebound T or F names.",
+    "error-class": "Confirm the renamed condition class still reaches every intended handler and test.",
+    "type-list": "Check the newly allowed input types, conversions and missing-value behavior at the receiver.",
+    "callback-pair": "Check both callback slots, registration order, defaults and execution on failed evaluations.",
+    "number-format": "Compare labels before and after numeric coercion, including units, missing values and precision.",
     "display-value": "Check that the diagnostic renders the same values and quotes the intended names.",
     "diagnostic-call": "Follow the diagnostic caller and confirm that the error still points to the right function.",
     "literal-registry": "Check the appended names for collisions in the full registration list.",
@@ -167,6 +175,73 @@ def method_edit(x, y):
     return "member-access"
 
 
+def local_option(x, y, heading, before, after):
+    """Classify bounded option edits only. A named task still requires its caller."""
+    if not x and y == [".options.future", "=", "list", "(", "seed", "=", "TRUE", ")", ","]:
+        return "parallel-stream"
+    if not heading or len(x)+len(y) > 128:
+        return None
+    old, new = difference(x, y)
+    if not x and len(y) == 4 and y[1] == "=" and y[-1] == ",":
+        if y[0] == y[2] and r.field_name(y[:1]):
+            def forwarded(seq):
+                return {n for n, op, value in zip(seq, seq[1:], seq[2:])
+                        if op == "=" and n == value and r.field_name([n])}
+            prior = forwarded(before)
+            if len(prior) >= 3 and forwarded(after) - prior == {y[0]}:
+                return "argument-forwarding"
+        if (y[0].startswith(("align_", "dot_", "point_")) and
+                (y[2] in ("TRUE", "FALSE") or r.number(y[2]) is not None)):
+            return "plot-parameter"
+    if x[:2] == y[:2] and len(x) in (3, 4) and x[1] == "=" and x[3:] == y[3:] and len(x) == len(y):
+        if x[0] == "class" and literal(old) and literal(new):
+            return "error-class"
+        if (x[0] in ("lock_envir", "verbose", "enforce_admins", "quiet")
+                and {x[2], y[2]} <= {"TRUE", "FALSE", "T", "F", "NULL"}):
+            return "flag-default"
+    if ("pval.digits" in y and heading.rstrip().endswith("(")
+            and ((x[:2] == y[:2] == ["pval.digits", "="] and len(x) == len(y) == 4
+                  and x[-1] == y[-1] == "," and x[2].removesuffix("L").isdigit() and y[2].removesuffix("L").isdigit())
+                 or (y[:-4] == x and y[-4:-2] == ["pval.digits", "="] and
+                     y[-2].removesuffix("L").isdigit() and y[-1] == ","))):
+        return "printed-digits"
+    if (old == ["size"] and new == ["linewidth"] and "=" in x and
+            any(t in x for t in ("element_line", "tip.length", "size.minor"))):
+        return "plot-parameter"
+    if not old and new == ["linewidth", "=", "NULL", ","] and "linetype" in x and "size" in x:
+        return "plot-parameter"
+    if (x == ["point.padding", "=", "to_unit", "(", "0", ")", ","] and
+            y == x[:4]+["sqrt", "(", ".Machine", "$", "double.eps", ")"]+x[5:]):
+        return "plot-parameter"
+    if (x[:4] == y[:4] == ["feature_types", "=", "c", "("] and
+            x[-2:] == y[-2:] == [")", ","]):
+        groups = []
+        for seq in (x[4:-2], y[4:-2]):
+            require(len(seq) % 2 and all(t == "," for t in seq[1::2]))
+            names = [r.text_literal([v]) for v in seq[::2]]
+            require(all(names) and len(set(names)) == len(names))
+            groups.append(set(names))
+        if groups[0] < groups[1]:
+            return "type-list"
+    if not x and len(y) in (4, 8) and y[0].startswith("on_") and "_before_" in y[0]:
+        end = len(y)//2
+        if (y[end] == y[0].replace("_before_", "_after_") and
+                y[1:end] == y[end+1:] and y[1:end] in ([","], ["=", "NULL", ","])):
+            return "callback-pair"
+    if (x and len(x) % 12 == 0 and len(y) == len(x)//12*15 and
+            all(x[i:i+6] == ["transform", "=", "function", "(", "x", ")"] and
+                x[i+7] == "$" and x[i+8].startswith("pretty_") and x[i+9:i+12] == ["(", "x", ")"] and
+                y[j:j+15] == x[i:i+10]+["as.numeric", "(", "x", ")", ")"]
+                for i, j in zip(range(0,len(x),12),range(0,len(y),15)))):
+        return "number-format"
+    if (heading.startswith("globalVariables(") and len(y) > len(x) and y[:len(x)] == x
+            and len(y) % 2 and all(v == "," for v in y[1::2])
+            and all(r.field_name([r.text_literal([v]) or ""]) for v in y[::2])
+            and len(set(y[::2])) == len(y[::2])):
+        return "literal-registry"
+    return None
+
+
 def classify(i, parts, edits, fields):
     p = parts[i]
     h = p.hunk
@@ -174,6 +249,20 @@ def classify(i, parts, edits, fields):
     a, b = words(h.old), words(h.new)
     siblings = tuple(j for j, item in enumerate(edits) if j != i and item == (x,y))
     require(x != y and len(a)+len(b) <= 2048)
+    if not (p.before or p.after or p.matches):
+        task = local_option(x, y, h.heading, a, b)
+        if task == "argument-forwarding":
+            # Only a unique new empty default can corroborate a call. A
+            # second use or a computed default still needs scope review.
+            peers = [j for j, (u, v) in enumerate(edits) if j != i and (y[0] in u or y[0] in v)]
+            if len(peers) == 1 and peers[0] < i:
+                removed, added = difference(*edits[peers[0]])
+                if not removed and added in ([y[0], "=", "NULL", ","],
+                                             [y[0], "=", "character", "(", ")", ","]):
+                    return task, tuple(peers)
+            task = None
+        if task:
+            return task, ()
     if p.before or p.after:
         require(not p.matches and len(p.before) == len(p.after) == 1 and
                 p.before[0].rule == p.after[0].rule == "BSA-03" and

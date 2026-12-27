@@ -35,8 +35,9 @@ def markdown(report):
     lines += ["", "Parser mode " + report["context_mode"]]
     if report.get("preset"):
         lines += ["", "Review preset " + report["preset"]]
-    if report["recovered_hunks"]:
-        lines += ["", f"Boundary recovery used for {report['recovered_hunks']} hunks."]
+    if report["boundary_recovery"]:
+        if report["recovered_hunks"]:
+            lines += ["", f"Boundary recovery used for {report['recovered_hunks']} hunks."]
         pending = sum(item.get("caller_verified") is False for item in report["boundary_recovery"])
         if pending:
             lines += ["", f"**Unverified callers in {pending} hunks.** Check the full calls before sign-off.", ""]

@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from itertools import groupby
 
 from . import (fragments, patch, presets, python_rules, r_context, r_cuts, r_diagnostics, r_guards,
-               r_local, r_options, r_peers, r_rules, r_windows)
+               r_linked, r_local, r_options, r_peers, r_rules, r_structural, r_windows)
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-11"
+RECOVERY = "paired-12"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -253,11 +253,19 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             except SyntaxError:
                 if strict_context:
                     raise
-                old, new, method, scope = fragments.recover(hunk, extract)
+                try:
+                    old, new, method, scope = fragments.recover(hunk, extract)
+                except SyntaxError:
+                    if hunk.language != "r":
+                        raise
+                    try:
+                        old, new, method, scope = r_structural.recover(hunk, extract)
+                    except (IndexError, KeyError) as exc:
+                        raise SyntaxError("Incomplete R frame") from exc
         except (SyntaxError, RecursionError, ValueError, OverflowError):
             return None
         part = r_context.Analysis(hunk, old, new, list(match(old, new, hunk)), method, scope)
-        if method in r_cuts.TASKS:
+        if method in r_cuts.TASKS or method in r_structural.CHECKS:
             part.evidence = method
         return part
 
@@ -273,6 +281,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         for _, group in groupby(hunks, key=lambda h: h.file_id):
             rows = [(h, analyze(h)) for h in group]
             if not strict_context and rows[0][0].language == "r":
+                for j, kind, peers in r_linked.linked(rows, extract_r):
+                    h = rows[j][0]
+                    rows[j] = h, r_context.Analysis(h, [], [], [], kind, evidence=kind, peer_hunks=peers)
                 for i in range(1, len(rows)):
                     first, last = rows[i-1][0], rows[i][0]
                     if rows[i-1][1] or rows[i][1] or "expect_identical" not in first.old:
@@ -298,6 +309,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 r_local.resolve(parts)
                 r_options.resolve(parts, r_local.fields)
                 r_guards.relocation(parts)
+                r_structural.resolve(parts, match)
             yield from rows
 
     seen_files = set()
@@ -338,7 +350,8 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         if part.method:
             if part.scope:
                 emit("scope", CONTEXT, *part.scope)
-            record["recovered_hunks"] += 1
+            if part.method != "r-heading-check":
+                record["recovered_hunks"] += 1
             recovery = dict(file_index=hunk.file_id, hunk_index=record["hunks"], method=part.method,
                             old_start=hunk.old_start, new_start=hunk.new_start)
             if part.guard_candidates:
