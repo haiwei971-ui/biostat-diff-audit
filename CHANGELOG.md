@@ -5,6 +5,12 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-28
 
+### Evidence replay and guarded recovery
+
+- Add `biostat-verify` and a separate GitHub verification Action. Pin commit pairs, compare changed lines across contexts and retain unresolved work from either pass. Keep reviewer decisions open.
+- Retry overlapping Git function hunks once with ordinary three-line context. Preserve input rejection for externally supplied malformed diffs.
+- Check report bytes on disk and support replay and recovery into a new directory with an independently retained receipt digest. Add [development replay results](docs/verification-replay.md) and installed-wheel tests.
+
 ### Offline review and coordinator checks
 
 - Generate a private HTML, Markdown, JSON and SARIF report set with a checksum manifest from one scan. Add a terminal summary, optional exact patch digest and opt-in CLI exits for review findings or all pending work.

@@ -4,7 +4,7 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [1,000-patch comparison](docs/paired14.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000-patch comparison](docs/paired14.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Try a local review
 
@@ -39,6 +39,17 @@ Expect **exit 1** with no observations and **one unverified caller**. The patch 
 Use `(cd ../qc-run-01 && shasum -a 256 -c SHA256SUMS)` on macOS or `(cd ../qc-run-01 && sha256sum -c SHA256SUMS)` on Linux. A missing manifest means the set is incomplete. Checksums detect changes relative to a trusted manifest. They do not prove authorship. Use `--patch-sha256 HEX` with a digest obtained independently to check the exact input, including line endings.
 
 `--report-dir` refuses to overwrite an existing directory. The scanner requests owner-only access on POSIX. Use a private parent directory you control. Without an explicit `--format`, the CLI prints Markdown for a normal scan and a short summary for a saved report. Use `--format html` for just the standalone page or `--format summary` for a short terminal result.
+
+## Verify a Git change end to end
+
+```bash
+python3 -B -m biostat_audit.verify --repo "$ANALYSIS_REPO" \
+  --base HEAD~1 --head HEAD --preset cdisc --out ../qc-run-pair
+```
+
+Use a trusted local checkout and a new private directory. Open `REVIEW.md` for the combined work list. The verifier compares function and strict whole-file scans at the same commits, checks the evidence on disk and preserves pending work from both passes. Save the stdout `receipt_sha256` separately for replay. Exit 0 means no pending flags, 1 means human work and 2 means verification stopped.
+
+[Recompute or rebuild a damaged report](docs/verification.md) · [GitHub verification Action](docs/github-action.md) · [Replay results](docs/verification-replay.md)
 
 ## Same mean, different denominator
 

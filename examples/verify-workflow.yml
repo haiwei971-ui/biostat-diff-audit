@@ -1,0 +1,31 @@
+# Copy to .github/workflows/biostat-verify.yml in the trusted analysis repository.
+name: Biostat evidence verification
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the checked-out merge against its base
+        id: evidence
+        uses: haiwei971-ui/biostat-diff-audit/verify@9db3924be667e776a9a9a50116dedf22ae44dcc1
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: HEAD
+          preset: cdisc
+          fail-on-attention: 'false'
+      - name: Check the replay receipt
+        env:
+          REVIEW_DIR: ${{ steps.evidence.outputs.review-dir }}
+          EXPECTED: ${{ steps.evidence.outputs.receipt-sha256 }}
+        run: |
+          cd "$REVIEW_DIR"
+          printf '%s  receipt.json\n' "$EXPECTED" | sha256sum -c -

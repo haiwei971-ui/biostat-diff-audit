@@ -1,5 +1,33 @@
 # Run the advisory GitHub Action
 
+## Compare and replay two committed revisions
+
+Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass review. The separate [verification Action](../verify/action.yml) uses the same checkout requirements as the original Action below. It pins the two commit IDs, compares function and whole-file context, then recomputes both scans against the stored receipt. It adds a summary of human tasks to the job. It never rebuilds disputed evidence in CI.
+
+```yaml
+      - name: Verify both contexts and replay the evidence
+        id: evidence
+        uses: haiwei971-ui/biostat-diff-audit/verify@9db3924be667e776a9a9a50116dedf22ae44dcc1
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: HEAD
+          preset: cdisc
+          fail-on-attention: 'false'
+```
+
+Use the required `base`, optional `head` (default `HEAD`) and optional `preset` (empty or `cdisc`). By default verified evidence with pending work produces a warning. Set `fail-on-attention: 'true'` to fail the step on any pending task. A failed verification always fails the step. Neither mode approves a change.
+
+| Output | Meaning |
+| --- | --- |
+| `attention-required` | Outstanding work from either scan, comparison or retry |
+| `observations-match` | Agreement of ordered observations only, excluding separate caller checks |
+| `receipt-sha256` | Verified receipt digest to retain separately |
+| `review-dir` | Local job directory containing `REVIEW.md`, `receipt.json` and both report sets |
+
+Reports remain in the runner's temporary directory. Nothing is uploaded automatically. Retain the receipt and the original reports in a private controlled location if needed. This Action is for local Git pairs. See the [verification CLI](verification.md) for patch-only input or guarded recovery and the [verified CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52191256921) for the synthetic example.
+
+## Run a single advisory scan
+
 The [composite action](../action.yml) uses Bash, Git and Python 3.10 or later. The static scanner has no third-party Python runtime dependencies. It requires no token of its own and makes no network requests. The example uses a read-only Ubuntu runner and pins both actions to commits. The checkout makes the two revisions available locally.
 
 ```yaml
@@ -20,7 +48,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@daa60a6a08b2bbd8f3c243d88b70fbe29a4352f2
+        uses: haiwei971-ui/biostat-diff-audit@9db3924be667e776a9a9a50116dedf22ae44dcc1
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -100,6 +128,6 @@ A successful job means that a report was produced. Review findings and context r
 
 A false flag covers only the scanner's supported checks. It gives no authorization to approve a change.
 
-The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52186542921).
+The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52191256921).
 
 By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.

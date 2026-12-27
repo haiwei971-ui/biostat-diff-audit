@@ -1,0 +1,20 @@
+{
+  "git": "git version 2.56.1",
+  "manifest_sha256": "57759951e679696f375e7061ef0c2e0d2a0e97d782d4e2ab81d98867c2e23e2e",
+  "pairs": 1000,
+  "totals": {
+    "attention": 92,
+    "callers_only": 26,
+    "check_callers": 30,
+    "inspect_context_retry": 1,
+    "inspect_unparsed_hunks": 3,
+    "no_flags": 908,
+    "observations_match": 1000,
+    "primary_hunks": 1224,
+    "primary_parsed": 1220,
+    "resolve_context": 34,
+    "review_findings": 31,
+    "stopped": 0,
+    "verified": 1000
+  }
+}
