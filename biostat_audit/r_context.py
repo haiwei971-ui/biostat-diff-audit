@@ -416,14 +416,59 @@ def repeated_guards(parts):
         group[0][0].matches = [(None, new, True) for _, _, new in group]
 
 
-def ambiguous_writes(parts):
-    """Do not assign a preceding write locally when several sites compete."""
+def moved_dynamic_skip(parts):
+    """Locate the unique prior copy of a moved conditional skip. Keep the question."""
+    if len(parts) < 2:
+        return
+    def sites(side, attr, edits, start):
+        found = []
+        for p in parts:
+            h = p.hunk
+            changed = getattr(h, edits)
+            for fact in getattr(p, attr):
+                if fact.rule != "BSA-01" or fact.start not in changed:
+                    continue
+                if found or fact.value is not None or fact.end-fact.start > 32:
+                    return None
+                offset = fact.start-getattr(h, start)
+                lines = getattr(h, side).split("\n")[offset:offset+fact.end-fact.start+1]
+                # A unified diff may share a line containing only the closing
+                # delimiter with a different call at the same location.
+                if (not lines or any(n not in changed for n in range(fact.start, fact.end))
+                        or fact.end not in changed and lines[-1].strip() != ")"):
+                    return None
+                source = "\n".join(lines).strip()
+                try:
+                    ts, pairs = r.tokenize(source)
+                except SyntaxError:
+                    return None
+                w = [t.text for t in ts]
+                k = 2 if w[:2] == ["testthat", "::"] else 0
+                if (w[k:k+1] not in (["skip_if"], ["skip_if_not"]) or w[k+1:k+2] != ["("]
+                        or pairs.get(k+1) != len(w)-1):
+                    return None
+                found.append((p, fact, source))
+        return found[0] if found else None
+
+    old = sites("old", "before", "removed", "old_start")
+    new = sites("new", "after", "added", "new_start")
+    if (not old or not new or old[0] is new[0] or old[1].key != new[1].key or old[2] != new[2]
+            or any(a is old[1] for a, _, _ in old[0].matches)):
+        return
+    p = new[0]
+    p.matches = [(old[1], b, False) if a is None and b is new[1] and not ambiguous
+                 else (a, b, ambiguous) for a, b, ambiguous in p.matches]
+
+
+def ambiguous_io(parts):
+    """Do not assign a preceding dynamic I/O site if several hunks compete."""
     def groups(attr, edits):
         result = defaultdict(list)
         for i, p in enumerate(parts):
             for fact in getattr(p, attr):
-                if fact.rule == "BSA-10" and fact.value is None and fact.start in getattr(p.hunk, edits):
-                    result[fact.key].append((i, fact))
+                if (fact.rule in ("BSA-09", "BSA-10") and fact.value is None and
+                        (fact.call_line or fact.start) in getattr(p.hunk, edits)):
+                    result[fact.rule, fact.key].append((i, fact))
         return result
 
     prior, current = groups("before", "removed"), groups("after", "added")
@@ -455,7 +500,8 @@ def repeated_predicates(parts):
 
 def resolve(parts):
     repeated_predicates(parts)
-    ambiguous_writes(parts)
+    ambiguous_io(parts)
+    moved_dynamic_skip(parts)
     repeated_guards(parts)
     # Cross-hunk title and argument matching requires lexically complete
     # raw strings, including when a local plan recovered an opaque edge.

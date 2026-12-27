@@ -16,6 +16,20 @@ jobs:
           persist-credentials: false
       - run: python3 -B -m unittest discover -v
       - run: python3 -B -m biostat_audit examples/missing.diff --format json
+  installed-cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and test the local wheel outside the checkout
+        run: |
+          python3 -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          python3 -m venv "$RUNNER_TEMP/cli"
+          "$RUNNER_TEMP/cli/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/wheels/*.whl
+          "$RUNNER_TEMP/cli/bin/python" -m pip check
+          "$RUNNER_TEMP/cli/bin/python" -I tests/installed_smoke.py
   r-examples:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -50,6 +64,8 @@ jobs:
           COUNT: ${{ steps.qc.outputs.observation-count }}
           DIGEST: ${{ steps.qc.outputs.patch-sha256 }}
           CONTEXT: ${{ steps.qc.outputs.needs-context }}
+          PENDING: ${{ steps.qc.outputs.unverified-callers }}
+          ATTENTION: ${{ steps.qc.outputs.attention-required }}
         run: |
           python3 -I - <<'PY'
           import hashlib, json, os, pathlib
@@ -59,6 +75,8 @@ jobs:
           digest = hashlib.sha256(path("examples/survival.diff").read_bytes()).hexdigest()
           assert report["status"] == os.environ["STATUS"] == "review"
           assert os.environ["COUNT"] == "3" and os.environ["CONTEXT"] == "false"
+          assert os.environ["PENDING"] == "0" and report["unverified_callers"] == 0
+          assert os.environ["ATTENTION"] == "true"
           assert digest == os.environ["DIGEST"] == report["patch_sha256"] and digest in md
           assert {x["rule"] for x in report["observations"]} == {"BSA-17", "BSA-18", "BSA-19"}
           assert "## QC checklist" in md and md.count("- [ ]") >= 5
@@ -75,5 +93,5 @@ jobs:
               location = result["locations"][0]["physicalLocation"]
               assert location["artifactLocation"]["uri"] == "file-1"
               assert location["region"]["startLine"] == row["new_line"]
-          print("Checked all seven Action outputs and matched JSON, Markdown and SARIF.")
+          print("Checked all nine Action outputs and matched JSON, Markdown and SARIF.")
           PY

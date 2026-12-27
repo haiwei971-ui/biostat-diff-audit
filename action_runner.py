@@ -61,19 +61,23 @@ def main():
         json_path.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n", encoding="utf-8")
         md_path.write_text(content, encoding="utf-8")
         sarif_path.write_text(json.dumps(sarif_doc, allow_nan=False, indent=2) + "\n", encoding="utf-8")
+        pending = report["unverified_callers"]
+        attention = bool(report["observations"] or pending or report["parsed_hunks"] < report["hunks"])
         if len(content.encode("utf-8")) > 900_000:
             content = ("# Biostat review · " + report["status"] +
-                       "\n\nThe full checklist exceeds the summary limit. "
+                       f"\n\nUnverified callers {pending}. The full checklist exceeds the summary limit. "
                        "Use the report-markdown output in this job.\n")
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             summary.write(content)
         outputs = {"status": report["status"], "needs-context": str(report["needs_context"]).lower(),
+                   "unverified-callers": pending, "attention-required": str(attention).lower(),
                    "observation-count": len(report["observations"]), "patch-sha256": report["patch_sha256"],
                    "report-json": json_path, "report-markdown": md_path, "report-sarif": sarif_path}
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
             for key, value in outputs.items():
                 print(f"{key}={value}", file=stream)
-        print(f"Biostat QC · {report['status']} · {len(report['observations'])} observations")
+        print(f"Biostat QC · {report['status']} · {len(report['observations'])} observations · "
+              f"{pending} unverified callers")
         return 0
     except (OSError, ValueError, KeyError, RecursionError, OverflowError):
         print("::error::Biostat review failed. Check input mode, local revisions, diff, limits and preset.")

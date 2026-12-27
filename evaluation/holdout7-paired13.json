@@ -1,0 +1,402 @@
+{
+  "manifest_sha256": "57759951e679696f375e7061ef0c2e0d2a0e97d782d4e2ab81d98867c2e23e2e",
+  "policy_sha256": "3f2584c3b00cf81fad83eea34fbafa44c4aed99bafa15012b34f875133edb76c",
+  "strict_policy_sha256": "87f47ee87ae7ac83848eac9ca9b7154c70c69e2415c0fee914d4b7050d41dcab",
+  "strict_sha256": "c3c5d6cc92acb192efa05f4074a333e0f19c59a5c375e7992435a60788845d00",
+  "regression_sha256": "4644c20365f3cf7419ac497c33016986c27c9ea3c7e508820f60fb8b89a4e811",
+  "all": {
+    "original": {
+      "files": 1000,
+      "complete": 997,
+      "parsed": 1761,
+      "hunks": 1765,
+      "context": 37,
+      "review": 48,
+      "matches": {
+        "status": 997,
+        "status and context flag": 997,
+        "review rules and lines": 1000,
+        "all decisions and lines": 996
+      },
+      "full_matches": 996,
+      "active": 68,
+      "active_matches": 64,
+      "matched_items": 48,
+      "patch_only_items": 0,
+      "strict_only_items": 0,
+      "review_files": 31,
+      "context_only_files": 37,
+      "caller_checks": 271,
+      "caller_files": 189,
+      "strict_review_unflagged": 0,
+      "flagged_strict_unflagged": 0,
+      "incomplete_mismatches": 1,
+      "quiet_with_tasks": 174,
+      "review_active": 31,
+      "status_table": {
+        "no_signal/no_signal": 932,
+        "needs_context/needs_context": 34,
+        "needs_context/no_signal": 3,
+        "review/review": 31
+      }
+    },
+    "assisted": {
+      "files": 1000,
+      "complete": 997,
+      "parsed": 1761,
+      "hunks": 1765,
+      "context": 36,
+      "review": 48,
+      "matches": {
+        "status": 998,
+        "status and context flag": 998,
+        "review rules and lines": 1000,
+        "all decisions and lines": 997
+      },
+      "full_matches": 997,
+      "active": 67,
+      "active_matches": 64,
+      "matched_items": 48,
+      "patch_only_items": 0,
+      "strict_only_items": 0,
+      "review_files": 31,
+      "context_only_files": 36,
+      "caller_checks": 271,
+      "caller_files": 189,
+      "strict_review_unflagged": 0,
+      "flagged_strict_unflagged": 0,
+      "incomplete_mismatches": 1,
+      "quiet_with_tasks": 174,
+      "review_active": 31,
+      "status_table": {
+        "no_signal/no_signal": 933,
+        "needs_context/needs_context": 34,
+        "needs_context/no_signal": 2,
+        "review/review": 31
+      }
+    },
+    "expanded": {
+      "files": 1000,
+      "complete": 997,
+      "parsed": 997,
+      "hunks": 1000,
+      "context": 34,
+      "review": 48,
+      "matches": {
+        "status": 1000,
+        "status and context flag": 1000,
+        "review rules and lines": 1000,
+        "all decisions and lines": 1000
+      },
+      "full_matches": 1000,
+      "active": 65,
+      "active_matches": 65,
+      "matched_items": 48,
+      "patch_only_items": 0,
+      "strict_only_items": 0,
+      "review_files": 31,
+      "context_only_files": 34,
+      "caller_checks": 0,
+      "caller_files": 0,
+      "strict_review_unflagged": 0,
+      "flagged_strict_unflagged": 0
+    },
+    "manual": {
+      "checks_sha256": "eac05ae64d86473eb0c2b19e8838600a29d93b0e4594647585aede0969a37107",
+      "original": {
+        "scope_tasks": 33,
+        "scope_files": 28,
+        "observations_and_checks_equal": 808,
+        "active_with_checks": 242,
+        "active_matches_with_checks": 50
+      },
+      "assisted": {
+        "scope_tasks": 33,
+        "scope_files": 28,
+        "observations_and_checks_equal": 809,
+        "active_with_checks": 241,
+        "active_matches_with_checks": 50
+      }
+    },
+    "assisted_changes": 1
+  },
+  "intervals": {
+    "original": {
+      "coverage": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.9940757415923833,
+          1.0
+        ]
+      },
+      "full": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.992,
+          0.999
+        ]
+      },
+      "with_checks": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.7779750000000001,
+          0.8370000000000001
+        ]
+      },
+      "active": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.8787776412776414,
+          0.986490990990991
+        ]
+      }
+    },
+    "assisted": {
+      "coverage": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.9940757415923833,
+          1.0
+        ]
+      },
+      "full": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.993,
+          1.0
+        ]
+      },
+      "with_checks": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.779,
+          0.8380000000000001
+        ]
+      },
+      "active": {
+        "valid": 5000,
+        "draws": 5000,
+        "percentile95": [
+          0.9,
+          1.0
+        ]
+      }
+    }
+  },
+  "comparison": {
+    "prior_sha256": "90b014e326570ac9c75c59fbd59a29c23c04e0c94a7f1b5b74c605cb001a5dbc",
+    "changed_strict_lists": 11,
+    "retained_strict_items": 47,
+    "added_strict_items": 1,
+    "lost_strict_items": 0,
+    "original": {
+      "kept": 976,
+      "gained": 9,
+      "lost": 0,
+      "first_active": 79,
+      "matched_on_first_active": 64,
+      "restored_items": 0,
+      "lost_items": 0,
+      "new_patch_only": 0,
+      "withdrawn_patch_only": 0,
+      "prior_scope": 12,
+      "retained_scope": 3,
+      "transferred_scope": 9,
+      "vs_prior_strict": {
+        "files": 1000,
+        "complete": 997,
+        "parsed": 1761,
+        "hunks": 1765,
+        "context": 37,
+        "review": 48,
+        "matches": {
+          "status": 994,
+          "status and context flag": 994,
+          "review rules and lines": 999,
+          "all decisions and lines": 986
+        },
+        "full_matches": 985,
+        "active": 70,
+        "active_matches": 55,
+        "matched_items": 47,
+        "patch_only_items": 1,
+        "strict_only_items": 0,
+        "review_files": 31,
+        "context_only_files": 37,
+        "caller_checks": 271,
+        "caller_files": 189,
+        "strict_review_unflagged": 0,
+        "flagged_strict_unflagged": 1
+      },
+      "newly_equal": 20,
+      "newly_different": 0
+    },
+    "assisted": {
+      "kept": 977,
+      "gained": 9,
+      "lost": 0,
+      "first_active": 78,
+      "matched_on_first_active": 64,
+      "restored_items": 0,
+      "lost_items": 0,
+      "new_patch_only": 0,
+      "withdrawn_patch_only": 0,
+      "prior_scope": 11,
+      "retained_scope": 2,
+      "transferred_scope": 9,
+      "vs_prior_strict": {
+        "files": 1000,
+        "complete": 997,
+        "parsed": 1761,
+        "hunks": 1765,
+        "context": 36,
+        "review": 48,
+        "matches": {
+          "status": 995,
+          "status and context flag": 995,
+          "review rules and lines": 999,
+          "all decisions and lines": 987
+        },
+        "full_matches": 986,
+        "active": 69,
+        "active_matches": 55,
+        "matched_items": 47,
+        "patch_only_items": 1,
+        "strict_only_items": 0,
+        "review_files": 31,
+        "context_only_files": 36,
+        "caller_checks": 271,
+        "caller_files": 189,
+        "strict_review_unflagged": 0,
+        "flagged_strict_unflagged": 1
+      },
+      "newly_equal": 20,
+      "newly_different": 0
+    }
+  },
+  "previous_500": {
+    "regression_sha256": "3dfbd7c03f88684b8c8cf15bfa2c6d304e4571b275b576ecc746d4690c9bbc86",
+    "strict_sha256": "b3701a0d9cdfb1f38551b9eb2d0915bf8aa1a995ceeea52fa886f0fc106fcf8e",
+    "all": {
+      "original": {
+        "files": 500,
+        "complete": 500,
+        "parsed": 1046,
+        "hunks": 1046,
+        "context": 20,
+        "review": 45,
+        "matches": {
+          "status": 500,
+          "status and context flag": 500,
+          "review rules and lines": 500,
+          "all decisions and lines": 500
+        },
+        "full_matches": 500,
+        "active": 45,
+        "active_matches": 45,
+        "matched_items": 45,
+        "patch_only_items": 0,
+        "strict_only_items": 0,
+        "review_files": 27,
+        "context_only_files": 18,
+        "caller_checks": 60,
+        "caller_files": 42,
+        "strict_review_unflagged": 0,
+        "flagged_strict_unflagged": 0,
+        "incomplete_mismatches": 0,
+        "quiet_with_tasks": 42,
+        "review_active": 27,
+        "status_table": {
+          "no_signal/no_signal": 455,
+          "needs_context/needs_context": 18,
+          "review/review": 27
+        }
+      },
+      "assisted": {
+        "files": 500,
+        "complete": 500,
+        "parsed": 1046,
+        "hunks": 1046,
+        "context": 20,
+        "review": 45,
+        "matches": {
+          "status": 500,
+          "status and context flag": 500,
+          "review rules and lines": 500,
+          "all decisions and lines": 500
+        },
+        "full_matches": 500,
+        "active": 45,
+        "active_matches": 45,
+        "matched_items": 45,
+        "patch_only_items": 0,
+        "strict_only_items": 0,
+        "review_files": 27,
+        "context_only_files": 18,
+        "caller_checks": 60,
+        "caller_files": 42,
+        "strict_review_unflagged": 0,
+        "flagged_strict_unflagged": 0,
+        "incomplete_mismatches": 0,
+        "quiet_with_tasks": 42,
+        "review_active": 27,
+        "status_table": {
+          "no_signal/no_signal": 455,
+          "needs_context/needs_context": 18,
+          "review/review": 27
+        }
+      },
+      "expanded": {
+        "files": 500,
+        "complete": 500,
+        "parsed": 500,
+        "hunks": 500,
+        "context": 20,
+        "review": 45,
+        "matches": {
+          "status": 500,
+          "status and context flag": 500,
+          "review rules and lines": 500,
+          "all decisions and lines": 500
+        },
+        "full_matches": 500,
+        "active": 45,
+        "active_matches": 45,
+        "matched_items": 45,
+        "patch_only_items": 0,
+        "strict_only_items": 0,
+        "review_files": 27,
+        "context_only_files": 18,
+        "caller_checks": 0,
+        "caller_files": 0,
+        "strict_review_unflagged": 0,
+        "flagged_strict_unflagged": 0
+      },
+      "manual": {
+        "checks_sha256": "f8354cb47968bcef9c5b72f37d8c0fba9386f3c0e19001d95adabdfc5b73e686",
+        "original": {
+          "scope_tasks": 43,
+          "scope_files": 30,
+          "observations_and_checks_equal": 458,
+          "active_with_checks": 87,
+          "active_matches_with_checks": 45
+        },
+        "assisted": {
+          "scope_tasks": 43,
+          "scope_files": 30,
+          "observations_and_checks_equal": 458,
+          "active_with_checks": 87,
+          "active_matches_with_checks": 45
+        }
+      },
+      "assisted_changes": 0
+    }
+  }
+}

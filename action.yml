@@ -36,6 +36,12 @@ outputs:
   needs-context:
     description: True if any observation requires more context.
     value: ${{ steps.audit.outputs.needs-context }}
+  unverified-callers:
+    description: Number of unresolved manual caller checks, including reports with no observations.
+    value: ${{ steps.audit.outputs.unverified-callers }}
+  attention-required:
+    description: True for findings, context requests, incomplete coverage or unverified callers.
+    value: ${{ steps.audit.outputs.attention-required }}
   observation-count:
     description: Count of all review and context observations.
     value: ${{ steps.audit.outputs.observation-count }}

@@ -5,6 +5,14 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+### Paired-13 and pre-release checks
+
+- Isolate directory tests, account for a removed skip condition and preserve ambiguity when several edited calls compete. Improve locations for piped readers and incomplete R function signatures.
+- Keep all 47 previous strict review items and add one skip review. The [versioned comparison](docs/paired13.md) records both frozen-reference and same-version results, including pending caller tasks.
+- Add `unverified-callers` and `attention-required` to the advisory Action. Test wheel installation, the console entry point, three report formats and invalid input in isolation.
+
+### First 1,000-patch regression
+
 - Extend paired R recovery to test transitions, method wrappers and selected string boundaries. Keep clipped callers explicit in JSON, SARIF and the Markdown checklist.
 - Recover all 15 missing review items and retain one new patch-only review. The [first 1,000-patch regression](docs/holdout7-regression.md) parses 1,761/1,765 hunks, matches 976/1,000 ordered observation lists and matches 800/1,000 when outstanding caller checks are included.
 

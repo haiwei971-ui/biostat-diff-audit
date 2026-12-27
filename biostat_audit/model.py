@@ -36,6 +36,9 @@ class Fact:
     value: object
     start: int
     end: int
+    # A piped input can span lines before the unresolved reader itself.
+    call_line: int | None = None
+    literal_source: tuple | None = None
 
 
 def number(literal):

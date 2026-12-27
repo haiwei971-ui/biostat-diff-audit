@@ -58,7 +58,9 @@ def lex(source):
             text = source[start:pos]
         elif m.lastgroup == "quoted":
             name = text[1:-1]
-            if "\\" in re.sub(r"\\[\\\x60]", "", name):
+            # Escaped whitespace remains an opaque identifier. Never
+            # decode it into a line break or treat it as a call name.
+            if "\\" in re.sub(r"\\[\\\x60nrt]", "", name):
                 raise SyntaxError("unsupported escape in quoted name")
             # Operators and punctuation inside quoted names must never become syntax.
             if SIMPLE_NAME.fullmatch(name) and name not in RESERVED:
@@ -342,6 +344,46 @@ def pipe_step_span(words, close_to_open, end_idx):
     return left, end_idx + 1
 
 
+def test_titles(source):
+    """Count literal, complete test blocks for cross-suite movement checks."""
+    tokens, pairs = tokenize(source)
+    w = [t.text for t in tokens]
+    for i, name in enumerate(w):
+        if name not in ("test_that", "test_with_dir") or w[i+1:i+2] != ["("]:
+            continue
+        if i and w[i-1] in ({"$", "@", "::", ":::"} | PIPES):
+            continue
+        if (w[i+3:i+5] == [",", "{"] and text_literal(w[i+2:i+3])
+                and pairs.get(i+4) == pairs[i+1]-1):
+            yield (name, w[i+2]) if name == "test_with_dir" else (w[i+2],)
+
+
+def literal_call(step):
+    """An opaque, single call with only literal arguments, for layout comparison."""
+    if step[:2] == ("base", "::"):
+        step = step[2:]
+    if (len(step) < 4 or step[1] != "(" or step[-1] != ")" or
+            not SIMPLE_NAME.fullmatch(step[0]) or step[0] in RESERVED):
+        return False
+    i = 2
+    labels = set()
+    while i < len(step)-1:
+        if step[i+1] == "=":
+            if not field_name(step[i:i+1]) or step[i] in labels:
+                return False
+            labels.add(step[i])
+            i += 2
+        if text_literal(step[i:i+1]) is None and step[i:i+1] not in (("TRUE",), ("FALSE",)):
+            return False
+        i += 1
+        if i == len(step)-1:
+            return True
+        if step[i] != ",":
+            return False
+        i += 1
+    return False
+
+
 def pipe_origin(words, close_to_open, pipe_idx):
     imm_start, imm_end = pipe_step_span(words, close_to_open, pipe_idx - 1)
     root_start, root_end = imm_start, imm_end
@@ -419,6 +461,15 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
     facts = findings(source, first, tokens, words, pairs, breaks)
     blocks = []
     enclosing = []
+
+    def guard_end(start):
+        # A simple unbraced arm ends at its operand or call. A fixed token
+        # allowance could absorb an unrelated skip on the following line.
+        head = start+2 if words[start+1:start+2] == ["::"] else start
+        if words[head+1:head+2] == ["("]:
+            return pairs[head+1]
+        return pairs.get(start, head)
+
     for i, name in enumerate(words[:-1]):
         while enclosing and enclosing[-1][0] <= i:
             enclosing.pop()
@@ -433,10 +484,14 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             facts.append(Fact(rule, (scope, name), value, first + bisect_right(breaks, tokens[i].start),
                               first + bisect_right(breaks, tokens[stop-1].start)))
             continue
+        if name == "else":
+            blocks = [(stop, desc) for stop, desc in blocks if stop >= i]
+            blocks.append((guard_end(i+1), None))
+            continue
         if words[i+1] != "(":
             continue
         end = pairs[i+1]
-        if name not in CALLS and name not in ("test_that", "if"):
+        if name not in CALLS and name not in ("test_that", "test_with_dir", "if"):
             continue
         prev = words[i-1] if i else ""
         if prev in ("$", "@", ":::"):
@@ -460,13 +515,21 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
                 args = args[1:]
             args.insert(0, source_arg)
         blocks = [(stop, desc) for stop, desc in blocks if stop >= i]
+        if name == "test_with_dir":
+            # A plain, literal-titled directory test provides a lexical
+            # boundary. Its title must not collide with test_that titles.
+            if (not package and not piped and len(args) == 2 and not named
+                    and text_literal(args[0]) and words[i+3:i+5] == [",", "{"]
+                    and pairs.get(i+4) == end-1):
+                blocks.append((end, (name, args[0][0])))
+            continue
         if name == "test_that":
             blocks.append((end, args[0] if args else ()))
             continue
         if name == "if":
             body = end + 1
             if body < len(words):
-                blocks.append((pairs.get(body, body + 2), None))
+                blocks.append((guard_end(body), None))
             continue
         scope = tuple(desc for stop, desc in blocks if stop > i and desc is not None)
         guarded = any(stop >= i and desc is None for stop, desc in blocks)
@@ -480,7 +543,14 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             anchor = expression_start if piped and (name in READERS or name in PROTECTED_READERS or name in COUNTS) else i
             begin = first + bisect_right(breaks, tokens[anchor].start)
             last = first + bisect_right(breaks, tokens[end].start)
-            facts.append(Fact(rule, (scope, *key), value, begin, last))
+            line = signature = None
+            if rule == "BSA-09" and value is None and piped:
+                line = first + bisect_right(breaks, tokens[i].start)
+                # Never evaluate the path. Only a directly piped source
+                # can qualify for layout matching at an untouched reader.
+                if root_start == imm_start and literal_call(source_arg):
+                    signature = (*source_arg, words[call_start-1])
+            facts.append(Fact(rule, (scope, *key), value, begin, last, line, signature))
 
         if name in ENVIRONMENT or name in ("skip", "skip_if", "skip_if_not", "expect_equal"):
             if package and package != "testthat":

@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 from tests.test_fixtures import patch
+from tests.test_cut_recovery import hunks
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,11 +47,30 @@ class Action(unittest.TestCase):
         self.assertEqual(values["status"], report["status"])
         self.assertEqual(values["needs-context"], str(report["needs_context"]).lower())
         self.assertEqual(values["observation-count"], str(len(report["observations"])))
+        self.assertEqual(values["unverified-callers"], str(report["unverified_callers"]))
+        expected = report["status"] != "no_signal" or report["unverified_callers"] > 0
+        self.assertEqual(values["attention-required"], str(expected).lower())
         self.assertIn("QC checklist", content)
         sarif_doc = json.loads(Path(values["report-sarif"]).read_text())
         self.assertEqual(sarif_doc["version"], "2.1.0")
         self.assertEqual(len(sarif_doc["runs"][0]["results"]), len(report["observations"]))
         return report, sarif_doc
+
+    def test_no_observation_with_outstanding_work(self):
+        old = "    fit = m,\n    value = a,\n    args = b,\n    opt = TRUE,\n    x = 1,\n    y = 2)"
+        new = old.replace("    opt", "    .options.future = list(seed = TRUE),\n    opt")
+        (self.work / "rng.diff").write_bytes(hunks((old, new, "fit <- function(")))
+        report, _ = self.invoke(BSA_PATCH="rng.diff")
+        self.assertEqual((report["status"], report["observations"], report["unverified_callers"]),
+                         ("no_signal", [], 1))
+        self.assertIn("attention-required=true", self.output.read_text())
+        self.assertIn("RNG streams", self.summary.read_text())
+
+    def test_no_signals_or_pending_tasks(self):
+        raw = b"--- a/example.R\n+++ b/example.R\n@@ -1 +1 @@\n-x <- 1\n+x <- 2\n"
+        (self.work / "quiet.diff").write_bytes(raw)
+        self.invoke(BSA_PATCH="quiet.diff")
+        self.assertIn("attention-required=false", self.output.read_text())
 
     def test_patch_report_and_import_isolation(self):
         (self.work / "biostat_audit.py").write_text("raise RuntimeError('unexpected import')")

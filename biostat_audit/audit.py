@@ -2,7 +2,7 @@
 import hashlib
 import json
 from bisect import bisect_left
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
@@ -10,7 +10,7 @@ from . import (fragments, patch, presets, python_rules, r_context, r_cuts, r_dia
                r_linked, r_local, r_options, r_peers, r_rules, r_structural, r_windows)
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-12"
+RECOVERY = "paired-13"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -130,22 +130,64 @@ def match(before, after, hunk):
         return i < len(lines) and lines[i] <= item.end
 
     removed, added = sorted(hunk.removed), sorted(hunk.added)
-    # Dynamic keys have no comparable value. An identical surviving join
-    # still has a stable location in the sequence of unchanged diff lines.
-    # Exclude only unique single-line anchors, before choosing group order.
+    # Unresolved calls cannot be matched by value. A complete untouched
+    # span can still be paired by its ordinal among unchanged diff lines.
+    # The rule, receiver/scope, start and end must identify a unique call
+    # on both sides. Keep competing edited sites in the normal matcher.
     def anchors(items, first, edits):
         found = defaultdict(list)
         for item in items:
-            if (item.rule == "BSA-13" and item.value is None and item.start == item.end
+            if item.literal_source and item.call_line and item.call_line == item.end:
+                # Require the same surviving reader, pipe and literal source
+                # tokens. Moving the reader or changing an argument is not layout.
+                idx = bisect_left(edits, item.call_line)
+                if idx == len(edits) or edits[idx] != item.call_line:
+                    ordinal = item.call_line - first - idx
+                    found[item.rule, item.key, ordinal, item.literal_source].append(id(item))
+            join = item.rule == "BSA-13" and item.start == item.end
+            local = (getattr(hunk, "language", None) == "r" and
+                     item.rule in ("BSA-01", "BSA-10", "BSA-11", "BSA-14"))
+            if ((join or local) and (item.value is None or item.rule == "BSA-01")
                     and not touches(item, edits)):
                 ordinal = item.start - first - bisect_left(edits, item.start)
-                found[item.key, ordinal].append(id(item))
+                found[item.rule, item.key, ordinal, item.end-item.start].append(id(item))
         return {key: ids[0] for key, ids in found.items() if len(ids) == 1}
 
     a = anchors(before, hunk.old_start, removed)
     b = anchors(after, hunk.new_start, added)
     shared = a.keys() & b.keys()
+    # Deleting the enclosing if can make an untouched skip unconditional.
+    # Match its actual position before cancelling any surviving duplicate.
+    index = {id(f): f for f in (*before, *after)}
+    for k in a:
+        if k in shared and k[0] == "BSA-01":
+            prior, current = index[a[k]], index[b[k]]
+            if prior.value is None and current.value == "always":
+                yield prior, current, False
     kept = {a[k] for k in shared} | {b[k] for k in shared}
+    # Diff alignment can keep a skip on a context line while moving the
+    # surrounding test boundaries. Require both suites in both revisions.
+    def scoped(sites):
+        positions = defaultdict(list)
+        for (rule, key, ordinal, span), ident in sites.items():
+            if rule == "BSA-01" and len(key[0]) == 1 and ident not in kept:
+                positions[ordinal, span].append(index[ident])
+        return {k: v[0] for k, v in positions.items() if len(v) == 1}
+
+    left_sites, right_sites = scoped(a), scoped(b)
+    moves = left_sites.keys() & right_sites.keys()
+    if moves:
+        try:
+            titles = [Counter(r_rules.test_titles(body)) for body in (hunk.old, hunk.new)]
+        except SyntaxError:
+            titles = []
+        already = {f.key for f in before if f.rule == "BSA-01" and f.value == "always"}
+        for location in sorted(moves):
+            old, new = left_sites[location], right_sites[location]
+            if (titles and old.key != new.key and new.key not in already and new.value == "always"
+                    and all(c[f.key[0][0]] == 1 for c in titles for f in (old, new))):
+                kept.update((id(old), id(new)))
+                yield None, new, False
     left = grouped(f for f in before if id(f) not in kept)
     right = grouped(f for f in after if id(f) not in kept)
     for key in dict.fromkeys([*right, *left]):
@@ -183,7 +225,7 @@ def match(before, after, hunk):
                 if touches(item, removed):
                     yield item, None, False
         for item in unmatched:
-            ambiguous = len(remainder) > 1 or (remainder and len(unmatched) > 1)
+            ambiguous = len(remainder) > 1 or (bool(remainder) and len(unmatched) > 1)
             prior = remainder[0] if len(remainder) == 1 and not ambiguous else None
             yield prior, item, ambiguous
 
@@ -213,14 +255,14 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         raise ValueError("Invalid analysis column")
     policy = dict(ruleset=RULESET, protected_roots=roots, dataframes=frames,
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
-    policy["analysis_revision"] = "r-pipes-1"
-    policy["diagnostics"] = "r-delimiter-1"
-    policy["matching"] = "unchanged-first-3"
+    policy["analysis_revision"] = "r-test-scopes-2"
+    policy["diagnostics"] = "r-delimiter-2"
+    policy["matching"] = "unchanged-first-4"
     if preset:
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-8"
+        policy["file_evidence"] = "r-context-9"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {
@@ -413,7 +455,8 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             if result and current.key == ("cropped-tolerance",) and result[0] == REVIEW:
                 result = REVIEW, "Visible tolerance increased in a cropped test. Confirm the assertion"
             if result:
-                emit(rule, *result, current.start, prior.start if prior else None)
+                emit(rule, *result, current.call_line or current.start,
+                     (prior.call_line or prior.start) if prior else None)
     if grouped_sources:
         record["observations"].sort(key=lambda o: o["rule"] not in r_context.SURVIVAL)
     # Consumers can see an outstanding check even when the rule list is empty.

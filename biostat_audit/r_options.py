@@ -10,6 +10,15 @@ from .r_edges import require
 from .r_peers import changes, words
 
 CHECKS = {
+    "sample-weights": "Check category order, weight length and normalization, replacement and seeded results in both branches.",
+    "column-names": "Compare generated column names and confirm downstream selections still use the same columns.",
+    "method-choice": "Check the additional method, selection default and reproducibility with the supplied seed.",
+    "keyed-default": "Check default propagation and row and key alignment for the new field.",
+    "display-scale": "Verify the conversion factor and units on both axes in the rendered output.",
+    "removed-step": "Check the omitted checklist step and where its validation is performed now.",
+    "session-forwarding": "Verify that the same Shiny session reaches the callback and concurrent sessions remain isolated.",
+    "positional-tail": "Check that each appended positional argument maps to the intended formal in every call.",
+    "field-access": "Check access through the replacement method and verify that the private field is initialized.",
     "plot-parameter": "Compare line widths, marker sizes, padding and alignment in both rendered outputs.",
     "printed-digits": "Check rounding at the display threshold and verify the underlying p-values are unchanged.",
     "parallel-stream": "Repeat the full call with fixed inputs and compare RNG streams across worker counts.",
@@ -175,12 +184,97 @@ def method_edit(x, y):
     return "member-access"
 
 
+def sample_branch(x, y):
+    """A literal weighted draw is kept as one branch of a new conditional."""
+    if (x[1:4] != ["=", "c", "("] or x[-1:] != [","] or not r.field_name(x[:1])
+            or not {"prob", "sample_fct"}.issubset(x) or len(y) != len(x)+32):
+        return False
+    categories, weights = y[6], y[12]
+    if not all(r.field_name([t]) for t in (categories, weights)) or categories == weights:
+        return False
+    if (y[:16] != x[:2]+["if", "(", "is.null", "(", categories, ")", "&", "&",
+                           "is.null", "(", weights, ")", ")", "{"]
+            or y[16:16+len(x)-3] != x[2:-1]):
+        return False
+    tail = y[16+len(x)-3:]
+    size = tail[7]
+    if not r.field_name([size]) or tail != [
+            "}", "else", "{", "sample", "(", categories, ",", size, ",", "prob", "=", weights,
+            ",", "replace", "=", "TRUE", ")", "}", ","]:
+        return False
+    end = x.index(")")
+    names = x[4:end]
+    if x[end+1:end+9] not in [[op, "sample_fct", "(", size, ",", "prob", "=", "c"] for op in r.PIPES]:
+        return False
+    probs = x[end+10:-3]
+    return (x[end+9] == "(" and x[-3:] == [")", ")", ","] and len(names) == len(probs) >= 3
+            and len(names) % 2 and names[1::2] == probs[1::2] == [","]*(len(names)//2)
+            and all(literal([n]) for n in names[::2]) and all(r.number(p) is not None for p in probs[::2]))
+
+
+def linked_option(i, parts, edits):
+    """Require separate supporting edits within this file, never a guessed caller."""
+    x, y = edits[i]
+    other = [(j, a, b) for j,(a,b) in enumerate(edits) if i != j and not parts[j].matches]
+    if (len(x) == 4 and x[1] == "(" and x[-1] == ")" and y == x[:3]+[",", "shinysession", ")"]
+            and r.field_name(x[:1]) and r.field_name(x[2:3]) and "session" in words(parts[i].hunk.old)):
+        prefix = [x[0], "=", "function", "(", x[2]]
+        peers = [j for j,a,b in other if a[:7] == prefix+[")", "{"]
+                 and b[:9] == prefix+[",", "session", ")", "{"]]
+        if len(peers) == 1:
+            return "session-forwarding", tuple(peers)
+    if (len(x) == 1 and 5 <= len(y) <= 17 and y[:1] == x and len(y) % 2
+            and y[1::2] == [","]*(len(y)//2) and all(r.field_name([v]) for v in y[::2])
+            and len(set(y[::2])) == len(y[::2])):
+        def prefix(j):
+            w = words(parts[j].hunk.new)
+            return w[:w.index(")")] if ")" in w else []
+        tail = prefix(i)
+        peers = [j for j,a,b in other if parts[j].method == "r-formals" and a == x and b[:len(y)] == y
+                 and len(tail) >= len(y)+4 and tail[-len(y):] == y and prefix(j) == tail]
+        if len(peers) == 1:
+            return "positional-tail", tuple(peers)
+    if (x[1:] == ["=", "NULL", ","] and not y and r.field_name(x[:1])
+            and "R6Class" in parts[i].hunk.heading):
+        name, slot = x[0], "." + x[0]
+        backing = [j for j,a,b in other if not a and b == [slot, "=", "NULL", ","]]
+        method = [j for j,a,b in other if not a and b[:4] == [name, "=", "function", "("]
+                  and any(b[k:k+3] == ["private", "$", slot] for k in range(len(b)))]
+        if len(backing) == len(method) == 1:
+            return "field-access", tuple(sorted(backing+method))
+
+
 def local_option(x, y, heading, before, after):
     """Classify bounded option edits only. A named task still requires its caller."""
     if not x and y == [".options.future", "=", "list", "(", "seed", "=", "TRUE", ")", ","]:
         return "parallel-stream"
-    if not heading or len(x)+len(y) > 128:
+    if (x[:2] == y[:2] == ["datatable.old.matrix.autoname", "="] and len(x) == len(y) == 3
+            and {x[2], y[2]} == {"TRUE", "FALSE"} and "options" in before
+            and sum(t.startswith("datatable.") for t in before) >= 3):
+        return "column-names"
+    if not heading or len(x)+len(y) > 192:
         return None
+    if sample_branch(x, y):
+        return "sample-weights"
+    if (not y and x[:2] == ["todo", "("] and x[3:] == [")", ","] and literal(x[2:3])
+            and before.count("todo") >= 3 and before.count(x[2]) == 1):
+        return "removed-step"
+    if (not x and len(y) == 2 and literal(y[:1]) and y[1] == "," and after.count(y[0]) == 1
+            and ")" in before):
+        end = before.index(")")
+        if (end >= 5 and end % 2 and before[end:end+4] == [")", ",", "seed", "="]
+                and len(before) > end+4 and r.number(before[end+4]) is not None
+                and all(t == "," for t in before[1:end:2]) and all(literal([t]) for t in before[:end:2])
+                and y[0] in after[:end+2:2]):
+            return "method-choice"
+    if (not x and y and r.field_name(y[:1]) and y[1:] == ["=", "fpstruct", "(", "nrow", "=", "nrow",
+            ",", "keys", "=", "keys", ",", "default", "=", y[0], ")", ","] and before.count("fpstruct") >= 2):
+        return "keyed-default"
+    if (len(x) == 13 and x[:2] == ["sprintf", "("] and x[2].startswith(('"', "'")) and x[3:6] == [",", "width", "*"]
+            and x[7:10] == [",", "height", "*"] and x[6] == x[10] and r.number(x[6])
+            and x[-2:] == [")", ","] and len(y) == 17 and r.number(y[8])
+            and y == x[:7]+["*", y[8]]+x[7:11]+["*", y[8]]+x[11:]):
+        return "display-scale"
     old, new = difference(x, y)
     if not x and len(y) == 4 and y[1] == "=" and y[-1] == ",":
         if y[0] == y[2] and r.field_name(y[:1]):
@@ -250,6 +344,10 @@ def classify(i, parts, edits, fields):
     siblings = tuple(j for j, item in enumerate(edits) if j != i and item == (x,y))
     require(x != y and len(a)+len(b) <= 2048)
     if not (p.before or p.after or p.matches):
+        if not set(x+y) & r_cuts.DANGER:
+            linked = linked_option(i, parts, edits)
+            if linked:
+                return linked
         task = local_option(x, y, h.heading, a, b)
         if task == "argument-forwarding":
             # Only a unique new empty default can corroborate a call. A
