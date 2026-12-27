@@ -14,7 +14,7 @@ from .evaluate import HERE, read
 from .pharmaverse import file_inputs
 
 
-def git_replay(pairs):
+def git_replay(pairs, *, exact_bytes=False):
     """Use an isolated object database. Never check out files or run the R source."""
     with tempfile.TemporaryDirectory() as root:
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -29,12 +29,18 @@ def git_replay(pairs):
         git("init", "-q", "--template=")
 
         def snapshot(text):
-            blob = git("hash-object", "-w", "--no-filters", "--stdin", data=(text + "\n").encode())
+            data = text if exact_bytes else (text + "\n").encode()
+            blob = git("hash-object", "-w", "--no-filters", "--stdin", data=data)
             tree = git("mktree", data=f"100644 blob {blob}\tsample.R\n".encode())
             return git("commit-tree", tree, "-m", "Temporary comparison endpoint")
 
         for before, after in pairs:
             raw, _ = diff_commits(root, snapshot(before), snapshot(after), whole_file=True)
+            # A missing final newline can be the only change. Normalize only
+            # for the parsed text comparison, after Git has diffed the original blobs.
+            if exact_bytes:
+                before, after = (data.decode().replace("\r\n", "\n").removesuffix("\n")
+                                 for data in (before, after))
             hunks = list(parse(raw))
             if (len(hunks) != 1 or hunks[0].old_start != 1 or hunks[0].new_start != 1
                     or (hunks[0].old, hunks[0].new) != (before, after)):

@@ -92,12 +92,17 @@ def aggregate(rows):
                 groups={name: {m: metrics(rs, m) for m in MODES} for name, rs in groups.items()})
 
 
+def public_record(result):
+    """Withhold stratified results during review, but bind the entire original report."""
+    return dict(manifest_sha256=result["manifest_sha256"], first_sha256=result["first_sha256"],
+                aggregate_sha256=digest(encoded(result)), all=result["groups"]["all"])
+
+
 def verify_git(cache, rows):
     def endpoints():
         for c in manifest():
-            yield tuple((cache / (c["sha"] + ext)).read_bytes().decode().replace(
-                "\r\n", "\n").removesuffix("\n") for ext in (".before", ".source"))
-    for row, report in zip(rows, git_replay(endpoints()), strict=True):
+            yield tuple((cache / (c["sha"] + ext)).read_bytes() for ext in (".before", ".source"))
+    for row, report in zip(rows, git_replay(endpoints(), exact_bytes=True), strict=True):
         if capture(report) != row["expanded"]:
             raise ValueError("Git replay discrepancy for " + row["id"])
 
@@ -114,7 +119,7 @@ def main():
         with args.private.open("xb") as stream:
             stream.write(encoded(rows))
     result = aggregate(rows)
-    if args.check and result != read(HERE / "holdout6-summary.json"):
+    if args.check and public_record(result) != read(HERE / "holdout6-summary.json"):
         raise ValueError("First score changed")
     if args.git:
         verify_git(args.cache, rows)

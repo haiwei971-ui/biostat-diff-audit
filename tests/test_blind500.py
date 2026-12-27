@@ -3,6 +3,7 @@ import unittest
 
 from evaluation.blind500 import LOCK, manifest, metrics
 from evaluation.blind_labels import measure, reconcile
+from evaluation.replay_git import git_replay
 
 
 def submission(role, label="review", rule="BSA-11"):
@@ -16,6 +17,12 @@ class BlindRound(unittest.TestCase):
 
     def test_manifest(self):
         self.assertEqual(len(manifest()), 500)
+
+    def test_git_final_newline_only(self):
+        before = b"x <- 2"
+        report, = git_replay([(before, before + b"\n")], exact_bytes=True)
+        self.assertEqual(report["parsed_hunks"], 1)
+        self.assertEqual(report["observations"], [])
 
     def test_uncertainty(self):
         result = measure([("p", "needs_context", "review")], 10)

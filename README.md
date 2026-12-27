@@ -4,7 +4,7 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文说明](docs/review.zh-CN.md) · [200-patch regression](docs/holdout5-regression.md) · [First score](docs/holdout5.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文说明](docs/review.zh-CN.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [First score](docs/holdout5.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Try the survival QC example
 
@@ -187,6 +187,8 @@ The [Pharmaverse replay](docs/evaluation.md#pharmaverse-historical-commit-replay
 | Complete files from reconstructed Git pairs, strict | **20/20** | **20/20** |
 
 On these 20 development files, short patches and whole files agreed on every top-level status, context flag and `review` location. Ordered observations including context prompts matched on **19/20** patches alone and **20/20** with verified source assistance. Eleven files requested additional context in both modes.
+
+The [first blind replay of 500 new patches](docs/holdout6.md) from 50 other R projects parsed **834/1,046** short hunks. Complete observation lists agreed on **342/500** patches, including 311 empty pairs. Among patches with observations on either side, **31/189** matched. Short input retained 31 of 45 whole-file review items. Independent human labeling is pending, so miss and false-positive rates remain unknown.
 
 On the [first run across 200 patches from 20 unseen projects](docs/holdout5.md), the default scanner parsed **322/436 hunks** and matched **137/200** complete observation lists. Of 197 matching review lists, 188 were empty. Nine of the 12 patches with reviews matched exactly on review locations. Two short patches missed test guards and one classified four ambiguous calls as reviews.
 

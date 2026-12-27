@@ -1,0 +1,85 @@
+{
+  "manifest_sha256": "5c7e3a4bf913979a195c4b1a7c987fdfead8efa6e275c55c525e1d0738defeec",
+  "first_sha256": "c37adc5b7d3cece23465674d6a231ef2377be3f7935f29621a2aac76234628f4",
+  "aggregate_sha256": "c86e221d308c13c270c7495cfb8b5eff969a14c181eef7d30d33a07307f79352",
+  "all": {
+    "original": {
+      "files": 500,
+      "complete": 357,
+      "parsed": 834,
+      "hunks": 1046,
+      "context": 168,
+      "review": 32,
+      "matches": {
+        "status": 350,
+        "status and context flag": 350,
+        "review rules and lines": 493,
+        "all decisions and lines": 342
+      },
+      "full_matches": 342,
+      "active": 189,
+      "active_matches": 31,
+      "matched_items": 31,
+      "patch_only_items": 1,
+      "strict_only_items": 14,
+      "review_files": 22,
+      "context_only_files": 167,
+      "caller_checks": 0,
+      "caller_files": 0,
+      "strict_review_unflagged": 6,
+      "flagged_strict_unflagged": 1
+    },
+    "assisted": {
+      "files": 500,
+      "complete": 357,
+      "parsed": 834,
+      "hunks": 1046,
+      "context": 168,
+      "review": 32,
+      "matches": {
+        "status": 350,
+        "status and context flag": 350,
+        "review rules and lines": 493,
+        "all decisions and lines": 342
+      },
+      "full_matches": 342,
+      "active": 189,
+      "active_matches": 31,
+      "matched_items": 31,
+      "patch_only_items": 1,
+      "strict_only_items": 14,
+      "review_files": 22,
+      "context_only_files": 167,
+      "caller_checks": 0,
+      "caller_files": 0,
+      "strict_review_unflagged": 6,
+      "flagged_strict_unflagged": 1
+    },
+    "expanded": {
+      "files": 500,
+      "complete": 500,
+      "parsed": 500,
+      "hunks": 500,
+      "context": 20,
+      "review": 45,
+      "matches": {
+        "status": 500,
+        "status and context flag": 500,
+        "review rules and lines": 500,
+        "all decisions and lines": 500
+      },
+      "full_matches": 500,
+      "active": 45,
+      "active_matches": 45,
+      "matched_items": 45,
+      "patch_only_items": 0,
+      "strict_only_items": 0,
+      "review_files": 27,
+      "context_only_files": 18,
+      "caller_checks": 0,
+      "caller_files": 0,
+      "strict_review_unflagged": 0,
+      "flagged_strict_unflagged": 0
+    }
+  }
+}
