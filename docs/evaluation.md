@@ -1,5 +1,9 @@
 # Experimental evaluation · 27 December 2026
 
+The [paired-13 comparison](paired13.md) replays the [seventh set](holdout7.md). All 48 review items agree by rule and location. Ordered observations agree on 996/1,000 patches, including 932 empty pairs. Agreement falls to 808/1,000 when pending caller checks are included. The same short outputs match 985/1,000 observation lists against the previous strict reference. Run the [new versioned comparison](paired13.md#reproduce-the-comparison) from the current checkout. Use [7b43bbe](https://github.com/haiwei971-ui/biostat-diff-audit/tree/7b43bbe5b037d3018abb834eda946a4057d18da6) to reproduce the previous policy.
+
+The [sixth set](holdout6.md) remains at 500/500 ordered observations and 458/500 with pending caller checks. These are development replays. Independent human review remains open.
+
 The [first score for the fifth set](holdout5.md) covers 200 patches from 20 new projects. The default scanner parsed 146 completely and matched 137 ordered observation lists. It recovered 18 of 20 whole-file review items. Two test guards were missing and four ambiguous matches appeared as reviews. Of 197 matching review lists, 188 were empty on both sides.
 
 After development on the fifth set, the [current regression](holdout5-regression.md) parses all 436 hunks, recovers the 20 review items and reproduces all 200 observation lists against the unchanged strict results. The [offline verifier](../evaluation/verify_fifth.py) compares full observation objects and checks the original coordinates of 12 scope prompts now represented by specific QC checks. These eight files still require caller review. Seven files have `needs_context` in both modes. The regression cannot establish generalization to unseen projects.
@@ -74,7 +78,7 @@ The pre-survival 16-rule revision missed all five positive survival model/time/e
 | [Earlier default](https://github.com/haiwei971-ui/biostat-diff-audit/blob/b02234c6e0371b27131e82c2f3b1becc8e2296ce/evaluation/pharmaverse-coverage.json) | 32 | 41 | 73/121 | 5/20 | 17/20 |
 | [Previous default, paired-2](https://github.com/haiwei971-ui/biostat-diff-audit/tree/5cdb6405a4ee0b3db39cfa60d822904f80c2e81e) | 32 | 70 | 102/121 | 14/20 | 13/20 |
 | [Paired-3 before file-level comparison](https://github.com/haiwei971-ui/biostat-diff-audit/tree/d73f1fbced80a1cde06530e2aaf0c3f6ccb22831) | 32 | 89 | **121/121** | **20/20** | 12/20 |
-| [Current default](https://github.com/haiwei971-ui/biostat-diff-audit/tree/39e6f548a19a92c79bc953d72744e997d40a2517) | 32 | 89 | **121/121** | **20/20** | 11/20 |
+| [Current default, paired-13](https://github.com/haiwei971-ui/biostat-diff-audit/tree/559ebbf13bfe81faaaf46d22c79c404be4be04cf) | 32 | 89 | **121/121** | **20/20** | 11/20 |
 | Reconstructed Git pairs, strict whole-file | 20 | 0 | 20/20 | 20/20 | 11/20 |
 
 The source, short patch and expanded patch digests match the baseline for each case. The source links above now use the complete commit IDs from the manifest. An offline test checks all 20 links, both hunk counts and the expanded status.

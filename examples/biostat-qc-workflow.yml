@@ -23,7 +23,7 @@ jobs:
 
       - name: Run Harvey Biostat Diff Audit
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@39e6f548a19a92c79bc953d72744e997d40a2517
+        uses: haiwei971-ui/biostat-diff-audit@559ebbf13bfe81faaaf46d22c79c404be4be04cf
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -32,6 +32,13 @@ jobs:
           # whole-file: 'true'
           # Set 'true' only when uploading report-sarif to GitHub Code Scanning.
           sarif-paths: 'false'
+
+      - name: Flag work for the reviewer
+        if: steps.qc.outputs.attention-required == 'true'
+        env:
+          CALLERS: ${{ steps.qc.outputs.unverified-callers }}
+          OBSERVATIONS: ${{ steps.qc.outputs.observation-count }}
+        run: echo "Inspect the QC checklist ($OBSERVATIONS observations, $CALLERS caller checks)."
 
       # Optional: upload SARIF for inline PR annotations (requires security-events: write
       # and setting sarif-paths: 'true' above).

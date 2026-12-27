@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@39e6f548a19a92c79bc953d72744e997d40a2517
+        uses: haiwei971-ui/biostat-diff-audit@559ebbf13bfe81faaaf46d22c79c404be4be04cf
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -43,7 +43,7 @@ Use a trusted event or reviewed workflow for the job configuration. Use a pinned
 
 For a broader second review, add `whole-file: 'true'` to the repository-mode inputs above. This option is available at the pinned development commit. It does not change the existing `v0.1.0` tag. Both endpoints must be available locally. The usual size limits apply.
 
-The pinned Action uses `paired-9` recovery by default. A `scope` note means the visible fragment parsed but the reviewer needs to identify an enclosing call or compare functions across hunks. The verified after-image option is available through the CLI. For repository comparisons the Action can request full files with `whole-file`. Check `boundary_recovery` in the JSON report for paired model assignments and confidence-level evidence. When `caller_verified` is false, inspect the omitted call, any `supporting_hunks` and the [manual QC task](holdout5-regression.md#manual-review-outside-the-observation-list) under `qc_check`. These checks remain visible in JSON, SARIF and Markdown even when the status is `no_signal` and `needs-context` is false. Look at `needs-context` even when every hunk parsed. Use the same two commit IDs for any whole-file follow-up.
+The pinned Action uses `paired-13` recovery by default. A `scope` note means the visible fragment parsed but the reviewer needs to identify an enclosing call or compare functions across hunks. The verified after-image option is available through the CLI. For repository comparisons the Action can request full files with `whole-file`. Check `boundary_recovery` in the JSON report for paired model assignments and confidence-level evidence. When `caller_verified` is false, inspect the omitted call, any `supporting_hunks` and the [manual QC task](holdout5-regression.md#manual-review-outside-the-observation-list) under `qc_check`. These checks remain visible in JSON, SARIF and Markdown even when the status is `no_signal` and `needs-context` is false. Look at `needs-context` even when every hunk parsed. Use the same two commit IDs for any whole-file follow-up.
 
 ## Inputs and outputs
 
@@ -61,6 +61,8 @@ The pinned Action uses `paired-9` recovery by default. A `scope` note means the 
 | --- | --- |
 | `status` | `review`, `needs_context` or `no_signal` |
 | `needs-context` | Includes context requests even if the overall status is review |
+| `unverified-callers` | Number of manual caller checks outside the observation list |
+| `attention-required` | `true` if a finding, context request, incomplete hunk or manual caller check needs attention |
 | `observation-count` | Number of all observations |
 | `patch-sha256` | Digest of bytes actually scanned |
 | `report-json` | Local JSON path available to later steps in the same job |
@@ -69,8 +71,19 @@ The pinned Action uses `paired-9` recovery by default. A `scope` note means the 
 
 The Action appends the checklist to the GitHub job summary. Large summaries over 900,000 UTF-8 bytes are replaced by a short notice. The full files remain on the runner for subsequent steps. Nothing is automatically uploaded as an artifact or posted to a pull request. Follow the repository's retention policy for reports.
 
-A successful job means that a report was produced. Review findings and context requests leave the step successful. Invalid inputs, unsupported diff formats, inaccessible revisions and empty comparisons fail the step. Check both status fields and the coverage section before making a decision.
+A successful job means that a report was produced. Review findings and context requests leave the step successful. Invalid inputs, unsupported diff formats, inaccessible revisions and empty comparisons fail the step. Check `attention-required` before deciding whether to open the full checklist. A result with `status=no_signal` and `needs-context=false` may still have a positive `unverified-callers` count. The following optional step prints the counts and leaves the review decision to a person.
 
-The [smoke test](../.github/workflows/checks.yml) checks all seven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52044650028).
+```yaml
+      - name: Flag work for the reviewer
+        if: steps.qc.outputs.attention-required == 'true'
+        env:
+          CALLERS: ${{ steps.qc.outputs.unverified-callers }}
+          OBSERVATIONS: ${{ steps.qc.outputs.observation-count }}
+        run: echo "Inspect the QC checklist ($OBSERVATIONS observations, $CALLERS caller checks)."
+```
+
+A false flag covers only the scanner's supported checks. It gives no authorization to approve a change.
+
+The [smoke test](../.github/workflows/checks.yml) checks all nine outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52120454721).
 
 By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.
