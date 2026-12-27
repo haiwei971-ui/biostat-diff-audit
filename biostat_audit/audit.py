@@ -6,10 +6,10 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
-from . import fragments, patch, presets, python_rules, r_context, r_diagnostics, r_rules, r_windows
+from . import fragments, patch, presets, python_rules, r_context, r_diagnostics, r_peers, r_rules, r_windows
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-7"
+RECOVERY = "paired-8"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -129,8 +129,24 @@ def match(before, after, hunk):
         return i < len(lines) and lines[i] <= item.end
 
     removed, added = sorted(hunk.removed), sorted(hunk.added)
-    left = grouped(before)
-    right = grouped(after)
+    # Dynamic keys have no comparable value. An identical surviving join
+    # still has a stable location in the sequence of unchanged diff lines.
+    # Exclude only unique single-line anchors, before choosing group order.
+    def anchors(items, first, edits):
+        found = defaultdict(list)
+        for item in items:
+            if (item.rule == "BSA-13" and item.value is None and item.start == item.end
+                    and not touches(item, edits)):
+                ordinal = item.start - first - bisect_left(edits, item.start)
+                found[item.key, ordinal].append(id(item))
+        return {key: ids[0] for key, ids in found.items() if len(ids) == 1}
+
+    a = anchors(before, hunk.old_start, removed)
+    b = anchors(after, hunk.new_start, added)
+    shared = a.keys() & b.keys()
+    kept = {a[k] for k in shared} | {b[k] for k in shared}
+    left = grouped(f for f in before if id(f) not in kept)
+    right = grouped(f for f in after if id(f) not in kept)
     for key in dict.fromkeys([*right, *left]):
         candidates = right[key]
         pool = left[key]
@@ -198,12 +214,12 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
     policy["analysis_revision"] = "r-pipes-1"
     policy["diagnostics"] = "r-delimiter-1"
-    policy["matching"] = "unchanged-first-2"
+    policy["matching"] = "unchanged-first-3"
     if preset:
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-4"
+        policy["file_evidence"] = "r-context-5"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {
@@ -256,15 +272,19 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 parts = [part for _, part in rows]
                 if len(parts) > 1:
                     r_context.resolve(parts)
+                    if not assisted:
+                        r_peers.corroborate(parts)
                 if assisted:
                     r_windows.complete(parts, lines, extract_r, match)
                     grouped_sources = r_windows.group_sources(parts, match)
             yield from rows
 
     seen_files = set()
+    file_offset = 0
     for hunk, part in files():
         record["files"] = hunk.file_id
         if hunk.file_id not in seen_files:
+            file_offset = record["hunks"]
             seen_files.add(hunk.file_id)
             record["file_digests"].append(dict(
                 file_index=hunk.file_id,
@@ -304,10 +324,13 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 recovery["verified_prefix_lines"] = part.prefix_lines
             if part.evidence:
                 recovery["evidence"] = part.evidence
+                if part.peer_hunks:
+                    recovery.update(supporting_hunks=[file_offset+1+i for i in part.peer_hunks],
+                                    caller_verified=False)
                 if part.candidates:
                     recovery["ambiguous_model"] = part.candidates
                 elif part.evidence_lines:
-                    recovery.update(old_line=part.evidence_lines[0], new_line=part.evidence_lines[1])
+                    recovery.update(unchanged_old_line=part.evidence_lines[0], new_line=part.evidence_lines[1])
                 elif not part.scope:
                     recovery.update(old_line=min(hunk.removed, default=None), new_line=min(hunk.added, default=None))
             record["boundary_recovery"].append(recovery)

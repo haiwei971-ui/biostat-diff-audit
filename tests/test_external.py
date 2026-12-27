@@ -286,8 +286,7 @@ class ExternalReplay(unittest.TestCase):
                               10-len(d["review rules and lines"]), 10-len(d["all decisions and lines"])), expected)
 
     def test_fourth_holdout_regression(self):
-        from evaluation.external import reference
-        rows = reference(holdout4=True)
+        rows = read(HERE / "holdout4-regression.json")
         first = read(HERE / "holdout4-results.json")
         self.assertEqual(digest((HERE / "holdout4-regression.json").read_bytes()),
                          "45f3938fbc92767e03ca558106cb0ceb61a7952ed2a5d609a68bca2ced88b5db")
@@ -307,8 +306,7 @@ class ExternalReplay(unittest.TestCase):
             self.assertEqual(rows[i-1]["original"]["decisions"], first[i-1]["expanded"]["decisions"])
 
     def test_fourth_verified_evidence_locations(self):
-        from evaluation.external import reference
-        rows = reference(holdout4=True)
+        rows = read(HERE / "holdout4-regression.json")
         self.assertEqual([(i, r["windows"]) for i, r in enumerate(rows, 1) if r["windows"]],
                          [(3, [[1, 6]]), (4, [[1, 4]]), (13, [[4, 1], [5, 1]]),
                           (20, [[2, 8]]), (61, [[3, 5]])])
@@ -321,3 +319,42 @@ class ExternalReplay(unittest.TestCase):
             else:
                 expected = [d for d in row["original"]["decisions"] if d["rule"] != "scope"]
                 self.assertEqual(row["assisted"]["decisions"], expected)
+
+    def test_fourth_project_paired8_regression(self):
+        from evaluation.external import reference
+        rows = reference(holdout4=True)
+        old = read(HERE / "holdout4-regression.json")
+        self.assertEqual(digest((HERE / "holdout4-paired8.json").read_bytes()),
+                         "11d841c09d7bf2aa862b4e5bcb03725adb14590a744de31dbcef83ea4f321966")
+        for mode, changed in (("original", [4, 13, 20, 61]), ("expanded", [3]), ("assisted", [3])):
+            self.assertEqual([i for i, (a, b) in enumerate(zip(rows, old, strict=True), 1)
+                              if a[mode] != b[mode]], changed)
+        for row, prior in zip(rows, old, strict=True):
+            self.assertEqual(row["expanded_sha256"], prior["expanded_sha256"])
+            self.assertEqual(row["windows"], prior["windows"])
+            for mode in ("original", "assisted"):
+                self.assertEqual(row[mode]["decisions"], row["expanded"]["decisions"])
+                self.assertEqual([d for d in row[mode]["decisions"] if d["status"] == "review"],
+                                 [d for d in prior[mode]["decisions"] if d["status"] == "review"])
+        self.assertEqual(rows[2]["expanded"]["decisions"], old[2]["original"]["decisions"])
+        for mode in ("original", "assisted"):
+            result = summarize(rows, mode)
+            self.assertEqual((result["parsed"], result["hunks"], result["complete"],
+                              result["review"], result["context"]), (188, 188, 100, 26, 7))
+            self.assertFalse(any(result["differences"].values()))
+
+    def test_fifth_project_lock(self):
+        previous = (manifest() + manifest(True) + manifest(holdout3=True) + manifest(holdout4=True)
+                    + read(HERE / "pharmaverse.json") + read(HERE / "public.json"))
+        cases = manifest(holdout5=True)
+        self.assertEqual([r["id"] for r in cases], [f"holdout5-{i:03d}" for i in range(1, 201)])
+        for key in ("repo", "sha", "patch_sha256"):
+            values = {r[key] for r in cases}
+            self.assertTrue(values.isdisjoint(r[key] for r in previous))
+            self.assertEqual(len(values), 20 if key == "repo" else 200)
+        self.assertEqual(len({(r["repo"], r["file"]) for r in cases}), 153)
+        for subset, prefix, count in ((cases[:120], "R/", 6), (cases[120:], "tests/", 4)):
+            counts = Counter(r["repo"] for r in subset if r["file"].startswith(prefix))
+            self.assertEqual(sorted(counts.values()), [count]*20)
+        with self.assertRaises(ValueError):
+            manifest(holdout4=True, holdout5=True)

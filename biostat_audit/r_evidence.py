@@ -44,17 +44,14 @@ def locate_join(p, prefix, window, n, extract, match):
 
     before, after = restore(h.old, h.old_start), restore(h.new, h.new_start)
     matches = list(match(before, after, h))
-    paired = [old for old, new, amb in matches if old and new == target and not amb]
-    require(len(paired) == 1)
-    old = paired[0]
-    require(old.start < h.old_start and old.value is None and old.key == target.key
+    # The preceding call survives. Record it as supporting context only.
+    # It cannot provide an old line for a separately inserted call.
+    prior = [f for f in before if f.rule == target.rule and f.start < h.old_start]
+    require(len(prior) == 1 and matches == p.matches)
+    old = prior[0]
+    require(old.value is None and old.key == target.key
             and join_call(prefix, old, first) == join_call(h.new, target, h.new_start))
-    # Preserve every other pairing, including ambiguous matches and deletions.
-    require([(x, y, z) for x, y, z in matches if y != target] ==
-            [(x, y, z) for x, y, z in p.matches if y != target] and len(matches) == len(p.matches))
-    p.matches = matches
-    p.before, p.after = before, after
-    p.prefix_lines, p.evidence = n, "verified-join-location"
+    p.prefix_lines, p.evidence = n, "verified-unchanged-join"
     p.evidence_lines = (old.start, target.start)
 
 

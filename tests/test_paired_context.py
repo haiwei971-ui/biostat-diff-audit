@@ -170,16 +170,18 @@ class SourceEvidence(unittest.TestCase):
         self.assertEqual([(o["rule"], o["old_line"]) for o in base["observations"]],
                          [("BSA-05", None), ("BSA-13", None)])
         result = assisted(raw, image(prefix, b))
-        obs, other = result["observations"]
-        self.assertEqual(other, base["observations"][0])
-        self.assertEqual((obs["status"], obs["old_line"], obs["new_line"]), ("needs_context", 47, 55))
+        self.assertEqual(result["observations"], base["observations"])
+        obs = result["observations"][1]
+        self.assertEqual((obs["status"], obs["old_line"], obs["new_line"]), ("needs_context", None, 55))
         item, = result["boundary_recovery"]
-        self.assertEqual((item["evidence"], item["old_line"], item["new_line"]), ("verified-join-location", 47, 55))
+        self.assertEqual((item["evidence"], item["unchanged_old_line"], item["new_line"]), ("verified-unchanged-join", 47, 55))
         self.assertIn("old line 47", markdown(result))
         self.assertEqual(sarif(result)["runs"][0]["properties"]["boundary_recovery"], [item])
         for bad in (join+"\n"+prefix, prefix.replace("keys", "different"), prefix.replace("dplyr", "other"),
                     prefix.replace("full_join", "left_join"), prefix+"\n# gap"*9):
-            self.assertEqual(assisted(raw, image(bad, b))["observations"], base["observations"])
+            rejected = assisted(raw, image(bad, b))
+            self.assertEqual(rejected["observations"], base["observations"])
+            self.assertNotIn("unchanged_old_line", rejected["boundary_recovery"][0])
 
     def test_case_when_prefix_and_dynamic_fallback(self):
         a = '  x == "a" ~ "one",\n  x == "b" ~ "two",\n  TRUE ~ "other"\n)\nres'

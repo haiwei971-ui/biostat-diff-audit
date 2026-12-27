@@ -29,6 +29,7 @@ class Analysis:
     candidates: dict | None = None
     prefix_lines: int = 0
     evidence_lines: tuple | None = None
+    peer_hunks: tuple = ()
 
 
 def assignment(line, model):

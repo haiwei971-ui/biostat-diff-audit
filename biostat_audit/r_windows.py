@@ -250,7 +250,8 @@ def group_sources(parts, match):
     if any(old and new and relevant(new) and old.value is not None and new.value is not None
            and old.value != new.value for p in parts for old, new, _ in p.matches):
         return False
-    changes = SimpleNamespace(removed=set().union(*(p.hunk.removed for p in parts)),
+    changes = SimpleNamespace(old_start=parts[0].hunk.old_start, new_start=parts[0].hunk.new_start,
+                              removed=set().union(*(p.hunk.removed for p in parts)),
                               added=set().union(*(p.hunk.added for p in parts)))
     before = [f for p in parts for f in p.before if relevant(f)]
     after = [f for p in parts for f in p.after if relevant(f)]

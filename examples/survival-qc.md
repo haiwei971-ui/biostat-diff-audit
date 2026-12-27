@@ -1,14 +1,14 @@
 # Biostat review · review
 
-Advisory only · experimental-3 · 2026-12-26T15:33:41+00:00
+Advisory only · experimental-3 · 2026-12-27T02:01:29+00:00
 
 Parsed hunks 1/1 · Files 1
 
 Patch SHA-256 `07287ce93b22b2e9c3a838f140ead1f0fb80a1c8b77a57dbdd7630cc29456d8e`
 
-Policy SHA-256 `27846cacdd912ec3ac958450fec6ecfa50e99f732a735592838e3111a652c61c`
+Policy SHA-256 `b1a0db7e5562aa998f5fa24115d4cffaeaa30d589c2084f8ca0548a9eff87af9`
 
-Parser mode paired-7
+Parser mode paired-8
 
 ## BSA-18 · review · file 1 · line 1
 

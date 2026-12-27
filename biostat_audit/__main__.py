@@ -47,12 +47,15 @@ def markdown(report):
                 note = " · verified equality assertion with changed attribute comparison"
             elif item.get("evidence") == "verified-function-boundaries":
                 note = " · verified enclosing function definitions"
-            elif item.get("evidence") == "verified-join-location":
-                note = f" · join at old line {item['old_line']} and new line {item['new_line']}"
+            elif item.get("evidence") == "verified-unchanged-join":
+                note = f" · unchanged join at old line {item['unchanged_old_line']}, separate addition at new line {item['new_line']}"
             elif item.get("evidence") == "verified-frame-option":
                 note = " · check stringsAsFactors and expected column types"
             elif item.get("evidence") == "verified-registration-list":
                 note = " · check the changed model registration settings"
+            if "supporting_hunks" in item:
+                peers = ", ".join(map(str, item["supporting_hunks"]))
+                note += f" · {item['evidence']} · supporting hunks {peers} · caller unverified"
             if "verified_prefix_lines" in item:
                 note += f" · {item['verified_prefix_lines']} verified preceding lines"
             if "ambiguous_model" in item:

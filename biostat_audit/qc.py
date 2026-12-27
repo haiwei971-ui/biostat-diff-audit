@@ -40,15 +40,17 @@ def checklist(report):
         lines.append("- [ ] Check whether the equality assertion should compare attributes such as class or units.")
     if "verified-function-boundaries" in evidence:
         lines.append("- [ ] Verify the responsibilities and callers of the changed functions.")
-    if "verified-join-location" in evidence:
-        lines.append("- [ ] Compare the previous join with the added call. Confirm dynamic keys and multiplicity.")
-    if "verified-case-branches" in evidence:
+    if "verified-unchanged-join" in evidence:
+        lines.append("- [ ] Compare the unchanged join with the added call. Confirm dynamic keys and multiplicity.")
+    if any(item.get("supporting_hunks") for item in report.get("boundary_recovery", [])):
+        lines.append("- [ ] Inspect the omitted caller and intervening lines. Patch evidence is indirect.")
+    if evidence & {"verified-case-branches", "patch-literal-mapping"}:
         lines.append("- [ ] Check category assignments, condition order and the fallback value.")
-    if "verified-forwarding" in evidence:
+    if evidence & {"verified-forwarding", "patch-forwarding"}:
         lines.append("- [ ] Confirm the forwarded arguments and default values in the receiving function.")
-    if "verified-vector-gap" in evidence:
+    if evidence & {"verified-vector-gap", "patch-aligned-vectors"}:
         lines.append("- [ ] Check alignment and order of the literal vectors across both hunks.")
-    if "verified-snapshot-control" in evidence:
+    if evidence & {"verified-snapshot-control", "patch-test-control"}:
         lines.append("- [ ] Review the control settings and the expected snapshot output.")
     if any(row["method"] == "r-test-setup" for row in report.get("boundary_recovery", [])):
         lines.append("- [ ] Inspect test setup scope, skip conditions and random seed placement.")
