@@ -32,6 +32,7 @@ class Analysis:
     peer_hunks: tuple = ()
     guard_candidates: tuple = ()
     guard_line: int | None = None
+    handler_lines: tuple | None = None
 
 
 def assignment(line, model):
@@ -417,8 +418,12 @@ def repeated_guards(parts):
 
 def resolve(parts):
     repeated_guards(parts)
-    if (all(p.method != "r-string-end" for p in parts)
-            and sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2):
+    # Cross-hunk title and argument matching requires lexically complete
+    # raw strings, including when a local plan recovered an opaque edge.
+    if any(p.method in ("r-string-end", "r-markup-literal", "r-widget-script-start",
+                        "r-widget-script-end", "r-widget-bindings") for p in parts):
+        return
+    if sum("test_that" in p.hunk.old or "test_that" in p.hunk.new for p in parts) >= 2:
         test_moves(parts)
     splits = [p for p in parts if p.method == "r-function-split"]
     if len(splits) == 2:

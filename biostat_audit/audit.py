@@ -6,11 +6,11 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from itertools import groupby
 
-from . import (fragments, patch, presets, python_rules, r_context, r_diagnostics,
+from . import (fragments, patch, presets, python_rules, r_context, r_diagnostics, r_guards,
                r_local, r_peers, r_rules, r_windows)
 from .model import QUESTIONS, path_value, protected
 
-RECOVERY = "paired-9"
+RECOVERY = "paired-10"
 RULESET = "experimental-3"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
@@ -220,7 +220,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         policy["preset"] = preset
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
-        policy["file_evidence"] = "r-context-6"
+        policy["file_evidence"] = "r-context-7"
     if assisted:
         policy["r_lookbehind"] = r_windows.WINDOW
     record = {
@@ -279,6 +279,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                     r_windows.complete(parts, lines, extract_r, match)
                     grouped_sources = r_windows.group_sources(parts, match)
                 r_local.resolve(parts)
+                r_guards.relocation(parts)
             yield from rows
 
     seen_files = set()
@@ -334,7 +335,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 if part.peer_hunks:
                     recovery.update(supporting_hunks=[file_offset+1+i for i in part.peer_hunks],
                                     caller_verified=False)
-                if part.candidates:
+                if part.handler_lines:
+                    recovery.update(old_line=part.handler_lines[0], new_line=part.handler_lines[1])
+                elif part.candidates:
                     recovery["ambiguous_model"] = part.candidates
                 elif part.evidence_lines:
                     recovery.update(unchanged_old_line=part.evidence_lines[0], new_line=part.evidence_lines[1])

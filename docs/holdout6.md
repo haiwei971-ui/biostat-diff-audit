@@ -49,7 +49,7 @@ The [locked rubric](../evaluation/holdout6.md) measures whether a patch warrants
 
 ## Reproduce privately
 
-From the checkout containing this report, use a trusted Git installation, Python 3.10+, Bash, jq and authenticated GitHub CLI. The replay needs only the cache. The download below reads public metadata and both blobs. Keep the directory and detailed results away from reviewers. The public record commits to the full prediction file and stratified aggregates by digest while exposing only pooled counts.
+Use the [archived first-run checkout](https://github.com/haiwei971-ui/biostat-diff-audit/tree/a2a6ec974dc43b85e66ee6a160b85322584c02a6) with a trusted Git installation, Python 3.10+, Bash, jq and authenticated GitHub CLI. The replay needs only the cache. The download below reads public metadata and both blobs. Keep the directory and detailed results away from reviewers. The public record commits to the full prediction file and stratified aggregates by digest while exposing only pooled counts. The [later regression](holdout6-regression.md) has a separate command and policy.
 
 ```bash
 set -euo pipefail

@@ -5,6 +5,11 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+- Restore 14 environment checks in cropped R tests with `paired-10`. Preserve a possible warning-handler transfer as a manual caller check with both line numbers.
+- Record the [500-patch regression](docs/holdout6-regression.md) separately from the [first blind result](docs/holdout6.md). The scanner parsed 1,003/1,046 hunks, matched 45/45 review items and agreed on 437/500 complete lists.
+
+### 200-patch regression
+
 - Recover clipped R tests, declarations, nested calls, pipelines and UI script edges with `paired-9`. The [fifth regression](docs/holdout5-regression.md) parses 436/436 hunks and matches all 20 review items.
 - Preserve competing guard locations in identically titled tests. Keep manual QC checks for 12 unverified callers in eight files.
 - Compare all 200 ordered observation lists to the frozen strict reports. Keep the [first project score](docs/holdout5.md) separately.

@@ -16,6 +16,8 @@ def recover(hunk, lead, tail):
         method, prefix, suffix = "r-widget-bindings", '(("', ""
     elif rows[-2].strip() == '"' and re.fullmatch(r"\s*// [A-Za-z ]+", rows[-1]):
         method, prefix, suffix = "r-widget-script-start", "(", '")})'
+    elif rows[0].strip().startswith("</") or rows[-1].strip().startswith("<"):
+        return markup(hunk, lead, tail)
     else:
         require(re.fullmatch(r"\s*[a-zA-Z]\w*\.appendChild\(\w+\);", rows[0])
                 and rows[1].strip() == '"' and rows[2].strip() == ")")
@@ -55,3 +57,40 @@ def recover(hunk, lead, tail):
 
     require(signature(hunk.old) == signature(hunk.new))
     return method, prefix, suffix
+
+
+def markup(hunk, lead, tail):
+    """Keep identical HTML text opaque, accepting only a title or pipe edit."""
+    a, b = (body.split("\n") for body in (hunk.old, hunk.new))
+    require(min(lead, tail) >= 3 and len(a) == len(b) == lead+tail+1)
+    if re.fullmatch(r"</[A-Za-z][\w-]*>", a[0].strip()):
+        # The string and its call both end before the edited pipeline.
+        require(min(hunk.old_start, hunk.new_start) > 1 and a[1].strip() == "')" and not a[2].strip())
+        left, right = ([t.text for t in r.lex(seq[lead])] for seq in (a, b))
+        require(left != right and all(x == y or {x, y} == r.PIPES
+                                      for x, y in zip(left, right, strict=True)))
+        require(len(left) > 5 and left[1] == "<-" and left[3] in r.PIPES)
+        require(a[lead+1].lstrip().startswith("expect_") and a[lead+2].strip() == "})")
+        prefix, suffix = "({('", ""
+    else:
+        # The only edit before a clipped literal is a separate title argument.
+        # The quote, helper and assignment target are visible on both sides.
+        require(all(re.fullmatch(r"\s*<[A-Za-z/][^'\\]*>\s*", line) for line in a[-tail:]))
+        header = [t.text for t in r.lex(a[lead-1])]
+        require(len(header) == 5 and header[:2] == ["test_that", "("]
+                and r.text_literal(header[2:3]) and header[3:] == [",", "{"])
+        beginning = "".join(a[:lead-1]).strip()
+        require(beginning in ("", "})") and (not beginning or hunk.old_start > 1))
+        calls = []
+        for lines in (a, b):
+            line = lines[lead].rstrip()
+            require(line.endswith("'"))
+            calls.append([t.text for t in r.lex(line[:-1])])
+        small, large = sorted(calls, key=len)
+        require(len(small) == 4 and r.field_name(small[:1]) and small[1:] == ["<-", "minimal_html", "("])
+        require(len(large) == 6 and large[:4] == small and r.text_literal(large[4:5]) and large[5] == ",")
+        prefix, suffix = ("({" if beginning else ""), "\n')\n})"
+    for body in (hunk.old, hunk.new):
+        tokens, _ = r.tokenize(prefix + body + suffix)
+        check_ends([t.text for t in tokens])
+    return "r-markup-literal", prefix, suffix

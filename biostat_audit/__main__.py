@@ -61,6 +61,8 @@ def markdown(report):
                 note += f" · {item['evidence']} · supporting hunks {peers} · caller unverified"
             elif "qc_check" in item:
                 note += f" · {item['evidence']} · caller unverified"
+            if item.get("evidence") == "warning-handler-transfer":
+                note += f" · skip at old line {item['old_line']} and new line {item['new_line']}"
             if "candidate_old_lines" in item:
                 note += " · possible previous lines " + ", ".join(map(str, item["candidate_old_lines"]))
             if "verified_prefix_lines" in item:

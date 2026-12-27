@@ -9,7 +9,7 @@ import textwrap
 from bisect import bisect_right
 from typing import NamedTuple
 
-from . import (r_blocks, r_boundaries, r_edges, r_extensions, r_paired, r_rules,
+from . import (r_blocks, r_boundaries, r_edges, r_extensions, r_frames, r_guards, r_paired, r_rules,
                r_sequences, r_test_edges, r_test_runs, r_tolerance, r_widget_edges)
 
 
@@ -141,7 +141,7 @@ def _check_changed_complete(all_tokens, on_changed_line, extra_open_parens=0, *,
             raise SyntaxError("incomplete edited statement")
 
 
-def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, extended=False):
+def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, extended=False, plot=False):
     """Check lexical limits once before comparing the two sides."""
     missing, stack, matched = r_edges.delimiters(tokens)
     middle = extended and not missing and not stack and not at_top
@@ -154,7 +154,10 @@ def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, exten
         extra += 1  # Only a validated interior list can use this grouping.
     pipe = _check_changed_complete(tokens, on_changed_line, extra, paired=True)
     last = tokens[-1].text
-    if middle and last == "<-":
+    if plot and last == "+":
+        r_edges.require(missing and not stack and len(tokens) >= 2 and tokens[-2].text == ")")
+        anchor(tokens[-1])
+    elif middle and last == "<-":
         anchor(tokens[-1])
     elif extended and last in r_rules.PIPES:
         anchor(tokens[-1])
@@ -165,7 +168,7 @@ def _margins(source, tokens, start, stop, on_changed_line, at_top, anchor, exten
     return r_edges.Side(source, tokens, start, stop, on_changed_line, anchor, missing, stack, matched, pipe)
 
 
-def r_plan(lines, lead, tail, changed_zero_based, at_top=False, extended=False):
+def r_plan(lines, lead, tail, changed_zero_based, at_top=False, extended=False, *, plot=False):
     source = "\n".join(lines)
     start = sum(len(s)+1 for s in lines[:lead])
     stop = len(source) - len("\n".join(lines[-tail:]))
@@ -202,7 +205,7 @@ def r_plan(lines, lead, tail, changed_zero_based, at_top=False, extended=False):
     if at_top and any("\n" in source[t.start:t.end] for t in all_tokens):
         raise SyntaxError("ambiguous first hunk with multiline literal")
     if extended:
-        return _margins(source, all_tokens, start, stop, on_changed_line, at_top, anchor, True)
+        return _margins(source, all_tokens, start, stop, on_changed_line, at_top, anchor, True, plot)
     try:
         plan = _r_scope(lines, lead, tail, stop, all_tokens, on_changed_line)
     except SyntaxError:
@@ -447,6 +450,77 @@ def _plan(hunk, extended=False):
     return plan, scope
 
 
+def plot_layers(a, b):
+    """A shared trailing plus with complete layer calls or named fields."""
+    r_edges.require(a.left == b.left and a.left in (")", "))")
+                    and a.anchors(a.missing) == b.anchors(b.missing))
+    hidden = False
+    for s in (a, b):
+        w = s.words
+        r_sequences.check_ends(w)
+        r_edges.require(w[-2:] == [")", "+"] and s.trailing([-2, -1]))
+        if s.tokens[s.missing[-1]].start >= s.stop:
+            first = 0
+            for end in s.missing:
+                if first:
+                    r_edges.require(w[first] == ",")
+                    first += 1
+                s.fields(first, end)
+                args, named = r_rules.arguments(w, first, end, s.pairs)
+                r_edges.require(not args and len(named) >= 2)
+                first = end+1
+            r_edges.require(first == len(w)-1)
+            hidden = True
+        else:
+            s.leading(s.missing)
+            r_edges.require("ggplot2" in w and all(
+                t.text not in r_rules.CALLS for t in s.tokens if s.changed(t)))
+    return Plan("r-clipped-fields" if hidden else "r-plot-layers", "("*len(a.left), " NULL")
+
+
+def paired_fallback(hunk):
+    left, right = hunk.old.split("\n"), hunk.new.split("\n")
+    try:
+        lead, tail = edges(hunk, left, right)
+    except SyntaxError:
+        if min(hunk.old_start, hunk.new_start) <= 1 or left[:2] != right[:2]:
+            raise
+        lead, tail = 2, 0
+    if tail:
+        try:
+            return Plan(*r_widget_edges.recover(hunk, lead, tail))
+        except SyntaxError:
+            pass
+    plot = tail >= 2 and left[-1].strip().endswith(") +")
+    a, b = (r_plan(lines, lead, tail, {n-start for n in edits}, start == 1, True, plot=plot)
+            for lines, start, edits in ((left, hunk.old_start, hunk.removed),
+                                         (right, hunk.new_start, hunk.added)))
+    # An invalid standalone guard must never pass through the more general
+    # call or declaration recognizers after the test-specific plan fails.
+    r_edges.require(max(len(a.tokens), len(b.tokens)) <= 4096)
+    calls = [r_guards.guards(side) for side in (a, b)]
+    if plot:
+        return plot_layers(a, b)
+    if not tail and (a.stack or b.stack):
+        raise SyntaxError("unclosed terminal fragment")
+    try:
+        method = r_guards.recover(a, b, hunk.old_start == hunk.new_start == 1, calls)
+    except SyntaxError:
+        if not tail:
+            method = r_frames.terminal(a, b)
+        else:
+            if tail < 2 or lead < 2 and a.words != b.words and hunk.old_start != 1:
+                raise
+            method = r_frames.recognize(a, b, hunk.old_start == hunk.new_start == 1)
+    prefix = "".join(r_rules.PAIRS[t] for t in reversed(a.left))
+    suffix = "".join(r_rules.CLOSERS[t] for t in reversed(a.right))
+    if a.words[-1] == "," and not a.right:
+        r_edges.require(b.words[-1] == ",")
+        prefix, suffix = "("+prefix, suffix+")"
+    pad = " .__tail__()" if a.words[-1] in r_rules.PIPES else ""
+    return Plan(method, prefix, pad + "\n" + suffix)
+
+
 def recover(hunk, extract):
     try:
         plan, scope = _plan(hunk)
@@ -456,8 +530,9 @@ def recover(hunk, extract):
         try:
             plan, scope = _plan(hunk, extended=True)
         except SyntaxError:
-            lead, tail = edges(hunk, hunk.old.split("\n"), hunk.new.split("\n"))
-            plan, scope = Plan(*r_widget_edges.recover(hunk, lead, tail)), None
+            plan, scope = paired_fallback(hunk), None
+            if plan.method in ("r-member-fields", "r-clipped-fields"):
+                scope = (r_extensions.HIDDEN, min(hunk.added, default=None), min(hunk.removed, default=None))
 
     def parse(source, start):
         if plan.method == "python-indent":

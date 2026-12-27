@@ -8,6 +8,7 @@ from .r_edges import delimiters, require
 from .r_peers import changes, words
 
 CHECKS = {
+    "warning-handler-transfer": "Trace both warning handlers and check which additional calls can now skip tests.",
     "literal-name": "Check the added literal name against the complete registry and its consumer.",
     "widget-style": "Check that the enclosing widget loads the stylesheet alongside its script.",
     "dots-forwarding": "Check which arguments the ellipsis forwards, including defaults and overrides.",

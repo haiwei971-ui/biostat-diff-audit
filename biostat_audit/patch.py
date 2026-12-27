@@ -29,6 +29,7 @@ class Hunk:
     removed: set
     added: set
     label: str = ""
+    heading: str = ""
 
 
 def unquote(raw):
@@ -201,6 +202,7 @@ def parse(raw):
             match = HEADER.match(lines[i])
             if not match:
                 raise InvalidDiff("Malformed hunk header")
+            heading = lines[i].partition(" @@")[2].strip()
             a, n, b, m = (int(v) if v is not None else 1 for v in match.groups())
             if (a == 0 and n) or (b == 0 and m) or a < prior_old or b < prior_new:
                 raise InvalidDiff("Invalid or overlapping hunk range")
@@ -227,6 +229,6 @@ def parse(raw):
                     i += 1
             if len(left) != n or len(right) != m or not (minus or plus):
                 raise InvalidDiff("Hunk count mismatch or missing changes")
-            yield Hunk(files, lang, a, b, "\n".join(left), "\n".join(right), minus, plus, label)
+            yield Hunk(files, lang, a, b, "\n".join(left), "\n".join(right), minus, plus, label, heading)
         if not count:
             raise InvalidDiff("File has no text hunks")

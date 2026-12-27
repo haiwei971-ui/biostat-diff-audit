@@ -1,0 +1,79 @@
+{
+  "manifest_sha256": "5c7e3a4bf913979a195c4b1a7c987fdfead8efa6e275c55c525e1d0738defeec",
+  "strict_sha256": "def197c3ebb79f6b2235e127d3ce8d0584d77bcd4239c34231f75f774a8359e1",
+  "policy_sha256": "af5e1e97dde6380b3782d59df1750e634e6eb2188f7d0c724ac1d00892110785",
+  "regression_sha256": "791c4281bfee8a8781ca32c72ed94f82e0cd70e52dabe8691be59f0fe150c1a3",
+  "assisted_observation_changes": 0,
+  "original": {
+    "files": 500,
+    "complete": 464,
+    "parsed": 1003,
+    "hunks": 1046,
+    "context": 82,
+    "review": 45,
+    "matches": {
+      "status": 438,
+      "status and context flag": 438,
+      "review rules and lines": 500,
+      "all decisions and lines": 437
+    },
+    "full_matches": 437,
+    "active": 107,
+    "active_matches": 44,
+    "matched_items": 45,
+    "patch_only_items": 0,
+    "strict_only_items": 0,
+    "review_files": 27,
+    "context_only_files": 80,
+    "caller_checks": 1,
+    "caller_files": 1,
+    "strict_review_unflagged": 0,
+    "flagged_strict_unflagged": 0,
+    "incomplete_mismatches": 36,
+    "complete_mismatches": 27
+  },
+  "assisted": {
+    "files": 500,
+    "complete": 464,
+    "parsed": 1003,
+    "hunks": 1046,
+    "context": 82,
+    "review": 45,
+    "matches": {
+      "status": 438,
+      "status and context flag": 438,
+      "review rules and lines": 500,
+      "all decisions and lines": 437
+    },
+    "full_matches": 437,
+    "active": 107,
+    "active_matches": 44,
+    "matched_items": 45,
+    "patch_only_items": 0,
+    "strict_only_items": 0,
+    "review_files": 27,
+    "context_only_files": 80,
+    "caller_checks": 1,
+    "caller_files": 1,
+    "strict_review_unflagged": 0,
+    "flagged_strict_unflagged": 0,
+    "incomplete_mismatches": 36,
+    "complete_mismatches": 27
+  },
+  "paired": {
+    "original": {
+      "kept": 342,
+      "gained": 95,
+      "lost": 0,
+      "first_active": 189,
+      "matched_on_first_active": 126
+    },
+    "assisted": {
+      "kept": 342,
+      "gained": 95,
+      "lost": 0,
+      "first_active": 189,
+      "matched_on_first_active": 126
+    }
+  }
+}
