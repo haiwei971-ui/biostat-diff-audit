@@ -5,6 +5,12 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-27
 
+- Recover clipped R tests, declarations, nested calls, pipelines and UI script edges with `paired-9`. The [fifth regression](docs/holdout5-regression.md) parses 436/436 hunks and matches all 20 review items.
+- Preserve competing guard locations in identically titled tests. Keep manual QC checks for 12 unverified callers in eight files.
+- Compare all 200 ordered observation lists to the frozen strict reports. Keep the [first project score](docs/holdout5.md) separately.
+
+### Earlier on 2026-12-27
+
 - Keep surviving dynamic joins separate from inserted copies. Show supporting hunks and the unverified caller in QC output for four kinds of R edits.
 - Preserve both historical scores on the [fourth set](docs/paired8.md). The current scan matches 100/100 complete lists and 99/100 against the previous strict record.
 - Archive the [first 200-patch replay](docs/holdout5.md) from 20 unseen projects. Of 436 hunks, 322 parsed. The default scanner matched 137 observation lists and 9 of 12 active review lists.

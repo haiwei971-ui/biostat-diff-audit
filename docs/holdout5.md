@@ -2,6 +2,8 @@
 
 **27 December 2026 · Fifth project holdout · Experimental**
 
+This page preserves the initial result. The current `--holdout5 --check` uses the [separate regression](holdout5-regression.md). The archived revision below reproduces this first score.
+
 The default scanner reproduced **18 of 20 whole-file review findings** at the same locations. It missed two test guards. In a third patch, it treated four changes as review findings where the whole-file scanner requested more context. All 200 patches remain in the results.
 
 [Selection protocol](../evaluation/holdout5.md) · [Manifest commit](https://github.com/haiwei971-ui/biostat-diff-audit/commit/f34ada51a4c89dd72972f9cde9aaccfaa854ebf8) · [Frozen scanner and evaluator](https://github.com/haiwei971-ui/biostat-diff-audit/tree/3027e2c8d5f60f73ddcc52382780688a00103517) · [Scanner CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52041867128) · [First score](../evaluation/holdout5-results.json) · [Record tests](../tests/test_external.py)
