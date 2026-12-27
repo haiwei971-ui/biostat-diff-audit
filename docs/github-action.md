@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@383d935121a8e3b700b38e217cdfd7045b289b72
+        uses: haiwei971-ui/biostat-diff-audit@daa60a6a08b2bbd8f3c243d88b70fbe29a4352f2
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -50,6 +50,7 @@ The pinned Action uses `paired-14` recovery by default. A `scope` note means the
 | Input | Behavior |
 | --- | --- |
 | `patch` | Relative file inside the workspace. Path traversal and paths outside the workspace are rejected. |
+| `expected-patch-sha256` | Optional 64-digit hex digest of the exact diff bytes from a trusted source. A mismatch fails before reports are written. |
 | `base` | Local Git revision, required in repository mode. Choose exactly one of patch and base. |
 | `head` | Optional target revision for repository mode. Defaults to HEAD. |
 | `preset` | Empty for default behavior, or `cdisc`. |
@@ -65,9 +66,24 @@ The pinned Action uses `paired-14` recovery by default. A `scope` note means the
 | `attention-required` | `true` if a finding, context request, incomplete hunk or manual caller check needs attention |
 | `observation-count` | Number of all observations |
 | `patch-sha256` | Digest of bytes actually scanned |
+| `report-html` | Standalone review page with temporary checkboxes and print styles |
+| `report-checksums` | Path to `SHA256SUMS` covering the four report files |
 | `report-json` | Local JSON path available to later steps in the same job |
 | `report-markdown` | Local Markdown QC checklist path for that job |
 | `report-sarif` | Local SARIF 2.1.0 report path for optional GitHub Code Scanning upload |
+
+The Action writes one private report directory under the runner temporary directory. To verify the four files on the same Ubuntu runner, add this step directly after the review step.
+
+```yaml
+      - name: Verify the local report set
+        env:
+          SUMS: ${{ steps.qc.outputs.report-checksums }}
+        run: |
+          cd "$(dirname "$SUMS")"
+          sha256sum -c SHA256SUMS
+```
+
+Keep an independent copy of the manifest for later integrity checks. It cannot authenticate the submitter. Keep the reports away from blind reviewers.
 
 The Action appends the checklist to the GitHub job summary. Large summaries over 900,000 UTF-8 bytes are replaced by a short notice. The full files remain on the runner for subsequent steps. Nothing is automatically uploaded as an artifact or posted to a pull request. Follow the repository's retention policy for reports.
 
@@ -84,6 +100,6 @@ A successful job means that a report was produced. Review findings and context r
 
 A false flag covers only the scanner's supported checks. It gives no authorization to approve a change.
 
-The [smoke test](../.github/workflows/checks.yml) checks all nine outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52122093790).
+The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52186542921).
 
 By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.

@@ -4,17 +4,41 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文说明](docs/review.zh-CN.md) · [1,000-patch comparison and pending work](docs/paired14.md) · [1,000-patch blind replay](docs/holdout7.md) · [500-patch regression and QC tasks](docs/holdout6-recovery.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [1,000-patch comparison](docs/paired14.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
-## Try the survival QC example
+## Try a local review
+
+Use Python 3.10+ in a trusted checkout. This example needs no R installation, study data or third-party packages. Use a **new** directory under an existing private parent for every run.
 
 ```bash
-python3 -B -m biostat_audit examples/survival.diff --format markdown
+python3 -B -m biostat_audit examples/survival.diff --report-dir ../qc-run-01
 ```
 
-From a trusted checkout, expect three prompts about an event definition, a time field and a removed stratification term. The Markdown report includes a pending QC checklist. The [GitHub Action](docs/github-action.md) writes the checklist to the job summary and creates matching JSON and SARIF reports. A successful job can contain review findings. Check `attention-required` and `unverified-callers` even when the observation list is empty. In the latest 1,000-patch replay, 177 reports had only manual tasks.
+Expect **3 review findings, 0 context requests, 0 unverified callers and 1/1 parsed hunks**. Open `../qc-run-01/report.html` offline. Inspect the event definition, the removed stratification term and the time field. The page works without scripts. Its checkboxes are temporary. Copy `qc.md` to your controlled record for evidence and disposition. Keep scanner output away from independent blind reviewers.
 
 [Survival checks and limits](docs/survival.md) · [Sample checklist](examples/survival-qc.md) · [48 paired results](evaluation/survival-results.csv)
+
+### Catch a pending check with no findings
+
+```bash
+python3 -B -m biostat_audit examples/caller.diff --format summary --fail-on attention
+```
+
+Expect **exit 1** with no observations and **one unverified caller**. The patch shows an edit to parallel random number settings but omits the enclosing call. Inspect the full revisions and compare the results across worker counts. In the [latest replay](docs/paired14.md), 177 of 1,000 patches had only manual tasks.
+
+### Keep the evidence together
+
+| File | Use |
+| --- | --- |
+| `report.html` | Navigate findings, context gaps and caller checks by file number and line. |
+| `qc.md` | Copy the detailed checklist into the review record. |
+| `report.json` | Match the input and policy digests and inspect recovery details. |
+| `report.sarif` | Import findings into a compatible tool. Paths are redacted by default. |
+| `SHA256SUMS` | Verify the four original files before annotating any copy. |
+
+Use `(cd ../qc-run-01 && shasum -a 256 -c SHA256SUMS)` on macOS or `(cd ../qc-run-01 && sha256sum -c SHA256SUMS)` on Linux. A missing manifest means the set is incomplete. Checksums detect changes relative to a trusted manifest. They do not prove authorship. Use `--patch-sha256 HEX` with a digest obtained independently to check the exact input, including line endings.
+
+`--report-dir` refuses to overwrite an existing directory. The scanner requests owner-only access on POSIX. Use a private parent directory you control. Without an explicit `--format`, the CLI prints Markdown for a normal scan and a short summary for a saved report. Use `--format html` for just the standalone page or `--format summary` for a short terminal result.
 
 ## Same mean, different denominator
 
@@ -148,16 +172,18 @@ The JSON `parsed_hunks` count includes `recovered_hunks`. Inspect `boundary_reco
 
 ## Read a report
 
-| Status | Interpretation | CLI exit |
+| Status | Interpretation | Default CLI exit |
 | --- | --- | ---: |
 | `review` | A supported signal requires human judgment. | 0 |
 | `needs_context` | The available context could not resolve at least one check. | 0 |
 | `no_signal` | No supported signal was found in the parsed changes. | 0 |
 | `error` | Invalid input, unreadable patch or invalid policy. | 2 |
 
+Use `--fail-on review` for exit 1 on any review finding. Use `--fail-on attention` to also include context requests, incomplete coverage and pending callers. Both options produce the report first. Errors take precedence and exit 2. An invalid scan in JSON or SARIF mode returns an error object with a short code and message. Check the exit code before importing the result. The GitHub Action stays advisory and exposes `attention-required`.
+
 Check `attention_required` in JSON or SARIF run properties before sign-off. It includes incomplete parsing and unverified callers even if `status` is `no_signal`. Use the attached line locations, peer hunks and manual tasks to review the original revisions.
 
-A report can contain both findings and unresolved observations. Check the JSON `needs_context` flag as well as the top-level status. An observation includes a one-based file index in patch order and source line numbers where available. Source lines and filenames are omitted; JSON records per-file `path_sha256` entries under `file_digests`, and `--local-index` prints the one-based file mapping to `stderr` only for local terminal navigation. The report carries UTC time, identifiers for the rule set and SHA-256 digests of the input and policy. Keep the source patch, trusted revision, selected policy and review decision in the appropriate controlled location.
+A report can contain both findings and unresolved observations. Check the JSON `needs_context` flag as well as the top-level status. An observation includes a one-based file index in patch order and source line numbers where available. Reports omit source lines and redact filenames by default. JSON records per-file `path_sha256` entries under `file_digests`. Use `--local-index` only in a private terminal. It prints names to `stderr`, which CI may capture. Only `--sarif-paths` opts into path disclosure in SARIF. The report carries UTC time, identifiers for the rule set and SHA-256 digests of the input and policy. Keep the source patch, trusted revision, selected policy and review decision in the appropriate controlled location.
 
 This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/ai-diff-audit). For a combined review, run both tools on identical patch bytes and retain their reports separately. No product dependency or shared schema is required.
 
@@ -174,6 +200,8 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 Install a trusted checkout into an isolated Python environment with `python3 -m pip install .`. Run `biostat-diff-audit examples/survival.diff` from this directory. The development version in `pyproject.toml` supports local builds. No published package or software release is required.
 
 ## Reproduce and contribute
+
+[1,000-patch blind replay](docs/holdout7.md) · [500-patch regression and QC tasks](docs/holdout6-recovery.md) · [500-patch blind replay](docs/holdout6.md) · [200-patch regression](docs/holdout5-regression.md) · [100-patch regression](docs/paired8.md) · [Evaluation notes](docs/evaluation.md)
 
 ```bash
 python3 -B -m unittest discover -v

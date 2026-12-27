@@ -3,7 +3,14 @@
 All notable changes to `biostat-diff-audit` are documented here.
 The tool is advisory only and does not establish GxP compliance or automated approval.
 
-## Unreleased · 2026-12-27
+## Unreleased · 2026-12-28
+
+### Offline review and coordinator checks
+
+- Generate a private HTML, Markdown, JSON and SARIF report set with a checksum manifest from one scan. Add a terminal summary, optional exact patch digest and opt-in CLI exits for review findings or all pending work.
+- Reject empty BOM-only input, nonregular input files, unsafe file labels and out-of-range coordinates. Keep local path display separate from SARIF path disclosure.
+- Check the original three blind review downloads without opening the coordinator archive. Reject ambiguous duplicate finals, linked files and invalid return structures. Add [Chinese handoff instructions](docs/review.zh-CN.md).
+- Extend the isolated wheel and Action checks to cover new outputs, digests and offline HTML. The scoring protocol, assignments, predictions and paired-14 decision rules are unchanged.
 
 ### Paired-14 and independent review preparation
 

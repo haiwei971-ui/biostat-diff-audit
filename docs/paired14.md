@@ -68,6 +68,14 @@ The runner verifies identities and order, input and result digests, all prior re
 
 ## Independent review remains open
 
+Before distribution, place the three original downloads (`Harvey-1000-A.html`, `Harvey-1000-B.html` and `Harvey-1000-Coordinator.zip`) in a private directory. Run this check from the current checkout. It compares all three files with the recorded SHA-256 digests without unpacking the coordinator archive. Exit 0 confirms the expected bytes. Exit 2 lists the expected names to check. Add `--zh` for Chinese instructions.
+
+```bash
+python3 -B -m evaluation.review_status "$packets" --check-packets
+```
+
+Give each initial reviewer only the corresponding HTML file. Keep the coordinator archive, scanner output, repository links and any other reviewer's work separate.
+
 Keep packets, reviewer codes, token mappings, reasons and predictions private. Follow the [locked review protocol](../evaluation/holdout7.md#human-endpoint). Each of two independent reviewers assesses the full round. A third reviewer resolves differences in judgment or primary rule. The coordinator can check the returns in a private directory containing `key.json` and completed `Harvey-1000-A-final.json` and `Harvey-1000-B-final.json` files. Include `Harvey-1000-C-final.json` only for adjudication.
 
 ```bash
@@ -79,5 +87,7 @@ python3 -B -m evaluation.review_status "$private"
 | 0 | The returns are structurally ready to lock. The coordinator still verifies independence. |
 | 1 | An initial return or adjudication is pending. |
 | 2 | The key, assignment or return failed validation. Retain the originals for private inspection. |
+
+The returns check consumes the original final JSON exports only. Use regular files of at most 16 MiB each. Browser copies such as `Harvey-1000-A-final (1).json` can leave stale results in place. Resolve any ambiguity privately and put only the intended originals in a fresh directory. Drafts do not count.
 
 This check never opens predictions or writes decisions. Follow the coordinator instructions to lock the decisions before scoring the **original frozen scanner**. These labels cannot establish unseen performance for paired-14. Independent evaluation of the new version requires new data.
