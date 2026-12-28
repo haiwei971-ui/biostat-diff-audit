@@ -16,6 +16,12 @@ RULESET = "experimental-4"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
 REVIEW = "review"
+# Dataset/binary-data extensions stay per-file: a changed dataset is a
+# BSA-09-relevant event, never aggregated away with documentation files.
+DATASET_EXTENSIONS = frozenset({
+    "sas7bdat", "xpt", "csv", "tsv", "parquet", "rds", "rdata", "sav",
+    "dta", "feather", "arrow", "sas", "xlsx", "xls",
+})
 
 
 def compare(rule, old, new, roots):
@@ -340,7 +346,7 @@ def match(before, after, hunk):
 
 def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filters=None, windows=None,
           strict_context=False, preset=None, after_image=None, after_sha256=None,
-          waivers=(), baseline=(), _today=None, _unparsed=None,
+          waivers=(), baseline=(), coverage_detail=False, _today=None, _unparsed=None,
           _observation_hunks=None, _source_label=None):
     assisted = after_image is not None or after_sha256 is not None
     if assisted and strict_context:
@@ -473,6 +479,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     seen_files = set()
     labels = {}
     owners = {}
+    aggregated = {}  # summary -> dict(entries=[...], position=int)
     file_offset = 0
     for hunk, part in files():
         record["files"] = hunk.file_id
@@ -501,13 +508,25 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 row["fingerprint"] = identity(labels[hunk.file_id], row, prior, current, source_lines)
             record["observations"].append(row)
             if _observation_hunks is not None or _unparsed is not None:
-                owners[id(row)] = record["hunks"], part is None
+                owners[id(row)] = [(record["hunks"], part is None)]
+
+        def coverage_emit(summary, line):
+            label = labels[hunk.file_id]
+            ext = label.rpartition(".")[2].lower() if "." in label.rpartition("/")[2] else ""
+            sensitive = (coverage_detail or hunk.language == "cross-language"
+                         or ext in DATASET_EXTENSIONS or protected(label, roots))
+            if sensitive:
+                emit("coverage", CONTEXT, summary, line)
+                return
+            bucket = aggregated.setdefault(summary, dict(entries=[], position=len(record["observations"])))
+            bucket["entries"].append(dict(file_index=hunk.file_id, extension=ext or "(none)",
+                                          hunk_index=record["hunks"]))
 
         if hunk.language == "non-text":
-            emit("coverage", CONTEXT, "Binary or metadata-only file change skipped", None)
+            coverage_emit("Binary or metadata-only file change skipped", None)
             continue
         if hunk.language not in ("r", "py"):
-            emit("coverage", CONTEXT, "Unsupported file type or language transition", hunk.new_start or None)
+            coverage_emit("Unsupported file type or language transition", hunk.new_start or None)
             continue
         if part is None:
             issues = r_diagnostics.repeated_edits(hunk)
@@ -606,6 +625,21 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             if result:
                 emit(rule, *result, current.call_line or current.start,
                      (prior.call_line or prior.start) if prior else None)
+    # Materialize aggregated coverage rows at their first-occurrence position.
+    for summary, bucket in sorted(aggregated.items(), key=lambda kv: kv[1]["position"], reverse=True):
+        entries = bucket["entries"]
+        extensions = dict(sorted(Counter(e["extension"] for e in entries).items()))
+        dist = ", ".join(f".{ext}×{n}" if ext != "(none)" else f"(no extension)×{n}"
+                         for ext, n in sorted(extensions.items(), key=lambda kv: -kv[1])[:8])
+        row = dict(priority="unassessed", rule="coverage", status=CONTEXT,
+                   file_index=entries[0]["file_index"], old_line=None, new_line=None,
+                   summary=f"{summary} (aggregated: {len(entries)} files; {dist})",
+                   question=QUESTIONS["coverage"],
+                   aggregated_count=len(entries), extensions=extensions,
+                   file_indices=sorted({e["file_index"] for e in entries}))
+        record["observations"].insert(bucket["position"], row)
+        if _observation_hunks is not None or _unparsed is not None:
+            owners[id(row)] = [(e["hunk_index"], True) for e in entries]
     # An unpaired join deletion may precede a new join elsewhere in
     # the file. Present these in source order regardless of hunk splits.
     joins = defaultdict(list)
@@ -632,11 +666,11 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     # Index only the final ordered queue. Suppression can remove earlier rows.
     if _observation_hunks is not None or _unparsed is not None:
         for index, row in enumerate(record["observations"], 1):
-            owner, missing = owners[id(row)]
-            if _observation_hunks is not None:
-                _observation_hunks.append(owner)
-            if _unparsed is not None and missing:
-                _unparsed.setdefault(owner, []).append(index)
+            for owner, missing in owners[id(row)]:
+                if _observation_hunks is not None:
+                    _observation_hunks.append(owner)
+                if _unparsed is not None and missing:
+                    _unparsed.setdefault(owner, []).append(index)
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses

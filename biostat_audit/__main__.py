@@ -141,6 +141,8 @@ def _run():
     parser.add_argument("--filter-name", action="append", help="Repeatable. Replaces keep and eligible")
     parser.add_argument("--window-name", action="append", help="Repeatable. Replaces in_window")
     parser.add_argument("--strict-context", action="store_true", help="Disable paired boundary recovery")
+    parser.add_argument("--coverage-detail", action="store_true",
+                        help="Report unsupported/binary files one by one instead of aggregated")
     parser.add_argument("--after-image", type=Path, help="Trusted target R source for a single file patch")
     parser.add_argument("--after-sha256", help="Expected SHA-256 of the target file bytes")
     parser.add_argument("--repo", type=Path, help="Trusted local Git repository root")
@@ -204,6 +206,7 @@ def _run():
             merged["baseline"] = load_baseline(args.baseline)
         stage = "source" if image is not None else "policy" if merged else "analysis"
         report = audit(raw, strict_context=args.strict_context or args.whole_file,
+                       coverage_detail=args.coverage_detail,
                        preset=args.preset, after_image=image, after_sha256=args.after_sha256, **merged)
         if comparison:
             report["comparison"] = comparison

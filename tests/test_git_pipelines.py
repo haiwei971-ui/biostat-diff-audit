@@ -40,7 +40,10 @@ class HardeningTests(unittest.TestCase):
         self.assertEqual(rep["files"], 3)
         self.assertEqual(rep["parsed_hunks"], 1)
         self.assertEqual([(o["rule"], o["status"], o["file_index"]) for o in rep["observations"]],
-                         [("BSA-18", "review", 1), ("coverage", "needs_context", 2), ("coverage", "needs_context", 3)])
+                         [("BSA-18", "review", 1), ("coverage", "needs_context", 2)])
+        aggregated = rep["observations"][1]
+        self.assertEqual(aggregated["aggregated_count"], 2)
+        self.assertEqual(aggregated["file_indices"], [2, 3])
         expected_label = "study 01/分析.R"
         self.assertEqual(rep["file_digests"][0]["path_sha256"],
                          hashlib.sha256(expected_label.encode("utf-8")).hexdigest())

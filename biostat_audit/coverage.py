@@ -122,7 +122,9 @@ def gap_index(hunks, missing, observations, endpoints):
         anchors = []
         for ref in refs:
             row = observations[ref-1]
-            if row["rule"] != "coverage" or row["file_index"] != h.file_id or row["status"] != "needs_context":
+            if (row["rule"] != "coverage" or row["status"] != "needs_context"
+                    or (row["file_index"] != h.file_id
+                        and h.file_id not in row.get("file_indices", []))):
                 raise ValueError("Invalid coverage link")
             anchors.append(dict(observation=ref, old_line=row["old_line"], new_line=row["new_line"]))
         rows.append(dict(file_index=h.file_id, hunk_index=i, old_start=h.old_start, old_count=len(old),

@@ -5,6 +5,7 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · experimental-4
 
+- Aggregate unsupported/binary coverage observations for non-code files into one summary row (count, extension distribution, file indices) instead of one needs_context per file; dataset and protected-path files stay per-file. `--coverage-detail` restores per-file reporting. Found by replaying 100 admiral commits (1,250 of 1,487 observations were per-file coverage noise).
 - Bind reviewed findings to their file and change, count duplicates, reject v1 baselines and prevent temporary waivers from becoming permanent exceptions. Preserve coverage and caller ownership when filtering observations.
 - Pair R assertion changes within their edit and test. Surface removed checks and joins even when another call changes elsewhere. Resolve summary arguments using named and positional binding.
 - Include the HTML digest in new receipts. A missing current HTML handoff requires verified recovery. Keep older receipts with their original trusted verifier.
