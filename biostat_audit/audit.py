@@ -231,7 +231,7 @@ def match(before, after, hunk):
 
 
 def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filters=None, windows=None,
-          strict_context=False, preset=None, after_image=None, after_sha256=None):
+          strict_context=False, preset=None, after_image=None, after_sha256=None, _unparsed=None):
     assisted = after_image is not None or after_sha256 is not None
     if assisted and strict_context:
         raise ValueError("Lookbehind requires default patch mode")
@@ -368,6 +368,9 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         record["hunks"] += 1
 
         def emit(rule, state, reason, line, old_line=None):
+            # Private verification index, kept out of the original advisory report.
+            if _unparsed is not None and part is None:
+                _unparsed.setdefault(record["hunks"], []).append(len(record["observations"]) + 1)
             priority = "medium" if rule in ("BSA-02", "BSA-07", "BSA-08") else "high"
             record["observations"].append(dict(
                 priority=priority if state == REVIEW else "unassessed",

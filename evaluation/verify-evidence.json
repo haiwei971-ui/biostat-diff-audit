@@ -4,17 +4,23 @@
   "pairs": 1000,
   "totals": {
     "attention": 92,
+    "caller_checks_match": 970,
     "callers_only": 26,
     "check_callers": 30,
     "inspect_context_retry": 1,
     "inspect_unparsed_hunks": 3,
     "no_flags": 908,
+    "observations_and_callers_match": 970,
     "observations_match": 1000,
+    "primary_gap_base_only": 3,
+    "primary_gap_head_only": 1,
     "primary_hunks": 1224,
     "primary_parsed": 1220,
     "resolve_context": 34,
     "review_findings": 31,
     "stopped": 0,
-    "verified": 1000
+    "verified": 1000,
+    "whole_gap_base_only": 2,
+    "whole_gap_head_only": 1
   }
 }

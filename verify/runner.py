@@ -36,6 +36,8 @@ def run(env):
     attention = result["attention_required"]
     outputs = {"attention-required": str(attention).lower(),
                "observations-match": str(result["observations_match"]).lower(),
+               "caller-checks-match": str(result["caller_checks_match"]).lower(),
+               "observations-and-callers-match": str(result["observations_and_callers_match"]).lower(),
                "receipt-sha256": result["receipt_sha256"], "review-dir": str(root)}
     with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
         print("## Biostat verification\n", file=stream)
@@ -46,6 +48,12 @@ def run(env):
         for name, data in result["passes"].items():
             print(f"| {name} | {data['review']} | {data['context']} | {data['unverified_callers']} "
                   f"| {data['parsed_hunks']}/{data['hunks']} |", file=stream)
+        print("\nOrdered observations match: " + outputs["observations-match"] +
+              ". Caller checks match: " + outputs["caller-checks-match"] + ".", file=stream)
+        for name, data in result["passes"].items():
+            if data["gap_directions"]:
+                counts = ", ".join(f"{k}={v}" for k, v in data["gap_directions"].items())
+                print(f"\nUnparsed hunks ({name}): {counts}. See private {name}/gaps.json.", file=stream)
         for task in result["next_actions"]:
             print("\n- " + TASKS[task], file=stream)
         print("\nReceipt SHA-256 `" + result["receipt_sha256"] + "`", file=stream)

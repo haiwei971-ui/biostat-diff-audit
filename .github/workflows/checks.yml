@@ -15,6 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B -m unittest discover -v
+      - run: python3 -B -m evaluation.context_controls
       - run: python3 -B -m biostat_audit examples/missing.diff --format json
   installed-cli:
     runs-on: ubuntu-24.04
@@ -149,6 +150,8 @@ jobs:
           DIGEST: ${{ steps.evidence.outputs.receipt-sha256 }}
           ATTENTION: ${{ steps.evidence.outputs.attention-required }}
           MATCH: ${{ steps.evidence.outputs.observations-match }}
+          CALLERS: ${{ steps.evidence.outputs.caller-checks-match }}
+          BOTH: ${{ steps.evidence.outputs.observations-and-callers-match }}
         run: |
           python3 -I - <<'PY'
           from pathlib import Path
@@ -158,6 +161,8 @@ jobs:
           assert hashlib.sha256(data).hexdigest() == os.environ["DIGEST"]
           r = json.loads(data)
           assert os.environ["ATTENTION"] == os.environ["MATCH"] == "true"
+          assert os.environ["CALLERS"] == os.environ["BOTH"] == "true"
+          assert r["schema"] == "biostat-verification/2" and r["observations_and_callers_match"] is True
           assert r["reviewer_decision"] is None and r["next_actions"] == ["review_findings"]
           assert set(r["passes"]) == {"primary", "whole"}
           for name in r["passes"]:

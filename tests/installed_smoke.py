@@ -59,6 +59,8 @@ def verify():
             return json.loads(run("-", *flags, code=code, program=verify_cli))
         created = loop("--out", "evidence")
         assert created["operation"] == "created" and created["reviewer_decision"] is None
+        assert created["schema"] == "biostat-verification/2"
+        assert created["observations_and_callers_match"] is None
         check = ("--check", "evidence", "--receipt-sha256", created["receipt_sha256"])
         assert loop(*check)["operation"] == "verified"
         damaged = Path(tmp) / "evidence/primary/qc.md"
@@ -67,6 +69,14 @@ def verify():
         assert loop(*check, "--repair-to", "rebuilt")["operation"] == "rebuilt"
         assert loop("--check", "rebuilt", *check[2:])["operation"] == "verified"
         assert damaged.read_bytes() == b"synthetic change"
+        gap = b"--- a/old.R\n+++ b/old.R\n@@ -1 +1 @@\n-x <- (\n+x <- 1\n"
+        receipt = json.loads(run("-", "--out", "gap", data=gap, code=1, program=verify_cli))
+        assert receipt["passes"]["primary"]["gap_directions"] == {"patch_only": 1}
+        gap_file = Path(tmp) / "gap/primary/gaps.json"
+        assert json.loads(gap_file.read_bytes())[0]["direction"] == "patch_only"
+        verify_gap = run("-", "--check", "gap", "--receipt-sha256", receipt["receipt_sha256"],
+                         data=gap, code=1, program=verify_cli)
+        assert json.loads(verify_gap)["operation"] == "verified"
         print("Installed CLI verified across four reports, replay, damage detection and guarded recovery.")
 
 

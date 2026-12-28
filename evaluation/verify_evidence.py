@@ -44,6 +44,17 @@ def measure(repo, before, after, git):
                          primary_hunks=primary["hunks"], primary_parsed=primary["parsed_hunks"],
                          callers_only=int(primary["status"] == "no_signal" and primary["unverified_callers"] > 0))
         counts.update(result["next_actions"])
+        counts["caller_checks_match"] += int(result["caller_checks_match"])
+        counts["observations_and_callers_match"] += int(result["observations_and_callers_match"])
+        for name, info in result["passes"].items():
+            path = Path(target) / name / "gaps.json"
+            gaps = json.loads(path.read_bytes()) if path.is_file() else []
+            rows = Counter(row["direction"] for row in gaps)
+            if (info["gap_directions"] != dict(rows) or len(gaps) != info["hunks"] - info["parsed_hunks"]
+                    or len({g["hunk_index"] for g in gaps}) != len(gaps)
+                    or any(not g["anchors"] for g in gaps)):
+                raise ValueError("Incomplete coverage evidence")
+            counts.update({f"{name}_gap_{key}": value for key, value in rows.items()})
         return counts
 
 
@@ -68,9 +79,24 @@ def replay(cache):
         return dict(git=git("--version"), manifest_sha256=LOCK, pairs=len(cases), totals=dict(totals))
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
-    stats = replay(parser.parse_args().cache)
+    parser.add_argument("--check", action="store_true", help="Require the recorded Git version and exact aggregate results")
+    args = parser.parse_args(argv)
+    stats = replay(args.cache)
     print(json.dumps(stats, indent=2, sort_keys=True))
-    raise SystemExit(int(bool(stats["totals"]["stopped"])))
+    if stats["totals"]["stopped"] or stats["totals"].get("verified") != stats["pairs"]:
+        return 1
+    if args.check:
+        import sys
+        expected = json.loads(Path(__file__).with_name("verify-evidence.json").read_bytes())
+        if stats != expected:
+            print("Replay differs from the recorded Git version, manifest or results. Inspect before updating.",
+                  file=sys.stderr)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
