@@ -6,7 +6,7 @@ Start with a trusted scanner checkout and Python 3.10 or newer. The installed eq
 
 | Priority | Previous manual step | Automatic check | Human boundary |
 | --- | --- | --- | --- |
-| 1 | Obtain more context and compare two reports | Pin both commits. Run function and whole-file scans even on quiet changes. Check file identities, changed text, line coordinates and ordered observations. | Inspect findings, coverage gaps, caller checks or differences from either pass. |
+| 1 | Obtain more context and compare two reports | Pin both commits. Run function and whole-file scans even on quiet changes. Check file identities, edit positions, shared context, ordered observations and caller checks. | Inspect findings, coverage gaps, caller checks or differences from either pass. |
 | 2 | Check results across formats | Derive pending work from the observations and recovery records. Check SARIF locations and statuses, the HTML queue count and checklist, then read back all files. | Decide if the statistical change is justified and record evidence separately. |
 | 3 | Diagnose a broken delivery | Recompute from the same inputs. Locate missing or altered derivatives and optionally rebuild once into a new directory. | Investigate changed sources, policies, receipts and unexpected files. Preserve originals. |
 
@@ -30,6 +30,31 @@ python3 -B -m biostat_audit.verify --repo "$ANALYSIS_REPO" \
 The first pass uses Git function context. The second uses strict whole-file context at the resolved commit IDs. Git sometimes repeats context lines across adjacent function hunks. Only for this overlap in a locally generated diff, the verifier requests a fresh three-line diff at the same IDs once. It records the discarded digest, checks the new edits against the whole-file diff and flags the retry for inspection. Supplied malformed patches never take this path. `--patch-sha256` applies to the exact primary bytes ultimately scanned.
 
 Both passes use the same optional `--policy` JSON file and preset. Each pass keeps its own context-specific policy digest. A failed mandatory second pass stops verification. Ordinary `biostat-diff-audit` and the original advisory Action keep their existing scan modes and exit behavior.
+
+## Interpret the handoff
+
+A Git run compares both the changed lines and **every visible context line** at its normalized old and new position. A missing or split whole-file range, a misplaced insertion or a disagreement in shared text stops verification with `different_context`. This check covers parsed diff lines. The patch digest separately binds the raw bytes, including line endings.
+
+| Receipt field | What it compares |
+| --- | --- |
+| `observations_match` | Ordered rule and context observations |
+| `caller_checks_match` | Ordered recovery records marked `caller_verified=false`, including their locations |
+| `observations_and_callers_match` | Both of the preceding comparisons |
+| `attention_required` | Open work from either scan, including retries and incomplete coverage |
+
+The three comparison fields are `null` for a patch alone. Even two identical lists may contain unresolved findings. Use `attention_required` and the process exit code to route the run.
+
+### Find an unparsed hunk
+
+Each pass with missing coverage includes `gaps.json` in its checksum manifest. Each row contains a one-based file and hunk number for that pass, old and new ranges, and all linked one-based observation numbers. `REVIEW.md` shows up to 12 rows per pass and links the complete list. The receipt keeps only counts by direction. An unparsed hunk stays in the denominator. A parsed deletion can request review without producing a gap.
+
+The endpoint check runs once per affected file. It scans R delimiters outside supported strings, quoted names and comments, or attempts a Python AST parse without evaluating the input. `base_only` or `head_only` identifies the revision where that check found an issue. `both` means each side showed an issue. `undetermined` includes inconclusive checks and balanced but unsupported expressions. `unsupported` calls for separate review. `patch_only` withholds attribution until both revisions are available.
+
+For example, the observation can point to a changed line in a function signature while the endpoint check identifies the opening parenthesis several lines earlier. Inspect both locations. File-level evidence can be outside a specific hunk. Balanced R delimiters do not guarantee valid R syntax. Neither a direction nor an apparent repair closes the task.
+
+### Keep older receipts reproducible
+
+The current format is `biostat-verification/2`. A v1 receipt stops with `previous_schema`. Replay it using its original trusted verifier revision, such as [the earlier implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/9db3924be667e776a9a9a50116dedf22ae44dcc1). For a new comparison, create a separate v2 directory and retain its digest independently. Keep both originals.
 
 ## Recompute and check
 

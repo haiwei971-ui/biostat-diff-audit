@@ -5,6 +5,13 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-28
 
+### Context integrity and gap review
+
+- Check every shared context line in both revisions and stop on mismatched ranges. Run deterministic [context controls](evaluation/context_controls.py) in CI.
+- Add a checksummed gap index and endpoint hints. Preserve the scanner's original observations and coverage counts.
+- Compare ordered caller checks separately. Record both comparisons in v2 verification receipts and the verification Action. Retain the original verifier for replaying v1 evidence.
+- Check the full development replay against its [recorded aggregate](evaluation/verify-evidence.json) with `--check`.
+
 ### Evidence replay and guarded recovery
 
 - Add `biostat-verify` and a separate GitHub verification Action. Pin commit pairs, compare changed lines across contexts and retain unresolved work from either pass. Keep reviewer decisions open.
