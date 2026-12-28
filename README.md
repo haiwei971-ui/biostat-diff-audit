@@ -49,7 +49,7 @@ python3 -B -m biostat_audit.verify --repo "$ANALYSIS_REPO" \
 
 Use a trusted local checkout and a new private directory. Open `REVIEW.md` for the combined work list. The verifier compares function and strict whole-file scans at the same commits, checks the evidence on disk and preserves pending work from both passes. Save the stdout `receipt_sha256` separately for replay. Exit 0 means no pending flags, 1 means human work and 2 means verification stopped.
 
-Check the caller tasks even if ordered observations agree. In 1,000 reconstructed Git pairs, observations matched on all 1,000 while observations **and** caller checks matched on 970. If a scan skipped hunks, `REVIEW.md` links a checksummed `gaps.json` with file numbers, ranges and endpoint hints. Unparsed hunks stay open for review.
+In 1,000 reconstructed Git pairs, ordered observations agreed on all 1,000. Including caller checks gave **970/1,000** before restoration and **1,000/1,000** after [strict caller replay](docs/verification.md#restore-a-clipped-r-caller). The verifier restored 30 clipped R boundaries from committed source and preserved all original human tasks. Open `primary/callers.json` when present for the source ranges and replay evidence. If a scan skipped hunks, `REVIEW.md` links a checksummed `gaps.json` with file numbers, ranges and endpoint hints. Unparsed hunks stay open for review.
 
 [Recompute or rebuild a damaged report](docs/verification.md) · [GitHub verification Action](docs/github-action.md) · [Replay results](docs/verification-replay.md)
 

@@ -44,6 +44,19 @@ A Git run compares both the changed lines and **every visible context line** at 
 
 The three comparison fields are `null` for a patch alone. Even two identical lists may contain unresolved findings. Use `attention_required` and the process exit code to route the run.
 
+### Restore a clipped R caller
+
+For a Git pair with unverified callers, check the `caller_replay` section of the receipt and open `primary/callers.json` from `REVIEW.md`. Each record links a primary hunk to its original task. A restored record adds the actual line spans, structural categories, blob digests, context lengths and the strict scan's input and policy digests. The private checksum manifest covers these records. No source text, original filenames or call arguments are included.
+
+1. The verifier reads the two pinned Git blobs without checking them out. It checks their normalized contents against the whole-file diff. A missing or mismatched blob stops verification with `caller_source`.
+2. It looks for a complete enclosing function, call, test, literal or pipe continuation. The two sides must agree on their clipped structure and on every line added around the hunk. Another edit inside that padding disqualifies the window.
+3. It replays the original edits at the same coordinates in strict mode. Restoration requires a complete parse with the same policy as the strict pass, no inferred boundaries, no unresolved callers and exactly the original hunk's ordered observations.
+4. It compares remaining unverified caller records against the whole-file pass. A successful restoration changes the task to `review_restored_context`. Confirm the original QC question against both source ranges. In particular, inspect guard placement, arguments and test intent. A located call does not establish runtime behavior.
+
+The raw receipt fields and the two original reports retain the first-pass comparison. `caller_replay.restored` and `caller_replay.remaining` count primary tasks. `caller_replay.observations_and_callers_match` combines the original observation comparison and the outstanding caller comparison after replay. Without a replay section use the original comparison. For a supplied patch the comparison remains unknown.
+
+The search handles `r-shared-frame`, `r-test-transition`, `r-field-frame` and `r-literal-frame`. It examines at most 32 caller records with up to 512 extra lines per revision for each hunk, counting prefix and suffix together. Other methods, ambiguous scopes, incomplete scans, linked-hunk dependencies and unsupported syntax keep the task open. The verifier never evaluates R or loads study data.
+
 ### Find an unparsed hunk
 
 Each pass with missing coverage includes `gaps.json` in its checksum manifest. Each row contains a one-based file and hunk number for that pass, old and new ranges, and all linked one-based observation numbers. `REVIEW.md` shows up to 12 rows per pass and links the complete list. The receipt keeps only counts by direction. An unparsed hunk stays in the denominator. A parsed deletion can request review without producing a gap.
@@ -54,7 +67,7 @@ For example, the observation can point to a changed line in a function signature
 
 ### Keep older receipts reproducible
 
-The current format is `biostat-verification/2`. A v1 receipt stops with `previous_schema`. Replay it using its original trusted verifier revision, such as [the earlier implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/9db3924be667e776a9a9a50116dedf22ae44dcc1). For a new comparison, create a separate v2 directory and retain its digest independently. Keep both originals.
+The current format is `biostat-verification/2`. Earlier v2 Git bundles with pending callers lack the replay file. If you see `previous_caller_format`, keep the original intact and use [the prior trusted revision](https://github.com/haiwei971-ui/biostat-diff-audit/commit/b122b685e74286e45c9d281cd4fa83b3d576808a) if it produced the receipt. Use a fresh output directory for a new comparison. A v1 receipt stops with `previous_schema`. Replay it using its original trusted verifier revision, such as [the earlier implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/9db3924be667e776a9a9a50116dedf22ae44dcc1). For a new comparison, create a separate v2 directory and retain its digest independently. Keep both originals.
 
 ## Recompute and check
 

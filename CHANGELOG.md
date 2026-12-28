@@ -5,6 +5,12 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-28
 
+### Caller context from pinned Git sources
+
+- Restore clipped R calls, functions, test transitions, pipes and embedded literals by adding unchanged context from both committed blobs. Replay the exact changed rows in strict mode.
+- Keep raw observations and caller flags. Save verified ranges and digests in `primary/callers.json`. Report agreement after replay separately and keep semantic review open.
+- Add [caller replay results](evaluation/verify-caller-replay.json) and compare them with the original baseline. Exercise successful restoration, unsupported tasks, changed evidence and guarded recovery in CI.
+
 ### Context integrity and gap review
 
 - Check every shared context line in both revisions and stop on mismatched ranges. Run deterministic [context controls](evaluation/context_controls.py) in CI.

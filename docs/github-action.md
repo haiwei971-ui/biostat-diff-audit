@@ -7,7 +7,7 @@ Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass 
 ```yaml
       - name: Verify both contexts and replay the evidence
         id: evidence
-        uses: haiwei971-ui/biostat-diff-audit/verify@65abea4b734eefe09ac564ce04a21d8a3cc4bade
+        uses: haiwei971-ui/biostat-diff-audit/verify@e20a7e49e6a5a00bfc39da67c861e76bc165a02a
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -22,13 +22,17 @@ Use the required `base`, optional `head` (default `HEAD`) and optional `preset` 
 | `attention-required` | Outstanding work from either scan, comparison or retry |
 | `observations-match` | Agreement of ordered observations only, excluding separate caller checks |
 | `caller-checks-match` | Agreement of the ordered unverified caller records |
-| `observations-and-callers-match` | Both comparisons agree. Use `attention-required` for pending work. |
+| `observations-and-callers-match` | Raw agreement on both observations and caller tasks |
+| `callers-restored` | Number of clipped R contexts confirmed by strict replay from the two pinned Git blobs |
+| `match-after-caller-replay` | Agreement on ordered observations and remaining unverified callers. Use `attention-required` to route human work. |
 | `receipt-sha256` | Verified receipt digest to retain separately |
 | `review-dir` | Local job directory containing `REVIEW.md`, `receipt.json` and both report sets |
 
+A restored caller can produce `observations-and-callers-match=false` and `match-after-caller-replay=true` in the same run. The [CI example](../.github/workflows/checks.yml) exercises this case with a clipped test and an unrelated event change. Both the original reports and the private `primary/callers.json` remain available for inspection. Restored context still requires human review.
+
 When either pass skips hunks, the summary lists counts by direction. Open `REVIEW.md` and the linked `gaps.json` in the private output to inspect lines and observation numbers. A visible context mismatch stops the step before it returns a verified directory.
 
-Reports remain in the runner's temporary directory. Nothing is uploaded automatically. Retain the receipt and the original reports in a private controlled location if needed. This Action is for local Git pairs. See the [verification CLI](verification.md) for patch-only input or guarded recovery and the [verified CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52195053612) for the synthetic example.
+Reports remain in the runner's temporary directory. Nothing is uploaded automatically. Retain the receipt and the original reports in a private controlled location if needed. This Action is for local Git pairs. See the [verification CLI](verification.md) for patch-only input or guarded recovery and the [verified CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52196839659) for the synthetic example.
 
 ## Run a single advisory scan
 
@@ -52,7 +56,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@65abea4b734eefe09ac564ce04a21d8a3cc4bade
+        uses: haiwei971-ui/biostat-diff-audit@e20a7e49e6a5a00bfc39da67c861e76bc165a02a
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -132,6 +136,6 @@ A successful job means that a report was produced. Review findings and context r
 
 A false flag covers only the scanner's supported checks. It gives no authorization to approve a change.
 
-The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52195053612).
+The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52196839659).
 
 By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.

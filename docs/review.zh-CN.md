@@ -23,6 +23,16 @@ python3 -B -m biostat_audit.verify --repo /path/to/analysis \
 | 1 | 证据复验通过，但需要人工处理。打开 `REVIEW.md` 查看原因。 |
 | 2 | 复验未通过，读取 `code` 和 `message`。请勿据此批准变更。 |
 
+### 自动补齐调用方上下文
+
+使用上面的 Git 命令即可触发。打开 `REVIEW.md` 中的 `primary/callers.json`，按文件号和差异块号找到原始复核项。`base` 和 `head` 分别给出两端源码的行号范围。`restored` 表示已从固定提交找到真实边界，`open` 表示仍需人工查找。
+
+工具直接读取两个提交里的文件对象，只补入两端完全相同、没有其他编辑的上下文。严格复扫需要保留原有观察记录、行号和顺序。源码不符会停止验收。单独提供补丁时不会推断缺失的调用方。
+
+原始指标保留在回执顶层。若存在 `caller_replay`，其中的 `remaining` 是仍未定位的调用方数量，`observations_and_callers_match` 表示补齐后观察列表和未解决调用方任务是否同时一致。`review_restored_context` 仍要求复核原有问题，例如跳过测试的条件和参数含义。请勿用一致率替代人工结论。
+
+对 1,000 对历史开发样本，原始综合一致为 970 对。补齐后 1,000 对一致，其中 25 对通过局部范围复扫，另 5 对的完整边界覆盖整份文件。92 对仍有人工待办。[复测方法和结果](verification-replay.md)
+
 ### 如何读两遍一致性与未解析清单
 
 先看 `attention_required`。`observations_match` 只比较有序观察列表，`caller_checks_match` 比较尚未确认的调用方记录。两者都一致时 `observations_and_callers_match` 为真，仍可能有共同的待办。只有补丁时，这三个比较值均为空。
@@ -38,7 +48,7 @@ python3 -B -m biostat_audit.verify --repo /path/to/analysis \
 
 R 只检查分隔符结构，Python 尝试构建语法树。文件级线索可能落在编辑范围外，不能证明某次编辑引入或修复了错误。未完整解析的差异块始终保留在统计分母中。
 
-当前回执使用 `biostat-verification/2`。遇到 `previous_schema` 时，用生成旧回执的可信版本复验原件。新版复核另建目录并单独保存摘要。
+当前回执使用 `biostat-verification/2`。遇到 `previous_schema` 或 `previous_caller_format` 时，用生成旧回执的可信版本复验原件。新版复核另建目录并单独保存摘要。
 
 ### 只有补丁时
 
