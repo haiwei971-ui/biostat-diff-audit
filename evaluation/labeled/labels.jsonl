@@ -1,0 +1,3 @@
+{"id": "synthetic-missing", "synthetic": true, "patch": "examples/missing.diff", "labels": {"BSA-06": "review"}, "labelers": ["synthetic"], "adjudicated": true}
+{"id": "synthetic-merge", "synthetic": true, "patch": "examples/merge.diff", "labels": {"BSA-13": "review"}, "labelers": ["synthetic"], "adjudicated": true}
+{"id": "synthetic-survival", "synthetic": true, "patch": "examples/survival.diff", "labels": {"BSA-17": "review", "BSA-18": "review", "BSA-19": "review"}, "labelers": ["synthetic"], "adjudicated": true}

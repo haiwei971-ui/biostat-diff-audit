@@ -34,7 +34,7 @@ The saved comparison uses ordered rule, status, old line and new line tuples. Th
 | [178 · butcher](https://github.com/tidymodels/butcher/commit/872624d7d0af342cb1ceb1ed0dc8209c1257ddf2) | Retain the guard at line 2. Show the four BSA-03 context questions at lines 35, 48, 53 and 58. |
 | [184 · embed](https://github.com/tidymodels/embed/commit/e57aac1e624f5866f619c1a9cabc4b15f9be80d0) | Repeated test titles and identical dependency replacements leave two candidate pairs, lines 6 and 146, and lines 77 and 216. All four sites stay visible as `needs_context`. Six other replacements remain reviews. |
 
-The 114 recovered hunks include 23 in [124 · admiraldev](https://github.com/pharmaverse/admiraldev/commit/12380c4f3306c847c3420f2fb8930592e84bc8c3). The parser checks complete neighboring tests and the unchanged body of the last clipped test separately. Additional checks cover function headers, list members, call boundaries, pipes and unchanged embedded script delimiters. The [synthetic controls](../tests/test_paired_replay.py) include missing operands, duplicate arguments, alternative Git alignments, unrelated titles and cross-file guards.
+The 114 recovered hunks include 23 in [124 · admiraldev](https://github.com/pharmaverse/admiraldev/commit/12380c4f3306c847c3420f2fb8930592e84bc8c3). The parser checks complete neighboring tests and the unchanged body of the last clipped test separately. Additional checks cover function headers, list members, call boundaries, pipes and unchanged embedded script delimiters. The [synthetic controls](../tests/test_caller_recovery_controls.py) include missing operands, duplicate arguments, alternative Git alignments, unrelated titles and cross-file guards.
 
 ## Manual review outside the observation list
 

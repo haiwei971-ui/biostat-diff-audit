@@ -3,6 +3,7 @@ import ast
 import textwrap
 import warnings
 
+from .inference import DATASET_NAMES, is_denominator_name, is_population_flag
 from .model import Fact, number, path_value
 
 
@@ -235,6 +236,21 @@ def extract(source, first, frames, denominators, columns, preset=None):
             for n in node.names:
                 aliases[n.asname or n.name] = node.module + "." + n.name
     facts = []
+    # Name inference: frames assigned from readers/DataFrame constructors or
+    # carrying conventional dataset names join the configured frame hints.
+    inferred = set(frames) | DATASET_NAMES
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            lhs = node.targets[0] if isinstance(node, ast.Assign) else node.target
+            if isinstance(lhs, ast.Name) and isinstance(node.value, ast.Call):
+                called = ast.unparse(node.value.func)
+                root, dot, rest = called.partition(".")
+                called = aliases.get(root, root) + dot + rest
+                if called.rsplit(".", 1)[-1] in ("read_csv", "read_parquet", "read_sas",
+                                                 "read_excel", "read_table", "DataFrame",
+                                                 "read_xport", "read_sas7bdat"):
+                    inferred.add(lhs.id)
+    frames = tuple(sorted(inferred))
 
     def visit(node, parent=None, scope=(), target=""):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -242,9 +258,14 @@ def extract(source, first, frames, denominators, columns, preset=None):
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
             lhs = node.targets[0] if isinstance(node, ast.Assign) else node.target
             target = ast.dump(lhs)
-            if isinstance(lhs, ast.Name) and lhs.id in denominators and node.value is not None:
-                facts.append(Fact("BSA-12", (*scope, target), denominator(node.value, frames),
-                                  first + node.lineno - 1, first + node.end_lineno - 1))
+            if isinstance(lhs, ast.Name) and node.value is not None and (
+                    lhs.id in denominators or is_denominator_name(lhs.id)):
+                value = denominator(node.value, frames)
+                # Inferred targets only count when the value looks like a
+                # count; explicit policy targets keep the unresolved signal.
+                if value is not None or lhs.id in denominators:
+                    facts.append(Fact("BSA-12", (*scope, target), value,
+                                      first + node.lineno - 1, first + node.end_lineno - 1))
         if isinstance(node, ast.Call):
             def add(rule, key, value):
                 if unpacked(node):
@@ -276,7 +297,7 @@ def extract(source, first, frames, denominators, columns, preset=None):
                     add("BSA-13", (), None)
             elif isinstance(func, ast.Attribute) and func.attr in ("fillna", "ffill", "bfill"):
                 field = column(func.value, frames)
-                if field and field[1] in columns:
+                if field and (field[1] in columns or is_population_flag(field[1])):
                     add("BSA-15", field, fill_policy(node, func.attr, not isinstance(parent, ast.Expr)))
                 elif (func.attr == "fillna" and isinstance(func.value, ast.Name)
                       and func.value.id in frames):
@@ -288,7 +309,7 @@ def extract(source, first, frames, denominators, columns, preset=None):
                     if isinstance(val, ast.Dict):
                         for k_node, v_node in zip(val.keys, val.values):
                             col = literal(k_node)
-                            if isinstance(col, str) and col in columns:
+                            if isinstance(col, str) and (col in columns or is_population_flag(col)):
                                 if not used and inplace is False:
                                     pol = "inactive"
                                 elif type(inplace) is not bool or inplace or not limit_ok:

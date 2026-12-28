@@ -1,5 +1,8 @@
 name: Harvey Biostat evidence verification
 description: Verify function and whole-file evidence against the same local Git pair.
+branding:
+  icon: check-circle
+  color: green
 inputs:
   base:
     description: Base commit in a trusted local checkout.
@@ -13,7 +16,7 @@ inputs:
     default: ''
     required: false
   policy:
-    description: Optional workspace-relative JSON policy path.
+    description: Optional repository-relative JSON policy path. Read from the base revision, never from the pull-request head.
     default: ''
     required: false
   sarif-paths:

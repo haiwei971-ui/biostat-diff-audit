@@ -124,6 +124,11 @@ def execute(argv):
             require(original == expected, "replay_mismatch")
             stage = "unsafe_layout"
             damaged = discrepancies(args.check, receipt, bundles)
+            legacy = damaged == ["REVIEW.html"] and not (args.check / "REVIEW.html").exists()
+            if legacy:
+                # Pre-0.2.0 bundles predate REVIEW.html. That is a format
+                # migration, not damage: verify the rest and say so.
+                damaged = []
             if damaged and not args.repair_to:
                 return failure("damaged", damaged)
             operation = "verified"
@@ -140,6 +145,11 @@ def execute(argv):
                       receipt_sha256=digest(expected), **receipt)
         if damaged:
             result["original_differences"] = damaged
+        if args.check and legacy:
+            result["legacy_bundle"] = ("Bundle predates REVIEW.html (added in 0.2.0). "
+                                       "All other files verified. Use --repair-to with the "
+                                       "receipt digest to rebuild a current-format copy; "
+                                       "keep the original intact.")
         return result, int(receipt["attention_required"])
     except VerificationError as exc:
         return failure(str(exc))

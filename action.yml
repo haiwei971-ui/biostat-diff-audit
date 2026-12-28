@@ -1,5 +1,8 @@
 name: Harvey Biostat Diff Audit
 description: Produce advisory HTML, Markdown, JSON and SARIF reports from a patch or two commits.
+branding:
+  icon: check-circle
+  color: green
 inputs:
   patch:
     description: Workspace-relative unified diff path. Mutually exclusive with base.

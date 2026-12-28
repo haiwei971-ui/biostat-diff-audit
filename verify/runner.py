@@ -1,6 +1,7 @@
 """Untrusted inputs stay in environment variables. Only fixed output fields enter the logs."""
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -29,7 +30,18 @@ def run(env):
     if env.get("BSA_PRESET"):
         flags.append("--preset=" + env["BSA_PRESET"])
     if env.get("BSA_POLICY"):
-        policy_path = resolve_workspace_file(workspace, env["BSA_POLICY"], "policy")
+        # Trust boundary: policy bytes come from the base revision, never
+        # from the pull-request head workspace.
+        name = Path(env["BSA_POLICY"])
+        if name.is_absolute() or ".." in name.parts:
+            raise ValueError("Expected relative policy")
+        blob = subprocess.run(
+            ["git", "-C", str(workspace), "show", f"{env['BSA_BASE']}:{env['BSA_POLICY']}"],
+            capture_output=True, timeout=30)
+        if blob.returncode != 0:
+            raise ValueError("Policy file not found at the base revision")
+        policy_path = parent / "base-policy.json"
+        policy_path.write_bytes(blob.stdout)
         flags.append("--policy=" + str(policy_path))
     first, code = execute(flags + ["--base=" + env["BSA_BASE"], "--head=" + env.get("BSA_HEAD", "HEAD"),
                                    "--out", str(root)])

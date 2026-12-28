@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Verify the checked-out merge against its base
         id: evidence
-        uses: haiwei971-ui/biostat-diff-audit/verify@e20a7e49e6a5a00bfc39da67c861e76bc165a02a
+        uses: haiwei971-ui/biostat-diff-audit/verify@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD

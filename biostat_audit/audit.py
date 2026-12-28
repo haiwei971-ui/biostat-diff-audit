@@ -9,6 +9,7 @@ from itertools import groupby
 from . import (fragments, patch, presets, python_rules, r_context, r_cuts, r_diagnostics, r_guards,
                r_linked, r_local, r_options, r_peers, r_rules, r_structural, r_windows)
 from .model import QUESTIONS, path_value, protected
+from .waivers import apply_suppression
 
 RECOVERY = "paired-14"
 RULESET = "experimental-3"
@@ -80,6 +81,8 @@ def compare(rule, old, new, roots):
         pairs = [("tolerance", a, b)] if rule == "BSA-03" else list(zip(("rtol", "atol"), a, b))
         changes = [(k, x, y) for k, x, y in pairs if x != y]
         if any("default" in (x, y) for k, x, y in changes):
+            if all(y == "default" and x != "default" for k, x, y in changes):
+                return REVIEW, "Explicit tolerance removed; the looser default now applies"
             return CONTEXT, "Effective default tolerance requires version context"
         if any(y > x for k, x, y in changes):
             if any(y < x for k, x, y in changes):
@@ -88,7 +91,7 @@ def compare(rule, old, new, roots):
     elif rule == "BSA-05" and b:
         if old and a is None:
             return CONTEXT, "Prior missing-value handling unknown"
-        return REVIEW, "Missing values excluded by mean"
+        return REVIEW, "Missing values excluded by summary or row filter"
     elif rule == "BSA-06" and b != "inactive":
         if old is None or a == "inactive":
             return REVIEW, "Row exclusion introduced"
@@ -220,9 +223,15 @@ def match(before, after, hunk):
             else:
                 unmatched.append(item)
         remainder = [v for v in pool if id(v) not in consumed]
-        if not unmatched and key[0] in ("BSA-07", "BSA-17", "BSA-18", "BSA-19"):
+        if not unmatched and key[0] in ("BSA-03", "BSA-07", "BSA-13", "predicate",
+                                        "BSA-17", "BSA-18", "BSA-19"):
+            # An edited/moved call of the same rule on added lines is a
+            # change, not a deletion; only flag pure removals.
+            added_rules = {f.rule for f in after if touches(f, added)}
             for item in remainder:
-                if touches(item, removed):
+                if touches(item, removed) and not (
+                        item.rule in ("BSA-03", "BSA-11", "BSA-13", "BSA-14")
+                        and item.rule in added_rules):
                     yield item, None, False
         for item in unmatched:
             ambiguous = len(remainder) > 1 or (bool(remainder) and len(unmatched) > 1)
@@ -231,7 +240,8 @@ def match(before, after, hunk):
 
 
 def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filters=None, windows=None,
-          strict_context=False, preset=None, after_image=None, after_sha256=None, _unparsed=None,
+          strict_context=False, preset=None, after_image=None, after_sha256=None,
+          waivers=(), baseline=(), _today=None, _unparsed=None,
           _observation_hunks=None):
     assisted = after_image is not None or after_sha256 is not None
     if assisted and strict_context:
@@ -261,6 +271,11 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     policy["matching"] = "unchanged-first-4"
     if preset:
         policy["preset"] = preset
+    if waivers:
+        policy["waivers"] = [dict(rule=w["rule"], path=w["path"], fingerprint=w["fingerprint"],
+                                  expires=w["expires"]) for w in waivers]
+    if baseline:
+        policy["baseline_fingerprints"] = sorted(baseline)
     if not strict_context:
         policy["fragment_recovery"] = RECOVERY
         policy["file_evidence"] = "r-context-10"
@@ -356,12 +371,14 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             yield from rows
 
     seen_files = set()
+    labels = {}
     file_offset = 0
     for hunk, part in files():
         record["files"] = hunk.file_id
         if hunk.file_id not in seen_files:
             file_offset = record["hunks"]
             seen_files.add(hunk.file_id)
+            labels[hunk.file_id] = hunk.label
             record["file_digests"].append(dict(
                 file_index=hunk.file_id,
                 path_sha256=hashlib.sha256(hunk.label.encode("utf-8")).hexdigest(),
@@ -455,7 +472,14 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             if current is None:
                 if prior.implicit:
                     continue
-                if prior.rule != "BSA-07":
+                if prior.rule in ("BSA-03", "BSA-11", "BSA-13", "BSA-14"):
+                    emit(prior.rule, REVIEW, {
+                        "BSA-03": "Equality assertion deleted; the check no longer runs",
+                        "BSA-11": "Selection predicate deleted; confirm the analysis set",
+                        "BSA-13": "Join deleted; confirm row counts and keys downstream",
+                        "BSA-14": "Time-window predicate deleted; confirm the window",
+                    }[prior.rule], None, prior.start)
+                elif prior.rule != "BSA-07":
                     emit(prior.rule, CONTEXT, "Previous survival expression no longer paired", None, prior.start)
                 elif prior.value is None:
                     emit(prior.rule, CONTEXT, "Unresolved seed call removed", None, prior.start)
@@ -482,6 +506,12 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
     # Consumers can see an outstanding check even when the rule list is empty.
     record["unverified_callers"] = sum(item.get("caller_verified") is False
                                        for item in record["boundary_recovery"])
+    if waivers or baseline:
+        kept, suppressed, expired = apply_suppression(
+            record["observations"], labels, waivers, baseline, today=_today)
+        record["observations"] = kept
+        record["suppressed"] = suppressed
+        record["expired_waivers"] = expired
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses

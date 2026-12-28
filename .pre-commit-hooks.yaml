@@ -1,0 +1,8 @@
+- id: biostat-diff-audit
+  name: Biostat diff audit (advisory)
+  description: Advisory static review of staged R/Python statistical code changes.
+  entry: python3 -B -m biostat_audit.precommit
+  language: python
+  types_or: [r, python]
+  pass_filenames: false
+  always_run: true

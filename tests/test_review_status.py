@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 from evaluation.review_status import PACKETS, check_packets, explain, inspect, load
-from tests.test_blind1000 import vote
+from tests.test_blind_replay_1000 import vote
 
 
 class ReviewStatus(unittest.TestCase):

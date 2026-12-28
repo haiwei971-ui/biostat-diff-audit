@@ -7,7 +7,7 @@ Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass 
 ```yaml
       - name: Verify both contexts and replay the evidence
         id: evidence
-        uses: haiwei971-ui/biostat-diff-audit/verify@e20a7e49e6a5a00bfc39da67c861e76bc165a02a
+        uses: haiwei971-ui/biostat-diff-audit/verify@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -15,7 +15,7 @@ Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass 
           fail-on-attention: 'false'
 ```
 
-Use the required `base`, optional `head` (default `HEAD`), optional `preset` (empty or `cdisc`), optional workspace-relative `policy` JSON file, and optional `sarif-paths` (default `'false'`). By default verified evidence with pending work produces a warning. Set `fail-on-attention: 'true'` to fail the step on any pending task. When `sarif-paths: 'true'` is set, `report-sarif` is written outside `review-dir` with repository-relative paths for GitHub Code Scanning while the sealed `review-dir` files remain path-redacted and replay-verifiable. A failed verification always fails the step. Neither mode approves a change.
+Use the required `base`, optional `head` (default `HEAD`), optional `preset` (empty or `cdisc`), optional repository-relative `policy` JSON file, read from the base revision, and optional `sarif-paths` (default `'false'`). By default verified evidence with pending work produces a warning. Set `fail-on-attention: 'true'` to fail the step on any pending task. When `sarif-paths: 'true'` is set, `report-sarif` is written outside `review-dir` with repository-relative paths for GitHub Code Scanning while the sealed `review-dir` files remain path-redacted and replay-verifiable. A failed verification always fails the step. Neither mode approves a change.
 
 | Output | Meaning |
 | --- | --- |
@@ -58,7 +58,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@e20a7e49e6a5a00bfc39da67c861e76bc165a02a
+        uses: haiwei971-ui/biostat-diff-audit@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -92,7 +92,7 @@ The pinned Action uses `paired-14` recovery by default. A `scope` note means the
 | `base` | Local Git revision, required in repository mode. Choose exactly one of patch and base. |
 | `head` | Optional target revision for repository mode. Defaults to HEAD. |
 | `preset` | Empty for default behavior, or `cdisc`. |
-| `policy` | Optional workspace-relative JSON policy file. Path traversal, symlinks and paths outside the workspace are rejected. |
+| `policy` | Optional repository-relative JSON policy path. **Read from the base revision** (`git show <base>:<path>`), never from the pull-request head, so an author cannot weaken their own review in the same change. Commit the policy to the base branch first; a policy that only exists in the PR head fails the step. In patch mode there is no base revision, so the policy is read from the workspace with a warning — only use a trusted checkout there. |
 | `whole-file` | Set to `'true'` for complete changed files with strict parsing. Requires `base`. Defaults to `'false'`. |
 | `strict-context` | Set to `'true'` to turn off boundary recovery. Defaults to `'false'`. |
 | `sarif-paths` | Set to `'true'` to populate repository-relative paths in `report-sarif` for GitHub Code Scanning. Defaults to `'false'` (redacted `file-<N>` URIs). |

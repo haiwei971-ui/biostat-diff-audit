@@ -4,10 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "biostat-diff-audit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Advisory static review of R and Python statistical code changes"
 readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Harvey" }]
+keywords = ["biostatistics", "code-review", "diff", "r", "python", "qc"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 requires-python = ">=3.10"
+
+[project.urls]
+Homepage = "https://harveyi.com/"
+Repository = "https://github.com/haiwei971-ui/biostat-diff-audit"
 dependencies = []
 
 [project.scripts]

@@ -80,7 +80,9 @@ class PhaseTwo(unittest.TestCase):
         old, new = "n = len(rows)", "n = rows['private_unit'].nunique()"
         rec = self.check("py", old, new, [("BSA-12", "review")], frames=("rows",), denominators=("n",))
         self.assertNotIn("private_unit", json.dumps(rec))
-        other = self.check("py", old, new, [], frames=("rows",))
+        # Name inference: "n" is recognized as a denominator target even
+        # without an explicit policy entry (policy names are hints).
+        other = self.check("py", old, new, [("BSA-12", "review")], frames=("rows",))
         self.assertNotEqual(rec["policy_sha256"], other["policy_sha256"])
         with self.assertRaises(ValueError):
             audit(patch("R", "a", "b"), filters=("both",), windows=("both",))

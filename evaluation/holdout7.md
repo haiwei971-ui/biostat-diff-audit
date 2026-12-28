@@ -28,4 +28,4 @@ The [selection ledger](holdout7-selection.tsv) covers the candidate prefix throu
 
 Among accessible groups, 301 commit inspections found no eligible file. Eight candidate patches triggered a conservative contact or credential pattern filter for reviewer packets. Six after-images could not be reconciled to patch context, one transfer failed Git object verification and one duplicate was skipped. All checks took place before predictions.
 
-[Replay](blind1000.py) · [Human scoring](human1000.py) · [Tests with synthetic outcomes](../tests/test_blind1000.py). The three randomized assignments are bound by a digest. Their mapping and the original predictions remain private.
+[Replay](blind1000.py) · [Human scoring](human1000.py) · [Tests with synthetic outcomes](../tests/test_blind_replay_1000.py). The three randomized assignments are bound by a digest. Their mapping and the original predictions remain private.

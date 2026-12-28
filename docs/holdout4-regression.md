@@ -42,7 +42,7 @@ The opt-in mode checks the SHA-256 digest supplied by the caller, after-side hun
 | 020 | 8 | Literal values link the vector started in the preceding hunk to the next one. | Check alignment and order across columns. |
 | 061 | 5 | A snapshot encloses a qualified call with a changed control argument. | Check control settings and snapshot output. |
 
-These six checks leave seven files requesting context, the same as the whole-file scan. The [negative controls](../tests/test_paired_context.py) include competing join calls, different keys, missing operands, unsupported qualifiers and nonliteral vector gaps. The CLI records verified prefix lengths and evidence identifiers under `boundary_recovery`. The Markdown checklist keeps the remaining review questions.
+These six checks leave seven files requesting context, the same as the whole-file scan. The [negative controls](../tests/test_paired_blocks_context.py) include competing join calls, different keys, missing operands, unsupported qualifiers and nonliteral vector gaps. The CLI records verified prefix lengths and evidence identifiers under `boundary_recovery`. The Markdown checklist keeps the remaining review questions.
 
 ## Reproduce
 
@@ -54,7 +54,7 @@ fourth="$(mktemp -d)"
 fetch_sample evaluation/holdout4.json "$fourth"
 python3 -B -m evaluation.external "$fourth" --holdout4 --check
 python3 -B -m evaluation.verify_external_git "$fourth" --holdout4
-python3 -B -m unittest tests.test_paired_context tests.test_external
+python3 -B -m unittest tests.test_paired_blocks_context tests.test_external
 ```
 
 Git reproduced all 100 strict reports from the normalized endpoint blobs. The earlier project replays and Pharmaverse checks also passed against their previous records. See the [first-run revision](https://github.com/haiwei971-ui/biostat-diff-audit/tree/508dd4e12bc119ace23ae51c17c415ff4a7b96e9) to reproduce the pre-development score.

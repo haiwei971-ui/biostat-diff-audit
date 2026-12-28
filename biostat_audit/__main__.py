@@ -11,6 +11,7 @@ from .patch import InvalidDiff, LIMIT, parse as parse_patch
 from .reporting import as_json, summary, write_bundle
 from .report_html import html_report
 from .policy import load_policy
+from .waivers import baseline_document, load_baseline
 from .repository import diff_commits
 from .qc import checklist
 from .sarif import sarif
@@ -88,6 +89,11 @@ def markdown(report):
         line = row["new_line"] or ("old " + str(row["old_line"]) if row["old_line"] else "n/a")
         lines.extend(["", f"## {row['rule']} · {row['status']} · file {row['file_index']} · line {line}",
                       "", row["summary"], "", row["question"]])
+    if report.get("suppressed"):
+        lines += ["", f"Suppressed by waiver/baseline: {len(report['suppressed'])} observation(s)."]
+    for waiver in report.get("expired_waivers", []):
+        lines += ["", f"Expired waiver no longer applies: {waiver['rule']} "
+                      f"(expired {waiver['expires']}). Renew or remove it in the policy file."]
     lines.extend(checklist(report))
     return "\n".join(lines)
 
@@ -120,7 +126,11 @@ def _run():
     parser.add_argument("--patch-sha256", help="Check exact diff bytes against a trusted SHA-256 before scanning")
     parser.add_argument("--fail-on", choices=("review", "attention"),
                         help="Exit 1 on review findings or on any pending work, including incomplete coverage")
-    parser.add_argument("--policy", type=Path, help="Trusted JSON policy file defining scope lists")
+    parser.add_argument("--policy", type=Path, help="Trusted JSON policy file defining scope lists and waivers")
+    parser.add_argument("--baseline", type=Path,
+                        help="Trusted baseline JSON; only observations not in it are reported as new")
+    parser.add_argument("--write-baseline", type=Path,
+                        help="Write current observation fingerprints to this new baseline file")
     parser.add_argument("--sarif-paths", action="store_true",
                         help="Include relative patch paths in SARIF artifactLocation.uri (opt-in)")
     parser.add_argument("--protected-root", action="append", help="Repeatable. Replaces inputs")
@@ -186,6 +196,8 @@ def _run():
         supplied = dict(roots=args.protected_root, frames=args.frame, denominators=args.denominator,
                         columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
         merged = {**policy_file, **{k: v for k, v in supplied.items() if v is not None}}
+        if args.baseline is not None:
+            merged["baseline"] = load_baseline(args.baseline)
         stage = "source" if image is not None else "policy" if merged else "analysis"
         report = audit(raw, strict_context=args.strict_context or args.whole_file,
                        preset=args.preset, after_image=image, after_sha256=args.after_sha256, **merged)
@@ -209,6 +221,12 @@ def _run():
             output = html_report(report)
         else:
             output = markdown(report)
+        if args.write_baseline is not None:
+            stage = "report_dir"
+            from .reporting import write_new
+            write_new(args.write_baseline,
+                      (as_json(baseline_document(report["observations"] +
+                                               report.get("suppressed", []))) + "\n").encode("utf-8"))
         if args.report_dir:
             stage = "report_dir"
             write_bundle(args.report_dir, report, markdown(report), document)

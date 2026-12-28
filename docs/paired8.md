@@ -47,7 +47,7 @@ fourth="$(mktemp -d)"
 fetch_sample evaluation/holdout4.json "$fourth"
 python3 -B -m evaluation.external "$fourth" --holdout4 --check
 python3 -B -m evaluation.verify_external_git "$fourth" --holdout4
-python3 -B -m unittest tests.test_r_peers tests.test_paired_context tests.test_external
+python3 -B -m unittest tests.test_r_peers tests.test_paired_blocks_context tests.test_external
 ```
 
 Git reproduced 100/100 strict reports. The current result SHA-256 is `11d841c09d7bf2aa862b4e5bcb03725adb14590a744de31dbcef83ea4f321966`. The [previous regression](../evaluation/holdout4-regression.json) and [original score](../evaluation/holdout4-results.json) are unchanged.

@@ -144,7 +144,7 @@ The fourth replay has six verified sites across five files. The matcher now keep
 
 In patch-only mode, [peer checks](../biostat_audit/r_peers.py) examine at most 32 ordered, fully parsed hunks and 96,000 combined characters per file. They require corresponding visible edits and no extracted facts in the cropped fragment. The report records the supporting hunk indices and marks the caller unverified. The omitted call still needs inspection. [Rejection cases](../tests/test_r_peers.py) exercise conflicting peers and missing anchors.
 
-See [the new paired controls](../tests/test_paired_context.py), [the negative controls](../tests/test_hunk_evidence.py), [test and function boundaries](../tests/test_r_boundaries.py), [sequence and verified-source checks](../tests/test_r_sequences.py) and [the fourth project replay](holdout4.md).
+See [the new paired controls](../tests/test_paired_blocks_context.py), [the negative controls](../tests/test_hunk_evidence.py), [test and function boundaries](../tests/test_r_boundaries.py), [sequence and verified-source checks](../tests/test_r_sequences.py) and [the fourth project replay](holdout4.md).
 
 These results measure parsing coverage and agreement on visible development samples. They do not establish generalization to other repositories or the correctness of the changes.
 
@@ -333,3 +333,37 @@ git archive 80f862465a91feefaf587d63a47d10adb4e3c517 biostat_audit | tar -x -C "
 python3 -B -m evaluation.pharmaverse "$pcache" --compare "$pstage" > "$pcache/pharmaverse-results.csv"
 diff -u evaluation/pharmaverse-results.csv "$pcache/pharmaverse-results.csv"
 ```
+
+## Replay diary
+
+Moved from the README. Development results on previously seen patches; independent human labeling is pending (see `evaluation/labeled/`).
+
+On [1,000 fresh R patches from 100 other projects](docs/holdout7.md), the frozen scanner parsed **1,526/1,765** short hunks. Ordered observations matched strict whole-file input on **800/1,000** patches. Both lists were empty in 757 cases. When either list had entries, **43/243** matched. Review rules and lines agreed in **24/32** cases with reviews on either side. The strict scan itself parsed 996/1,000 files completely. Human accuracy metrics are pending.
+
+The [paired-14 replay](docs/paired14.md) matched **1,000/1,000 ordered observation lists** against the same version on whole files. Both lists were empty for 935 patches. Against the frozen paired-13 reference, 999/1,000 matched. Four hunks remain incomplete. **242 patches still require attention**. Including manual caller checks, agreement is **809/1,000**. The new scanner retains all 48 review items and moves three generic scope requests into specific manual tasks. Independent human accuracy remains unknown.
+
+In the [paired-13 replay](docs/paired13.md), the short and whole-file scans agreed on all **48 review items**. All 47 previous whole-file items remain. The added item concerns an unconditional test skip. Ordered observations matched on **996/1,000** patches, including **932 empty pairs**. Against the unchanged previous reference, 985/1,000 matched. Including pending caller tasks gives **808/1,000** within the new version. Four hunks remain incomplete. These are development results on previously seen patches.
+
+After development on those same 1,000 patches, [paired-12](docs/holdout7-regression.md) parsed **1,761/1,765** short hunks and matched **47/47** whole-file review items. It raised one additional review. Ordered observations agreed on **976/1,000** changes, including 921 empty pairs. Including unresolved caller checks gives **800/1,000**. Check `unverified_callers` even if the report has no observations. There were 262 outstanding checks across 183 patches.
+
+The [first blind replay of 500 new patches](docs/holdout6.md) from 50 other R projects parsed **834/1,046** short hunks. Complete observation lists agreed on **342/500** patches, including 311 empty pairs. Among patches with observations on either side, **31/189** matched. Short input retained 31 of 45 whole-file review items. Independent human labeling is pending, so miss and false-positive rates remain unknown.
+
+After development on these same patches, [the first regression](docs/holdout6-regression.md) parsed **1,003/1,046** hunks and matched **45/45** review items across 27 patches. Full lists agreed on **437/500** patches, including 393 empty pairs. On the original 189 active patches, **126/189** now agree. One possible warning-handler transfer still needs a manual caller check. At that stage 63 differences concerned context requests.
+
+The [second 500-patch regression](docs/holdout6-recovery.md) parsed **1,046/1,046** hunks. The ordered observation lists agree on **500/500** patches, including **455 empty pairs**. Comparing outstanding caller checks as well gives **458/500**. Short input still requires 60 checks on 42 patches, including 43 generic scope questions that became specific manual tasks. These results measure agreement with the same scanner on whole files. Independent human review is pending.
+
+On the [first run across 200 patches from 20 unseen projects](docs/holdout5.md), the default scanner parsed **322/436 hunks** and matched **137/200** complete observation lists. Of 197 matching review lists, 188 were empty. Nine of the 12 patches with reviews matched exactly on review locations. Two short patches missed test guards and one classified four ambiguous calls as reviews.
+
+After development on those same 200 patches, [the regression](docs/holdout5-regression.md) parsed **436/436 hunks** and matched **20/20 review items**. All **200/200 ordered observation lists** agree with the frozen strict scan. Seventeen lists contain observations. Eight patches still have 12 manual checks for omitted callers. The comparison excludes QC metadata and has no independent human labels.
+
+The [previous 100 patches](docs/paired8.md) were used for development. On these inputs the scanner parsed **188/188 hunks**, retained **26/26 reviews** and matched **100/100** complete lists against the current strict scan. Agreement with the [previous strict results](docs/holdout4-regression.md) is **99/100**. Case 3 corrected an old-line association for a duplicated join. Both archived scores remain available.
+
+After development on the [third set](docs/holdout3.md), coverage rose from 88/116 to **116/116** hunks. All 50 patches parsed completely. Ordered observations agreed on 47/50 short patches and 50/50 with verified source. The [regression record](evaluation/holdout3-regression.json) preserves the distinction from the original 31/50 first score.
+
+On the [second set](docs/holdout2.md), now used for regression, short coverage rose from 174/206 to **206/206** hunks. Cases 47 and 50 now flag changes to test skips at line 1. Full observation lists agreed on 48/50 short patches and 50/50 with verified source. The [first external set](docs/external-replay.md) retains its earlier regression results of 104/107 hunks and 41/50 ordered matches, or 42/50 with verified source. These counts measure agreement across inputs. There are no independent expert labels.
+
+The scanner matched project labels on [168 synthetic examples](evaluation/metrics.json), [10 general public excerpts](evaluation/results.csv) and [20 Pharmaverse excerpts](evaluation/pharmaverse-results.csv). All 30 hunks in the ten general public patches parsed. The examples have no independent adjudication. See [how to run a separate review](docs/independent-review.md).
+
+The tests check the exact rule and status, including unresolved cases. The optional R checks use `Rscript --vanilla tests/semantics.R` with testthat 3.x and the survival package for the time-to-event examples. See the [evaluation notes](docs/evaluation.md) for scope and limitations.
+
+A useful contribution is a small synthetic before/after pair, the expected decision and a justification. Include an example that should stay quiet when possible. Keep participant records, credentials, proprietary code, identifiers and confidential analysis plans out of public issues.

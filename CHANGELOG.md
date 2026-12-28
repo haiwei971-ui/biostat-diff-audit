@@ -3,7 +3,42 @@
 All notable changes to `biostat-diff-audit` are documented here.
 The tool is advisory only and does not establish GxP compliance or automated approval.
 
-## Unreleased · 2026-12-28
+## v0.2.0 · 2026-12-28
+
+### Adoption, trust boundary and rule coverage
+
+- Add an MIT `LICENSE` and package license metadata; bump the version to
+  0.2.0 (`pyproject.toml` and `biostat_audit.__version__`).
+- GitHub Actions now read the `policy` file from the **base revision**
+  (`git show <base>:<path>`), never from the pull-request head, so an author
+  cannot weaken their own review in the same change. Patch mode warns that
+  the workspace policy must come from a trusted checkout. Example workflows
+  pin the current tested commit.
+- Waivers and baselines: policy JSON accepts `waivers` (rule + path and/or
+  fingerprint + reason + expiry; expired waivers stop applying and are
+  reported). `--write-baseline` records observation fingerprints and
+  `--baseline` reports only new observations. Suppressed items stay visible
+  in the report under `suppressed`.
+- Name inference: reader/DataFrame assignments and ADaM dataset names join
+  the configured frame hints; denominator-like targets (`n_total`, `n_*`),
+  selection-predicate names (`analysis_set`, `*_fl`) and population-flag
+  columns (`SAFFL`, `FASFL`, ...) are recognized without a policy file.
+  Policy names are hints, not gates.
+- BSA-05 widens from `mean(na.rm=)` to `sum`/`sd`/`var`/`median`/`quantile`/
+  `min`/`max` with `na.rm`, plus `na.omit` and `complete.cases`. Deleting an
+  equality assertion, selection/time-window predicate or join is flagged;
+  removing an explicit tolerance so the default applies is review.
+- Evidence bundles: `REVIEW.html` joined the bundle in this release.
+  `--check` on a pre-0.2.0 bundle that only lacks `REVIEW.html` now reports
+  a legacy-format migration hint instead of damage; use `--repair-to` with
+  the receipt digest to rebuild a current-format copy and keep the original.
+- Packaging: `.pre-commit-hooks.yaml`, Action `branding`, `CONTRIBUTING.md`,
+  `SECURITY.md`, issue templates, Python 3.11/3.12/3.13 CI matrix, test
+  files renamed by topic, README quickstart with the replay diary moved to
+  `docs/evaluation.md`, SAS stated as an explicit non-goal, and a
+  human-labeled benchmark format plus per-rule precision/recall scorer under
+  `evaluation/labeled/` (real labels pending).
+
 
 ### Survival rule coverage, Action parity and offline verification overview
 

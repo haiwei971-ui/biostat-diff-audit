@@ -1,5 +1,6 @@
 """Composite Action entry point. Inputs are data, never shell commands."""
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -11,7 +12,7 @@ from biostat_audit import audit
 from biostat_audit.__main__ import markdown
 from biostat_audit.inputs import read_local, check_patch
 from biostat_audit.patch import parse as parse_patch
-from biostat_audit.policy import load_policy
+from biostat_audit.policy import load_policy, load_policy_bytes
 from biostat_audit.reporting import write_bundle
 from biostat_audit.repository import diff_commits
 from biostat_audit.sarif import sarif
@@ -48,7 +49,27 @@ def build(env):
     else:
         raw, comparison = diff_commits(workspace, base, head or "HEAD", whole_file=whole == "true")
     check_patch(raw, env.get("BSA_PATCH_SHA256") or None)
-    policy = load_policy(resolve_workspace_file(workspace, policy_arg, "policy")) if policy_arg else {}
+    policy = {}
+    if policy_arg:
+        if base:
+            # Trust boundary: read the policy from the base revision, never
+            # from the pull-request head, so an author cannot weaken their
+            # own review in the same change.
+            name = Path(policy_arg)
+            if name.is_absolute() or ".." in name.parts:
+                raise ValueError("Expected relative policy")
+            blob = subprocess.run(
+                ["git", "-C", str(workspace), "show", f"{base}:{policy_arg}"],
+                capture_output=True, timeout=30)
+            if blob.returncode != 0:
+                raise ValueError("Policy file not found at the base revision; "
+                                 "commit it to the base branch first")
+            policy = load_policy_bytes(blob.stdout)
+        else:
+            print("::warning::Patch mode reads the policy from the workspace. "
+                  "Only use a policy file from a trusted checkout, never from "
+                  "the change under review.")
+            policy = load_policy(resolve_workspace_file(workspace, policy_arg, "policy"))
     report = audit(raw, preset=env.get("BSA_PRESET") or None,
                    strict_context=whole == "true" or strict == "true", **policy)
     if comparison:

@@ -1,0 +1,22 @@
+name: Bug report
+description: A scan result that looks wrong (false positive, false negative or crash)
+labels: [bug]
+body:
+  - type: textarea
+    id: diff
+    attributes:
+      label: Minimal synthetic diff
+      description: Smallest before/after pair that reproduces it. Synthetic code only — no participant data or proprietary code.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected decision and why
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: biostat-diff-audit --version output or commit SHA

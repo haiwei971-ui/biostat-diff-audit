@@ -4,6 +4,7 @@ from bisect import bisect_right
 from decimal import Decimal
 from typing import NamedTuple
 
+from .inference import is_denominator_name, is_filter_name
 from .model import Fact, number, path_value
 
 TOKEN = re.compile(
@@ -24,7 +25,9 @@ ENVIRONMENT = {
     "skip_on_cran", "skip_on_os", "skip_on_ci", "skip_on_covr", "skip_on_bioc",
     "skip_if_not_installed", "skip_on_github_actions", "skip_on_appveyor",
 }
-CALLS = {"set.seed", "p.adjust", "subset", "filter", "skip", "skip_if", "skip_if_not", "expect_equal", "mean",
+SUMMARIES = {"mean", "sum", "sd", "var", "median", "quantile", "min", "max"}
+CALLS = {"set.seed", "p.adjust", "subset", "filter", "skip", "skip_if", "skip_if_not", "expect_equal",
+         "na.omit", "complete.cases",
          "write.csv", "write.table", "write.csv2", "saveRDS", "writeLines"} | ENVIRONMENT
 
 
@@ -272,7 +275,7 @@ WRITERS = {
     "write_parquet": ("arrow", "sink", 1),
 }
 RELATIONSHIP = {"one-to-one": 3, "one-to-many": 1, "many-to-one": 2, "many-to-many": 0}
-CALLS.update(JOINS, COUNTS, READERS, PROTECTED_READERS, WRITERS)
+CALLS.update(JOINS, COUNTS, READERS, PROTECTED_READERS, WRITERS, SUMMARIES)
 
 
 def field_name(words, literal=False):
@@ -475,7 +478,7 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             enclosing.pop()
         if i in pairs:
             enclosing.append((pairs[i], name))
-        if (name in filters or name in windows) and words[i+1] in ("<-", "="):
+        if (name in filters or name in windows or is_filter_name(name)) and words[i+1] in ("<-", "="):
             if (i and words[i-1] in ("$", "@", "::")) or (enclosing and enclosing[-1][1] != "{"):
                 continue
             stop = expression_end(words, tokens, pairs, source, i+2)
@@ -504,7 +507,7 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
         prior_distinct = None
         piped = call_start > 0 and words[call_start-1] in PIPES
         if piped and (name in JOINS or name in READERS or name in PROTECTED_READERS
-                      or name in COUNTS or name in ("mean", "filter", "subset")):
+                      or name in COUNTS or name in SUMMARIES or name in ("na.omit", "complete.cases", "filter", "subset")):
             imm_start, imm_end, root_start, root_end = pipe_origin(words, close_to_open, call_start - 1)
             expression_start = imm_start
             chain_start = root_start
@@ -599,9 +602,9 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             assigned = chain_start >= 2 and words[chain_start-1] in ("<-", "=")
             label = words[chain_start-2] if assigned else ""
             if name == "length":
-                if label in denominators:
+                if label in denominators or is_denominator_name(label):
                     add("BSA-12", (label,), count_policy(name, args, named))
-            elif name != "nrow" or label in denominators or label in ("n", "N"):
+            elif name != "nrow" or label in denominators or is_denominator_name(label):
                 add("BSA-12", (label,), count_policy(name, args, named, prior_distinct))
         elif (name == "subset" and package in ("", "base")) or (
                 name == "filter" and (package == "dplyr" or piped and not package)):
@@ -620,13 +623,16 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
                     cond = []
             rule, value = predicate(cond or ())
             add(rule, (name, obj), value if obj else None)
-        elif name == "mean" and package in ("", "base"):
+        elif name in SUMMARIES and package in ("", "base", "stats"):
             obj = get("x", 0)
-            flag = get("na.rm", 2)
+            flag = get("na.rm", 2 if name == "mean" else 1)
             value = {None: False, ("FALSE",): False, ("TRUE",): True}.get(flag)
             if not obj or "..." in words[i+2:end] or any(k.startswith("na.") and k != "na.rm" for k in named):
                 value = None
-            add("BSA-05", (obj,), value)
+            add("BSA-05", (name, obj), value)
+        elif name in ("na.omit", "complete.cases") and package in ("", "stats"):
+            obj = get("object" if name == "na.omit" else None, 0)
+            add("BSA-05", (name, obj), True if obj else None)
         elif name in WRITERS:
             allowed, arg_name, pos = WRITERS[name]
             if package and package != allowed:
