@@ -1,0 +1,260 @@
+{
+  "commit": "3449a109621209758bd005288d00e4e01d751fcc",
+  "url": "https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52247242812/job/161570033096",
+  "summary": {
+    "cases": 23,
+    "differences": [],
+    "effect_checks": 23,
+    "parsed": 23,
+    "rule_matches": 23,
+    "versions": {
+      "R": "4.3.3",
+      "dplyr": "1.1.4",
+      "survival": "3.5.8",
+      "testthat": "3.2.1"
+    }
+  },
+  "pairs": {
+    "tolerance": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-03"
+      ],
+      "parsed": true,
+      "rule": "BSA-03"
+    },
+    "mean_named": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "mean_omitted": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "sum_named": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "sum_data": {
+      "actual": "quiet",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "quiet",
+      "finding_codes": [],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "max_data": {
+      "actual": "quiet",
+      "changed": false,
+      "effect_expected": true,
+      "expected": "quiet",
+      "finding_codes": [],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "quantile_probs": {
+      "actual": "quiet",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "quiet",
+      "finding_codes": [],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "quantile_na": {
+      "actual": "review",
+      "changed": false,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "variance_y": {
+      "actual": "quiet",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "quiet",
+      "finding_codes": [],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "variance_na": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "sd_na": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "median_na": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-05"
+      ],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "no_change_na": {
+      "actual": "quiet",
+      "changed": false,
+      "effect_expected": true,
+      "expected": "quiet",
+      "finding_codes": [],
+      "parsed": true,
+      "rule": "BSA-05"
+    },
+    "fixed_seed": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-07"
+      ],
+      "parsed": true,
+      "rule": "BSA-07"
+    },
+    "selected_rows": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-11"
+      ],
+      "parsed": true,
+      "rule": "BSA-11"
+    },
+    "denominator": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-12"
+      ],
+      "parsed": true,
+      "rule": "BSA-12"
+    },
+    "join_keys": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-13"
+      ],
+      "parsed": true,
+      "rule": "BSA-13"
+    },
+    "window": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-14"
+      ],
+      "parsed": true,
+      "rule": "BSA-14"
+    },
+    "adjust_alias": {
+      "actual": "quiet",
+      "changed": false,
+      "effect_expected": true,
+      "expected": "quiet",
+      "finding_codes": [],
+      "parsed": true,
+      "rule": "BSA-16"
+    },
+    "adjust_method": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-16"
+      ],
+      "parsed": true,
+      "rule": "BSA-16"
+    },
+    "event": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-18"
+      ],
+      "parsed": true,
+      "rule": "BSA-18"
+    },
+    "model": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-19"
+      ],
+      "parsed": true,
+      "rule": "BSA-19"
+    },
+    "survdiff_rho": {
+      "actual": "review",
+      "changed": true,
+      "effect_expected": true,
+      "expected": "review",
+      "finding_codes": [
+        "BSA-19"
+      ],
+      "parsed": true,
+      "rule": "BSA-19"
+    }
+  }
+}
