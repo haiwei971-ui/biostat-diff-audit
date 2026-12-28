@@ -17,11 +17,11 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 requires-python = ">=3.10"
+dependencies = []
 
 [project.urls]
 Homepage = "https://harveyi.com/"
 Repository = "https://github.com/haiwei971-ui/biostat-diff-audit"
-dependencies = []
 
 [project.scripts]
 biostat-diff-audit = "biostat_audit.__main__:main"
