@@ -16,20 +16,30 @@ jobs:
           persist-credentials: false
       - name: Verify the checked-out merge against its base
         id: evidence
-        uses: haiwei971-ui/biostat-diff-audit/verify@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
+        uses: haiwei971-ui/biostat-diff-audit/verify@938b0d4e0157a2678eb0af562229ab0883cea09f
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
           preset: cdisc
-          # Optional workspace-relative JSON policy file:
+          # Optional regular JSON file committed to the base revision.
           # policy: biostat-policy.json
           # Set 'true' only when uploading steps.evidence.outputs.report-sarif to GitHub Code Scanning:
           # sarif-paths: 'false'
           fail-on-attention: 'false'
-      - name: Check the replay receipt
+      - name: Check the receipt and both review pages
         env:
           REVIEW_DIR: ${{ steps.evidence.outputs.review-dir }}
           EXPECTED: ${{ steps.evidence.outputs.receipt-sha256 }}
         run: |
           cd "$REVIEW_DIR"
           printf '%s  receipt.json\n' "$EXPECTED" | sha256sum -c -
+          python3 -I - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          receipt = json.loads(Path("receipt.json").read_bytes())
+          for name, key in (("REVIEW.md", "review_sha256"), ("REVIEW.html", "review_html_sha256")):
+              if hashlib.sha256(Path(name).read_bytes()).hexdigest() != receipt[key]:
+                  raise SystemExit(f"Review digest mismatch for {name}")
+          PY

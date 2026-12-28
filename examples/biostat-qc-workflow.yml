@@ -23,12 +23,12 @@ jobs:
 
       - name: Run Harvey Biostat Diff Audit
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
+        uses: haiwei971-ui/biostat-diff-audit@938b0d4e0157a2678eb0af562229ab0883cea09f
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
           preset: cdisc
-          # Optional policy JSON, read from the base revision (commit it to main first):
+          # Optional regular JSON file committed to the base revision.
           # policy: biostat-policy.json
           # Optional second pass for complete changed files with strict parsing.
           # whole-file: 'true'

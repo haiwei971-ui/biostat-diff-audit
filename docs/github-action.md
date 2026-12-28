@@ -2,12 +2,12 @@
 
 ## Compare and replay two committed revisions
 
-Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass review. The separate [verification Action](../verify/action.yml) uses the same checkout requirements as the original Action below. It pins the two commit IDs, compares function and whole-file context, then recomputes both scans against the stored receipt. It adds a summary of human tasks to the job. It never rebuilds disputed evidence in CI.
+Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass review. The template also checks the receipt digest and both review pages. Keep an independent copy of the receipt digest for later replay. The separate [verification Action](../verify/action.yml) uses the same checkout requirements as the original Action below. It pins the two commit IDs, compares function and whole-file context, then recomputes both scans against the stored receipt. It adds a summary of human tasks to the job. It never rebuilds disputed evidence in CI.
 
 ```yaml
       - name: Verify both contexts and replay the evidence
         id: evidence
-        uses: haiwei971-ui/biostat-diff-audit/verify@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
+        uses: haiwei971-ui/biostat-diff-audit/verify@938b0d4e0157a2678eb0af562229ab0883cea09f
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -34,7 +34,7 @@ A restored caller can produce `observations-and-callers-match=false` and `match-
 
 When either pass skips hunks, the summary lists counts by direction. Open `REVIEW.md` and the linked `gaps.json` in the private output to inspect lines and observation numbers. A visible context mismatch stops the step before it returns a verified directory.
 
-Reports remain in the runner's temporary directory. Nothing is uploaded automatically. Retain the receipt and the original reports in a private controlled location if needed. This Action is for local Git pairs. See the [verification CLI](verification.md) for patch-only input or guarded recovery and the [verified CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52196839659) for the synthetic example.
+Reports remain in the runner's temporary directory. Nothing is uploaded automatically. Retain the receipt and the original reports in a private controlled location if needed. This Action is for local Git pairs. See the [verification CLI](verification.md) for patch-only input or guarded recovery and the [verified CI run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52243942332) for the synthetic example.
 
 ## Run a single advisory scan
 
@@ -58,7 +58,7 @@ jobs:
           persist-credentials: false
       - name: Review the proposed merge against its base
         id: qc
-        uses: haiwei971-ui/biostat-diff-audit@76afcb9d49ac4b3ebcdfbb25202232f68c8738e9
+        uses: haiwei971-ui/biostat-diff-audit@938b0d4e0157a2678eb0af562229ab0883cea09f
         with:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
@@ -81,7 +81,7 @@ Use a trusted event or reviewed workflow for the job configuration. Use a pinned
 
 For a broader second review, add `whole-file: 'true'` to the repository-mode inputs above. This option is available at the pinned development commit. It does not change the existing `v0.1.0` tag. Both endpoints must be available locally. The usual size limits apply.
 
-The pinned Action uses `paired-14` recovery by default. A `scope` note means the visible fragment parsed but the reviewer needs to identify an enclosing call or compare functions across hunks. The verified after-image option is available through the CLI. For repository comparisons the Action can request full files with `whole-file`. Check `boundary_recovery` in the JSON report for paired model assignments and confidence-level evidence. When `caller_verified` is false, inspect the omitted call, any `supporting_hunks` and the [manual QC task](holdout5-regression.md#manual-review-outside-the-observation-list) under `qc_check`. These checks remain visible in JSON, SARIF and Markdown even when the status is `no_signal` and `needs-context` is false. Look at `needs-context` even when every hunk parsed. Use the same two commit IDs for any whole-file follow-up.
+The pinned Action uses `experimental-4` rules with `paired-14` recovery by default. See [upgrading policies](verification.md#reviewed-findings-and-waivers) before reusing a waiver. A `scope` note means the visible fragment parsed but the reviewer needs to identify an enclosing call or compare functions across hunks. The verified after-image option is available through the CLI. For repository comparisons the Action can request full files with `whole-file`. Check `boundary_recovery` in the JSON report for paired model assignments and confidence-level evidence. When `caller_verified` is false, inspect the omitted call, any `supporting_hunks` and the [manual QC task](holdout5-regression.md#manual-review-outside-the-observation-list) under `qc_check`. These checks remain visible in JSON, SARIF and Markdown even when the status is `no_signal` and `needs-context` is false. Look at `needs-context` even when every hunk parsed. Use the same two commit IDs for any whole-file follow-up.
 
 ## Inputs and outputs
 
@@ -92,7 +92,7 @@ The pinned Action uses `paired-14` recovery by default. A `scope` note means the
 | `base` | Local Git revision, required in repository mode. Choose exactly one of patch and base. |
 | `head` | Optional target revision for repository mode. Defaults to HEAD. |
 | `preset` | Empty for default behavior, or `cdisc`. |
-| `policy` | Optional repository-relative JSON policy path. **Read from the base revision** (`git show <base>:<path>`), never from the pull-request head, so an author cannot weaken their own review in the same change. Commit the policy to the base branch first; a policy that only exists in the PR head fails the step. In patch mode there is no base revision, so the policy is read from the workspace with a warning — only use a trusted checkout there. |
+| `policy` | Optional repository-relative path to a regular JSON file of at most 65,536 bytes. Both Actions use the exact resolved base commit for Git reviews. An absent file or symlink fails the step. Patch mode reads from a trusted workspace with a warning. |
 | `whole-file` | Set to `'true'` for complete changed files with strict parsing. Requires `base`. Defaults to `'false'`. |
 | `strict-context` | Set to `'true'` to turn off boundary recovery. Defaults to `'false'`. |
 | `sarif-paths` | Set to `'true'` to populate repository-relative paths in `report-sarif` for GitHub Code Scanning. Defaults to `'false'` (redacted `file-<N>` URIs). |
@@ -139,6 +139,6 @@ A successful job means that a report was produced. Review findings and context r
 
 A false flag covers only the scanner's supported checks. It gives no authorization to approve a change.
 
-The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52196839659).
+The [smoke test](../.github/workflows/checks.yml) checks all eleven outputs against the survival example. It compares the JSON and SARIF digests, context counts, rules and locations and checks the Markdown checklist. It also verifies the report manifest and opens the synthetic HTML page in headless Chrome for a DOM and PDF smoke test. See the [verified run](https://github.com/haiwei971-ui/biostat-diff-audit/actions/runs/52243942332).
 
 By default SARIF uses `file-<N>` placeholders. When paths are enabled, the scanner encodes URI characters and rejects absolute paths, parent traversal, backslashes and ambiguous path components. Fingerprints use the path digest so reordering files alone keeps a result stable.
