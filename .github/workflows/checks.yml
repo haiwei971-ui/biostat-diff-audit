@@ -51,7 +51,22 @@ jobs:
           persist-credentials: false
       - run: Rscript --vanilla -e 'stopifnot(requireNamespace("survival", quietly = TRUE))'
       - run: Rscript --vanilla tests/semantics.R
+      - name: Check out the independently frozen P8 scanner and controls
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: c41c7496ef6986950bd3db3894ffe91356b14371
+          path: .p8-frozen
+          persist-credentials: false
+      - name: Verify the published P8 evidence against its pinned checkout
+        run: |
+          set -eu
+          for item in freeze.json selection.json results.json runtime-results.json guard.py replay.py runtime.py runtime.R coordinate.py pack.py reviewer.html; do
+            cmp "evaluation/pharma8/$item" ".p8-frozen/evaluation/pharma8/$item"
+          done
+          cd .p8-frozen
+          python3 -B -m evaluation.pharma8.guard
       - name: Compare fixed R runtime results with frozen scanner decisions
+        working-directory: .p8-frozen
         run: python3 -B -m evaluation.pharma8.runtime
   action-smoke:
     runs-on: ubuntu-24.04

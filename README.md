@@ -29,6 +29,12 @@ leave missing context, unparsed hunks and caller checks open.
 [benchmark format and scoring script](evaluation/labeled/README.md) have
 landed, real labels have not.
 
+[Independent Pharmaverse round 8](docs/pharmaverse-round8.zh-CN.md) · On 50 new patches,
+short and whole-file observation lists matched on 41, including 36 empty pairs.
+Among the 14 with any observations, 5 matched. Reconstructed Git pairs matched
+on observations and caller checks in 47 of 50 after replay. Human labels are
+pending. [Protocol](evaluation/pharma8/README.md) · [First results](evaluation/pharma8/results.json) · [23 synthetic R contrasts](evaluation/pharma8/runtime-results.json)
+
 ## Try a local review
 
 Use Python 3.10+ in a trusted checkout. This example needs no R installation, study data or third-party packages. Use a **new** directory under an existing private parent for every run.
