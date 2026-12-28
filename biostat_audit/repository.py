@@ -60,3 +60,11 @@ def diff_commits(repo, base, head="HEAD", *, whole_file=False, unified_only=Fals
     if whole_file:
         comparison["whole_file"] = True
     return raw, comparison
+
+
+def committed_blob(repo, revision, label):
+    """Read a bounded blob from the pinned tree without consulting the worktree."""
+    if (not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", revision)
+            or not label.isprintable() or any(x in ("", ".", "..") for x in label.split("/"))):
+        raise ValueError("Invalid committed file")
+    return _git(repo, "--no-replace-objects", "cat-file", "blob", revision + ":" + label)

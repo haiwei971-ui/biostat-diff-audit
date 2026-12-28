@@ -34,10 +34,13 @@ def run(env):
         print("::error::Biostat replay did not match. Retain the original evidence for investigation.")
         return 2
     attention = result["attention_required"]
+    after = result.get("caller_replay", result)
     outputs = {"attention-required": str(attention).lower(),
                "observations-match": str(result["observations_match"]).lower(),
                "caller-checks-match": str(result["caller_checks_match"]).lower(),
                "observations-and-callers-match": str(result["observations_and_callers_match"]).lower(),
+               "callers-restored": str(after.get("restored", 0)),
+               "match-after-caller-replay": str(after["observations_and_callers_match"]).lower(),
                "receipt-sha256": result["receipt_sha256"], "review-dir": str(root)}
     with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
         print("## Biostat verification\n", file=stream)
@@ -50,6 +53,10 @@ def run(env):
                   f"| {data['parsed_hunks']}/{data['hunks']} |", file=stream)
         print("\nOrdered observations match: " + outputs["observations-match"] +
               ". Caller checks match: " + outputs["caller-checks-match"] + ".", file=stream)
+        if "caller_replay" in result:
+            print(f"\nRestored {after['restored']}/{after['attempted']} caller boundaries. "
+                  "Observations and outstanding caller checks match after replay: "
+                  + outputs["match-after-caller-replay"] + ". Review private primary/callers.json.", file=stream)
         for name, data in result["passes"].items():
             if data["gap_directions"]:
                 counts = ", ".join(f"{k}={v}" for k, v in data["gap_directions"].items())

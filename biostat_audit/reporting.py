@@ -37,12 +37,14 @@ def as_json(obj):
     return json.dumps(obj, allow_nan=False, indent=2)
 
 
-def bundle_files(report, markdown, sarif_doc, *, gaps=None):
+def bundle_files(report, markdown, sarif_doc, *, gaps=None, caller_rows=None):
     """Produce the exact byte contract, including the final newline on every file."""
     files = {}
     for name, text in (("report.json", as_json(report)), ("qc.md", markdown),
                        ("report.sarif", as_json(sarif_doc)), ("report.html", html_report(report))):
         files[name] = (text + "\n").encode("utf-8")
+    if caller_rows:
+        files["callers.json"] = (as_json(caller_rows) + "\n").encode("utf-8")
     if gaps is not None:
         files["gaps.json"] = (as_json(gaps) + "\n").encode("utf-8")
     files["SHA256SUMS"] = "".join(

@@ -7,7 +7,7 @@ import sys
 from .inputs import check_patch, read_local
 from .patch import LIMIT, OverlappingHunks, parse
 from .policy import load_policy
-from .repository import diff_commits
+from .repository import committed_blob, diff_commits
 from .verification import (VerificationError, digest, discrepancies, encoded, plan,
                            read_receipt, require, save)
 
@@ -20,12 +20,14 @@ MESSAGES = {
     "repository": "Check the trusted local repository and both committed revisions.",
     "whole_file": "The full comparison failed. Check both pinned commits and the whole-file size limit.",
     "different_commits": "The two scans used different commits. Stop and verify the local repository.",
+    "caller_source": "Could not confirm caller source against the pinned Git blobs. Check the local revisions.",
     "different_context": "Visible context differs or the full scan has incomplete ranges. Check both revisions.",
     "different_edits": "Changed line coordinates or text differ between scans. Inspect both revisions.",
     "different_files": "File identities changed between passes. Inspect both diffs.",
     "policy": "Check the trusted policy and preset.",
     "analysis": "Check the patch format, coverage limits and policy. No verified result is available.",
     "contract_failed": "Scanner or report consistency checks failed. Preserve the input for investigation.",
+    "previous_caller_format": "Use the original trusted revision for this older caller receipt. Keep both runs separate.",
     "previous_schema": "Use the original trusted verifier revision to replay this v1 receipt. Keep the original intact.",
     "receipt_invalid": "Keep the original directory. Recover the original receipt separately or start a new run.",
     "receipt_digest": "The receipt differs from the independent digest. Stop and inspect its provenance.",
@@ -106,10 +108,19 @@ def execute(argv):
         stage = "policy"
         policy = load_policy(args.policy) if args.policy else {}
         stage = "analysis"
-        receipt, bundles = plan(inputs, preset=args.preset, policy=policy, created=created)
+
+        def blobs(label):
+            return tuple(committed_blob(args.repo, pair[key], label) for key in ("base_commit", "head_commit"))
+
+        receipt, bundles = plan(inputs, preset=args.preset, policy=policy, created=created,
+                                blob_reader=blobs if pair else None)
         expected = encoded(receipt)
         damaged = []
         if args.check:
+            if original != expected and "caller_replay" in receipt:
+                prior = json.loads(original)
+                if prior.get("schema") == receipt["schema"] and "caller_replay" not in prior:
+                    raise VerificationError("previous_caller_format")
             require(original == expected, "replay_mismatch")
             stage = "unsafe_layout"
             damaged = discrepancies(args.check, receipt, bundles)

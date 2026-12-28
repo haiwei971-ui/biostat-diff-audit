@@ -6,7 +6,7 @@ from pathlib import Path
 import stat
 from datetime import datetime
 
-from . import __version__, audit, coverage
+from . import __version__, audit, caller_context, coverage
 from .__main__ import markdown
 from .inputs import read_local
 from .patch import parse
@@ -59,7 +59,7 @@ def check_scan(raw, report, parsed=None):
     return sorted(edits)
 
 
-def render(report, gaps=None):
+def render(report, gaps=None, caller_rows=None):
     """Check the machine outputs and the human queue before accepting a run."""
     doc = sarif(report)
     run, = doc["runs"]
@@ -74,7 +74,7 @@ def render(report, gaps=None):
         location = finding["locations"][0]["physicalLocation"]
         require(location["artifactLocation"]["uri"] == f"file-{row['file_index']}")
         require(location.get("region", {}).get("startLine") == (row["new_line"] or row["old_line"] or None))
-    files = bundle_files(report, markdown(report), doc, gaps=gaps or None)
+    files = bundle_files(report, markdown(report), doc, gaps=gaps or None, caller_rows=caller_rows)
     require(files["report.html"].count(b"<article") ==
             len(report["observations"]) + report["unverified_callers"])
     require(b"## QC checklist" in files["qc.md"])
@@ -96,10 +96,7 @@ def decision(reports):
         require(whole["comparison"]["whole_file"] is True and whole["context_mode"] == "strict")
         agreement = first["observations"] == whole["observations"]
 
-        def callers(report):
-            return [entry for entry in report["boundary_recovery"] if entry.get("caller_verified") is False]
-
-        caller_match = callers(first) == callers(whole)
+        caller_match = caller_context.callers(first) == caller_context.callers(whole)
     actions = []
     if first.get("comparison", {}).get("context_retry"):
         actions.append("inspect_context_retry")
@@ -125,6 +122,7 @@ TASKS = {
     "inspect_context_retry": "Git returned overlapping function hunks. Inspect the three-line retry against the whole file.",
     "compare_observations": "Review both lists in order. Record the reason for any discrepancy before deciding.",
     "inspect_unparsed_hunks": "Inspect uncovered ranges in both original revisions. Preserve unresolved gaps.",
+    "review_restored_context": "The missing boundaries were located. Review the original QC questions in their actual scopes.",
     "check_callers": "Find the unverified callers and check each enclosing call, even if the rule list is empty.",
     "resolve_context": "Obtain the missing context and record whether it changes the interpretation.",
     "review_findings": "Compare the flagged edits with the analysis plan and retain supporting evidence.",
@@ -149,6 +147,27 @@ def handoff(receipt, bundles):
         lines.append(f"| [{name}]({name}/report.html) | {item['review']} | {item['context']} | "
                      f"{item['unverified_callers']} | {item['parsed_hunks']}/{item['hunks']} | "
                      f"[Open QC]({name}/qc.md) |")
+    if "caller_replay" in receipt:
+        summary = receipt["caller_replay"]
+        agreement = "match" if summary["observations_and_callers_match"] else "differ"
+        lines.extend(["", "## Caller context from pinned source", "",
+                      f"Restored {summary['restored']} of {summary['attempted']} boundaries. "
+                      f"Unresolved in primary: {summary['remaining']}.",
+                      f"Ordered observations and outstanding caller checks after replay **{agreement}**.",
+                      "The table above and both original checklists retain the first-pass evidence. "
+                      "Only missing context can be resolved here. Review semantics separately.",
+                      "", "[All caller records](primary/callers.json)", ""])
+        rows = json.loads(bundles["primary"]["callers.json"])
+        for row in rows[:12]:
+            label = f"File {row['file_index']}, hunk {row['hunk_index']} (`{row['method']}`)"
+            if row["status"] == "restored":
+                a, b = row["base"], row["head"]
+                lines.append(f"- {label}. Base L{a['start']}–{a['end']}, head L{b['start']}–{b['end']}. "
+                             f"Strict rescan retained {row['observations']} observations.")
+            else:
+                lines.append(f"- [ ] {label}. Boundary remains unverified.")
+        if len(rows) > 12:
+            lines.append(f"- See the linked record for {len(rows)-12} more checks.")
     for name, files in bundles.items():
         if "gaps.json" not in files:
             continue
@@ -169,15 +188,17 @@ def handoff(receipt, bundles):
     return "\n".join(lines).encode("utf-8")
 
 
-def plan(inputs, *, preset=None, policy=None, created=None):
+def plan(inputs, *, preset=None, policy=None, created=None, blob_reader=None):
     """Input pairs are raw diff bytes and optional resolved local Git comparison metadata."""
     reports, bundles, info = {}, {}, {}
     parsed, missing = {}, {}
+    owners, caller_rows = [], []
     edits = None
     for name, (raw, comparison) in inputs.items():
         parsed[name] = list(parse(raw))
         missing[name] = {}
-        report = audit(raw, preset=preset, strict_context=name == "whole", _unparsed=missing[name], **(policy or {}))
+        report = audit(raw, preset=preset, strict_context=name == "whole", _unparsed=missing[name],
+                       _observation_hunks=owners if name == "primary" else None, **(policy or {}))
         if comparison:
             report["comparison"] = comparison
         current = check_scan(raw, report, parsed[name])
@@ -195,9 +216,26 @@ def plan(inputs, *, preset=None, policy=None, created=None):
         require(coverage.compatible(parsed["primary"], parsed["whole"]), "different_context")
         affected = {parsed[name][i-1].file_id for name, indices in missing.items() for i in indices}
         endpoints = {h.file_id: coverage.inspect(h) for h in parsed["whole"] if h.file_id in affected}
+        if blob_reader is not None and reports["primary"]["unverified_callers"]:
+            try:
+                caller_rows, unresolved = caller_context.replay(
+                    reports["primary"], reports["whole"], parsed["primary"], parsed["whole"],
+                    owners, blob_reader, preset, policy or {})
+            except (ValueError, OSError, RuntimeError) as exc:
+                raise VerificationError("caller_source") from exc
+            restored = sum(item["status"] == "restored" for item in caller_rows)
+            require(len(caller_rows) == restored + len(unresolved) == reports["primary"]["unverified_callers"])
+            matched = unresolved == caller_context.callers(reports["whole"])
+            state["caller_replay"] = dict(attempted=len(caller_rows), restored=restored,
+                                          remaining=len(unresolved), caller_checks_match=matched,
+                                          observations_and_callers_match=matched and state["observations_match"])
+            if restored:
+                if not unresolved and not reports["whole"]["unverified_callers"]:
+                    state["next_actions"].remove("check_callers")
+                state["next_actions"].append("review_restored_context")
     for name, report in reports.items():
         gaps = coverage.gap_index(parsed[name], missing[name], report["observations"], endpoints)
-        files = bundles[name] = render(report, gaps)
+        files = bundles[name] = render(report, gaps, caller_rows if name == "primary" else None)
         reviews, context, callers = counts(report)
         info[name] = dict(status=report["status"], review=reviews, context=context,
                           unverified_callers=callers, parsed_hunks=report["parsed_hunks"],

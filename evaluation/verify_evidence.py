@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from biostat_audit.patch import parse
@@ -46,6 +47,33 @@ def measure(repo, before, after, git):
         counts.update(result["next_actions"])
         counts["caller_checks_match"] += int(result["caller_checks_match"])
         counts["observations_and_callers_match"] += int(result["observations_and_callers_match"])
+        after_replay = result.get("caller_replay", result)
+        counts["caller_checks_match_after_replay"] += int(after_replay["caller_checks_match"])
+        counts["observations_and_callers_match_after_replay"] += int(after_replay["observations_and_callers_match"])
+        if primary["unverified_callers"]:
+            folder = Path(target) / "primary"
+            rows = json.loads((folder / "callers.json").read_bytes())
+            original = json.loads((folder / "report.json").read_bytes())
+            tasks = [t for t in original["boundary_recovery"] if t.get("caller_verified") is False]
+            keys = ("file_index", "hunk_index", "method")
+            restored = [r for r in rows if r["status"] == "restored"]
+            unresolved = [r for r in rows if r["status"] == "open"]
+            if (len(rows) != len(tasks) or len(rows) != after_replay["attempted"]
+                    or any(r[k] != t[k] for r, t in zip(rows, tasks) for k in keys)
+                    or len(restored) != after_replay["restored"] or len(unresolved) != after_replay["remaining"]
+                    or result["passes"]["whole"]["unverified_callers"] != 0
+                    or after_replay["caller_checks_match"] != (not unresolved)
+                    or after_replay["observations_and_callers_match"] != (not unresolved and result["observations_match"])
+                    or any(r["added_before"] + r["added_after"] <= 0 for r in restored)
+                    or not result["attention_required"]):
+                raise ValueError("Invalid caller evidence")
+            counts["caller_tasks"] += len(tasks)
+            counts["restored_callers"] += len(restored)
+            counts["remaining_callers"] += len(unresolved)
+            counts["restored_observations"] += sum(r["observations"] for r in restored)
+            counts["whole_windows"] += sum(r["whole_window"] for r in restored)
+            counts["local_windows"] += sum(not r["whole_window"] for r in restored)
+            counts.update("restored_" + r["method"] for r in restored)
         for name, info in result["passes"].items():
             path = Path(target) / name / "gaps.json"
             gaps = json.loads(path.read_bytes()) if path.is_file() else []
@@ -79,6 +107,24 @@ def replay(cache):
         return dict(git=git("--version"), manifest_sha256=LOCK, pairs=len(cases), totals=dict(totals))
 
 
+def accept(stats):
+    """Require new results and preserve the comparable pre-restoration baseline."""
+    baseline = json.loads(Path(__file__).with_name("verify-evidence.json").read_bytes())
+    expected = json.loads(Path(__file__).with_name("verify-caller-replay.json").read_bytes())
+    if stats != expected:
+        return False
+    totals = stats["totals"]
+    # "check_callers" was the number of pairs requiring caller work before
+    # replay. A restored case keeps a separate semantic review action.
+    for key, value in baseline["totals"].items():
+        if key != "check_callers" and totals.get(key) != value:
+            return False
+    return (all(stats[k] == baseline[k] for k in ("git", "manifest_sha256", "pairs"))
+            and baseline["totals"]["check_callers"] == stats["pairs"] - totals["caller_checks_match"]
+            and totals["caller_tasks"] == totals["remaining_callers"] + totals["restored_callers"]
+            and totals["restored_callers"] == totals["local_windows"] + totals["whole_windows"])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
@@ -88,13 +134,10 @@ def main(argv=None):
     print(json.dumps(stats, indent=2, sort_keys=True))
     if stats["totals"]["stopped"] or stats["totals"].get("verified") != stats["pairs"]:
         return 1
-    if args.check:
-        import sys
-        expected = json.loads(Path(__file__).with_name("verify-evidence.json").read_bytes())
-        if stats != expected:
-            print("Replay differs from the recorded Git version, manifest or results. Inspect before updating.",
-                  file=sys.stderr)
-            return 1
+    if args.check and not accept(stats):
+        print("Replay differs from the recorded Git version, manifest or results. Inspect before updating.",
+              file=sys.stderr)
+        return 1
     return 0
 
 

@@ -29,6 +29,12 @@ outputs:
   observations-and-callers-match:
     description: Whether both comparisons agree. Other human tasks can remain open.
     value: ${{ steps.verify.outputs.observations-and-callers-match }}
+  callers-restored:
+    description: Number of clipped boundaries confirmed by strict replay from committed source.
+    value: ${{ steps.verify.outputs.callers-restored }}
+  match-after-caller-replay:
+    description: Whether observations and unresolved caller checks agree after source restoration.
+    value: ${{ steps.verify.outputs.match-after-caller-replay }}
   receipt-sha256:
     description: Digest of the receipt after the independent readback.
     value: ${{ steps.verify.outputs.receipt-sha256 }}

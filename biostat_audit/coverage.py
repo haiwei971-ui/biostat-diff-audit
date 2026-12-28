@@ -46,7 +46,7 @@ def compatible(primary, whole):
     return True
 
 
-INFIX = re.compile(r"%[\w.<>!+*/=-]*%")
+INFIX = re.compile(r"%[\w.<>!+*/=|?&^-]*%")
 
 
 def r_groups(source):

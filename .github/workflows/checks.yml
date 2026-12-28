@@ -133,7 +133,13 @@ jobs:
           export GIT_COMMITTER_NAME=Replay GIT_COMMITTER_EMAIL=ci@example.invalid
           for revision in 0 1; do
             blob="$(printf 'fit <- Surv(t, CNSR == %s)\n' "$revision" | git hash-object --no-filters -w --stdin)"
-            tree="$(printf '100644 blob %s\texample.R\n' "$blob" | git mktree)"
+            scope="$(
+              {
+                if [ "$revision" = 0 ]; then printf 'context("fixture")\n\n'; fi
+                printf 'test_that("scope", {\n  x <- 1\n  x <- 2\n  x <- 3\n  expect_equal(x, 3)\n})\n'
+              } | git hash-object --no-filters -w --stdin
+            )"
+            tree="$(printf '100644 blob %s\texample.R\n100644 blob %s\tscope.R\n' "$blob" "$scope" | git mktree)"
             commit="$(git commit-tree "$tree" -m 'Synthetic revision')"
             echo "commit$revision=$commit" >> "$GITHUB_OUTPUT"
           done
@@ -152,6 +158,8 @@ jobs:
           MATCH: ${{ steps.evidence.outputs.observations-match }}
           CALLERS: ${{ steps.evidence.outputs.caller-checks-match }}
           BOTH: ${{ steps.evidence.outputs.observations-and-callers-match }}
+          RESTORED: ${{ steps.evidence.outputs.callers-restored }}
+          AFTER: ${{ steps.evidence.outputs.match-after-caller-replay }}
         run: |
           python3 -I - <<'PY'
           from pathlib import Path
@@ -161,9 +169,17 @@ jobs:
           assert hashlib.sha256(data).hexdigest() == os.environ["DIGEST"]
           r = json.loads(data)
           assert os.environ["ATTENTION"] == os.environ["MATCH"] == "true"
-          assert os.environ["CALLERS"] == os.environ["BOTH"] == "true"
-          assert r["schema"] == "biostat-verification/2" and r["observations_and_callers_match"] is True
-          assert r["reviewer_decision"] is None and r["next_actions"] == ["review_findings"]
+          assert os.environ["CALLERS"] == os.environ["BOTH"] == "false"
+          assert os.environ["RESTORED"] == "1" and os.environ["AFTER"] == "true"
+          assert r["schema"] == "biostat-verification/2" and r["observations_and_callers_match"] is False
+          assert r["caller_replay"]["remaining"] == 0 and r["caller_replay"]["restored"] == 1
+          assert r["reviewer_decision"] is None
+          assert set(r["next_actions"]) == {"review_findings", "review_restored_context"}
+          proof = (root / "primary/callers.json").read_bytes()
+          row, = json.loads(proof)
+          assert row["file_index"] == 2 and row["status"] == "restored"
+          assert row["method"] == "r-test-transition" and row["added_after"] == 3
+          assert hashlib.sha256(proof).hexdigest() + "  callers.json" in (root / "primary/SHA256SUMS").read_text()
           assert set(r["passes"]) == {"primary", "whole"}
           for name in r["passes"]:
               report = json.loads((root / name / "report.json").read_bytes())
