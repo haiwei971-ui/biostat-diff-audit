@@ -128,6 +128,8 @@ jobs:
           grep -q 'id="evidence"' "$profile/mobile.html"
           timeout 45s "${chrome[@]}" --print-to-pdf="$profile/qc.pdf" "$url"
           test -s "$profile/qc.pdf"
+      - name: Exercise the offline review forms using synthetic ballots only
+        run: python3 -B -m evaluation.pharma8.check_ui
   evidence-loop:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

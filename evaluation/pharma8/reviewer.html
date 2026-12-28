@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-__HASH__'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvey · P8 独立评审 __ROLE__</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#17324b;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#0d263a;padding:16px 3vw;color:white}header b{color:#70e3cd;letter-spacing:2px}header strong{font-size:19px}
+.spacer{flex:1}main{max-width:1680px;padding:16px 2.4vw 25px;margin:auto}
+button,select,input,textarea{font:inherit;border-radius:6px;border:1px solid #bcccd6;background:white;padding:6px 10px;color:#17324b}
+button{font-weight:600;cursor:pointer}button:hover{border-color:#0e796e}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #38ac9c}
+button:disabled{opacity:.48;cursor:default}button.go{color:white;background:#086c60;border-color:#086c60}input#who{width:166px}
+nav{margin:13px 0}progress{accent-color:#07796b;max-width:120px}details{padding:9px 14px;border:1px solid #ccdde3;border-radius:8px;background:#fcfdfe}
+summary{cursor:pointer;font-weight:650}p,ol{margin:7px 0}h2{margin:0;font-size:16px}
+.columns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(470px,1fr);align-items:start;gap:16px}
+.panel{min-width:0;background:#fff;border:1px solid #d3dfe5;border-radius:10px;overflow:hidden}
+.cap{padding:11px 14px;background:#e7eef2;border-bottom:1px solid #d0dfe8;font-size:14px}
+#diff{background:#102639;color:#dce6ed;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;tab-size:2;overflow:auto;max-height:calc(100vh - 296px);min-height:280px;padding:9px 0}
+.line{display:grid;grid-template-columns:39px 1fr;padding:0 12px 0 3px}
+.num{user-select:none;text-align:right;padding-right:9px;color:#8ea6b9;font-size:11px}
+.plus{background:#123f3b;color:#94f9d1}.minus{background:#502f3a;color:#ffbdc9}.loc{background:#1a435c;color:#a1d8f5;margin:5px 0}
+#reason{width:100%;resize:vertical;min-height:88px;padding:10px}
+.pad{padding:10px 14px}.muted{font-size:13px;color:#516678}
+td,th{text-align:center;border-bottom:1px solid #e5ecf0;padding:3px 2px}th{color:#526778;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:11px}td:first-child{font-size:14px}
+tr.done{background:#f4faf9}td label{display:block;cursor:pointer}
+table{border-collapse:collapse;width:100%;table-layout:fixed}th:first-child{width:55%}
+input[type=radio]{width:17px;height:17px;vertical-align:middle;margin:3px;accent-color:#0a7468}input[value=review]{accent-color:#b94219}input[value=context]{accent-color:#996512}
+#msg{margin:8px 0;border-left:4px solid #d89842;background:#fff7e7;padding:7px 12px}#msg:empty{display:none}
+#choose{max-width:125px}.upload input{max-width:240px}.upload{cursor:pointer}
+code{font-size:13px;color:#42617b}.pin{position:sticky;top:10px}small{display:block;color:#597081;margin-top:12px}
+@media(max-width:960px){.columns{display:block}.pin{position:static;margin-bottom:12px}#diff{max-height:52vh;min-height:150px}.panel{margin-top:10px}th:first-child{width:50%}td:first-child{font-size:13px}main{padding:10px}progress{display:none}}
+</style></head>
+<body>
+<header><b>HARVEY</b><strong>R 代码独立评审</strong><span>P8　/　评审 __ROLE__</span><span class="spacer"></span>
+<label>匿名代号　<input id="who" maxlength="32" placeholder="3–32 位英文或数字" autocomplete="off"></label></header>
+<main>
+<details id="guide" open><summary>评审口径与操作说明</summary>
+<ol><li>逐份独立阅读差异。红色为删除，绿色为新增。左侧序号只表示在差异中的位置。不要搜索原仓库、运行代码、询问生成式 AI 或与他人讨论。</li>
+<li><b>复核</b>表示这项改动可能改变结果或验证力度，需要核对依据，即使改动可能合理。<b>无信号</b>表示未看到这一类相关变更。<b>缺上下文</b>表示有相关线索，但可见内容不足以判定。</li>
+<li>逐条判断，写明行号或表达式和理由。可以先标记复核和缺上下文，再逐项核对余项并确认。多项同时适用时都要标记。请使用独立匿名代号，不填真实姓名、联系方式或研究数据。</li>
+<li>暂停前导出草稿，恢复时在原页面导入。草稿仅保存在下载文件中。全部完成后导出终稿，原样交给协调人。请勿发送草稿、截图或评审页面。</li></ol>
+</details>
+<div class="row" id="adjudicate" hidden><label>请导入协调人提供的分歧清单　<input type="file" id="cases" accept=".json"></label></div>
+<nav><b id="progress">等待载入</b><progress id="bar" max="50" value="0"></progress>
+<button id="prev">上一份</button><select id="choose" aria-label="选择补丁"></select><button id="next">下一份</button><button id="todo">下个未完成</button>
+<span class="spacer"></span><button id="save">导出草稿</button><button id="open">导入草稿</button><input type="file" id="load" accept=".json" hidden><button id="finish" class="go" disabled>导出终稿</button></nav>
+<div id="msg" role="status"></div>
+<div id="workspace" class="columns">
+<div class="pin"><section class="panel"><div class="cap row"><h2 id="title">差异</h2><span class="spacer"></span><code id="short"></code></div><div id="diff" tabindex="0" aria-label="代码差异"></div>
+<div class="pad"><label for="reason"><b>判断依据</b>　<span class="muted">本份所有判断共用一段说明</span></label>
+<textarea id="reason" maxlength="2000" placeholder="指出关键行、可能影响、缺少的证据或无需复核的理由。"></textarea>
+<div class="row"><span id="detail" class="muted"></span><span class="spacer"></span><button id="advance" class="go">确认并继续</button></div></div></section></div>
+<section class="panel"><div class="cap row"><h2>逐项判断</h2><span class="spacer"></span><span id="count"></span></div>
+<table><thead><tr><th>规则范围</th><th>复核</th><th>无信号</th><th>缺上下文</th></tr></thead><tbody id="rules"></tbody></table>
+<div class="pad row"><button id="quiet">确认其余项均无信号</button><button id="clear">清空本份判断</button></div></section>
+</div>
+<small>离线评审 · 不联网 · 不自动保存 · 本页不含工具预测。完整性异常或看到其他评审结果时，暂停并联系协调人。</small>
+</main>
+<script id="batch" type="application/json">__BATCH__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), batch=JSON.parse($('batch').textContent);
+const role=batch.role, source=new Map(batch.cases), rules=Object.keys(batch.rules), values=['review','quiet','context'];
+let order=role==='C'?[]:[...source.keys()], answers=new Map(), pos=0, dirty=false, start=null;
+function msg(x){$('msg').textContent=x}
+function validCode(x){return /^[A-Za-z0-9_-]{3,32}$/.test(x)}
+function row(){return answers.get(order[pos])}
+function valid(x){return x && rules.every(k=>values.includes(x.labels[k])) && x.reason.trim() && x.seconds>=1}
+function tick(){
+ const now=performance.now();
+ if(start!==null && row())row().seconds=Math.min(604800,row().seconds+Math.max(0,(now-start)/1000));
+ start=document.hidden || !order.length?null:now;
+}
+function complete(x){return !!(x&&x.confirmed&&valid(x))}
+function update(){
+ const n=order.filter(k=>complete(answers.get(k))).length;
+ $('bar').max=order.length||1;$('bar').value=n;$('progress').textContent='已确认 '+n+' / '+order.length;
+ $('finish').disabled=!order.length||n!==order.length||!validCode($('who').value.trim());
+ $('prev').disabled=pos<1;$('next').disabled=pos>=order.length-1;
+ for(const id of ['save','open','todo','choose'])$(id).disabled=!order.length;
+ if(!row())return;
+ for(let i=0;i<order.length;i++)$('choose').options[i].textContent=(complete(answers.get(order[i]))?'✓ ':'')+'第 '+(i+1)+' 份';
+ $('count').textContent=Object.keys(row().labels).length+' / '+rules.length;
+ $('detail').textContent=complete(row())?'本份已确认':'尚未确认';
+}
+function edit(){row().confirmed=false;dirty=true;msg('');update()}
+function drawRules(){
+ $('rules').replaceChildren();
+ for(const k of rules){
+  const tr=document.createElement('tr'),title=document.createElement('td');
+  title.textContent=k.slice(-2)+'　'+batch.rules[k];tr.append(title);tr.className=row().labels[k]?'done':'';
+  for(const v of values){
+   const td=document.createElement('td'),lab=document.createElement('label'),r=document.createElement('input');
+   r.type='radio';r.value=v;r.name=k;r.checked=row().labels[k]===v;
+   r.setAttribute('aria-label',batch.rules[k]+' '+({review:'复核',quiet:'无信号',context:'缺上下文'})[v]);
+   r.onchange=()=>{row().labels[k]=v;tr.className='done';edit()};lab.append(r);td.append(lab);tr.append(td);
+  }$('rules').append(tr);
+ }
+}
+function display(i){
+ tick();pos=i;start=null;
+ $('workspace').style.display=order.length?'':'none';$('choose').replaceChildren();
+ for(const k of order)$('choose').add(new Option('—'));
+ if(!order.length){update();return}
+ const token=order[pos];
+ if(!answers.has(token))answers.set(token,{token,labels:{},reason:'',seconds:0,confirmed:false});
+ $('title').textContent='差异 '+(pos+1)+' / '+order.length;$('short').textContent=token.slice(0,8);
+ $('choose').selectedIndex=pos;$('reason').value=row().reason;$('diff').replaceChildren();
+ source.get(token).split('\n').forEach((line,j)=>{
+  const span=document.createElement('div'),num=document.createElement('span'),code=document.createElement('span');
+  span.className='line '+({'+':'plus','-':'minus','@':'loc'}[line[0]]||'');num.className='num';num.textContent=j+1;
+  code.textContent=line;span.append(num,code);$('diff').append(span)
+ });
+ $('diff').scrollTop=0;drawRules();update();tick();msg('');
+}
+function pending(){
+ for(let n=1;n<=order.length;n++){const i=(pos+n)%order.length;if(!complete(answers.get(order[i]))){display(i);return}}
+ msg('全部判断已确认。请检查匿名代号并导出终稿。')
+}
+$('reason').oninput=()=>{row().reason=$('reason').value;edit()};
+$('who').oninput=()=>{dirty=true;update()};
+$('choose').onchange=()=>display($('choose').selectedIndex);
+$('next').onclick=()=>display(pos+1);$('prev').onclick=()=>display(pos-1);$('todo').onclick=pending;
+$('quiet').onclick=()=>{
+ const missing=rules.filter(k=>!row().labels[k]);if(!missing.length)return;
+ if(confirm('已逐项核对以下 '+missing.length+' 个项目，确认均无相关变更？\n'+missing.map(k=>batch.rules[k]).join('、'))){
+  missing.forEach(k=>row().labels[k]='quiet');edit();drawRules()
+ }
+};
+$('clear').onclick=()=>{if(confirm('清空本份的规则选择和理由？')){row().labels={};row().reason='';$('reason').value='';edit();drawRules()}};
+$('advance').onclick=()=>{
+ tick();if(!valid(row())){msg('请完成全部规则判断、写明理由并记录有效阅读时间。');return}
+ row().confirmed=true;dirty=true;update();pending()
+};
+function save(final){
+ tick();update();if(final&&($('finish').disabled||!confirm('确认独立完成，并将全部判断作为终稿导出？')))return;
+ const decisions=[...answers.values()].map(x=>{const y={...x,seconds:Math.floor(x.seconds)};if(final)delete y.confirmed;return y});
+ const doc={schema:'P8-v1',manifest:batch.manifest,role,reviewer:$('who').value.trim(),complete:final,decisions};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));
+ a.download='Harvey-P8-'+role+(final?'-final':'-draft')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ dirty=false;msg('已请求下载。请核实文件已保存，再关闭页面。')
+}
+$('save').onclick=()=>save(false);$('finish').onclick=()=>save(true);$('open').onclick=()=>$('load').click();
+async function read(input){
+ const f=input.files[0];input.value='';if(!f||f.size>8388608)throw Error();
+ const data=JSON.parse(await f.text());if(data.manifest!==batch.manifest)throw Error();return data
+}
+$('load').onchange=async()=>{
+ try{
+  const d=await read($('load'));
+  if(d.schema!=='P8-v1'||d.complete!==false||d.role!==role||typeof d.reviewer!=='string'||d.reviewer.length>32||!Array.isArray(d.decisions))throw Error();
+  const fresh=new Map();
+  for(const x of d.decisions){
+   if(!order.includes(x.token)||fresh.has(x.token)||typeof x.reason!=='string'||x.reason.length>2000||!Number.isInteger(x.seconds)||x.seconds<0||x.seconds>604800||
+      typeof x.confirmed!=='boolean'||!x.labels||Array.isArray(x.labels)||typeof x.labels!=='object'||
+      !Object.keys(x.labels).every(k=>rules.includes(k)&&values.includes(x.labels[k]))||(x.confirmed&&!valid(x)))throw Error();
+   fresh.set(x.token,{token:x.token,labels:x.labels,seconds:x.seconds,reason:x.reason,confirmed:x.confirmed});
+  }
+  if(dirty&&!confirm('用导入的草稿替换页面中的未保存进度？'))return;
+  $('who').value=d.reviewer;answers=fresh;dirty=false;
+  display(Math.max(0,order.findIndex(k=>!complete(answers.get(k)))));msg('草稿已恢复。')
+ }catch{msg('导入失败。请核对轮次、角色和草稿内容。原进度保留。')}
+};
+$('adjudicate').style.display=role==='C'?'flex':'none';
+$('cases').onchange=async()=>{
+ try{
+  const d=await read($('cases'));
+  if(!Array.isArray(d.tokens)||!d.tokens.length||new Set(d.tokens).size!==d.tokens.length||!d.tokens.every(k=>source.has(k)))throw Error();
+  order=d.tokens;$('cases').disabled=true;display(0)
+ }catch{msg('清单与本轮不符。')}
+};
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+display(0);
+</script></body></html>
