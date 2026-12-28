@@ -57,6 +57,8 @@ def unpaired(part, model, side):
     keys = {model.key, ("time", (name, target)), ("event", (name, target))}
     if name == "coxph":
         keys.add(("coxph_options", target))
+    elif name == "survdiff":
+        keys.add(("survdiff_options", target))
     found = {}
     for i, pair in enumerate(part.matches):
         fact = pair[side]

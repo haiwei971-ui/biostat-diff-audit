@@ -28,6 +28,8 @@ jobs:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
           preset: cdisc
+          # Optional workspace-relative JSON policy file:
+          # policy: biostat-policy.json
           # Optional second pass for complete changed files with strict parsing.
           # whole-file: 'true'
           # Set 'true' only when uploading report-sarif to GitHub Code Scanning.

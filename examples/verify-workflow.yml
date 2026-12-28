@@ -21,6 +21,10 @@ jobs:
           base: ${{ github.event.pull_request.base.sha }}
           head: HEAD
           preset: cdisc
+          # Optional workspace-relative JSON policy file:
+          # policy: biostat-policy.json
+          # Set 'true' only when uploading steps.evidence.outputs.report-sarif to GitHub Code Scanning:
+          # sarif-paths: 'false'
           fail-on-attention: 'false'
       - name: Check the replay receipt
         env:

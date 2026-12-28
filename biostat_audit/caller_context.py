@@ -168,9 +168,19 @@ def replay(first, strict, hunks, complete, owners, reader, preset, policy):
         i, f = task["hunk_index"], task["file_index"]
         h, full = hunks[i-1], files[f]
         row = dict(file_index=f, hunk_index=i, method=task["method"], status="open")
-        if (eligible and index < MAX_TASKS and h.language == "r" and h.file_id == f
-                and task.get("evidence") == task["method"] and task["method"] in SUPPORTED
-                and not task.get("supporting_hunks") and full.old_start and full.new_start):
+        if not eligible:
+            row["reason"] = "incomplete_pass_coverage"
+        elif index >= MAX_TASKS:
+            row["reason"] = "task_limit_exceeded"
+        elif h.language != "r" or h.file_id != f:
+            row["reason"] = "unsupported_language"
+        elif task.get("supporting_hunks"):
+            row["reason"] = "supporting_hunks_present"
+        elif task.get("evidence") != task["method"] or task["method"] not in SUPPORTED:
+            row["reason"] = "unsupported_method"
+        elif not (full.old_start and full.new_start):
+            row["reason"] = "missing_file_endpoint"
+        else:
             if f not in cache:
                 data = reader(h.label)
                 if tuple(blob.decode("utf-8").replace("\r\n", "\n").removesuffix("\n")
@@ -180,14 +190,16 @@ def replay(first, strict, hunks, complete, owners, reader, preset, policy):
                     cache[f] = tuple(Source(blob) for blob in data)
                 except (SyntaxError, RecursionError, ValueError, OverflowError):
                     cache[f] = None
-            if cache[f]:
+            if not cache[f]:
+                row["reason"] = "source_unparseable"
+            else:
                 expected = [o for j, o in zip(owners, first["observations"]) if j == i]
                 try:
                     proof = restore(task, h, full, cache[f], expected, preset, policy)
                     require(proof["policy_sha256"] == strict["policy_sha256"])
                     row.update(proof)
                 except (SyntaxError, RecursionError, ValueError, OverflowError, IndexError, KeyError):
-                    pass
+                    row["reason"] = "window_or_replay_rejected"
         rows.append(row)
         if row["status"] == "open":
             pending.append(task)

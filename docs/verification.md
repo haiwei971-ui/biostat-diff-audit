@@ -18,7 +18,7 @@ These priorities reflect the order of repeated review work. No time savings have
 python3 -B -m biostat_audit.verify examples/caller.diff --out ../qc-run-example
 ```
 
-Expect **exit 1**. The example has no rule findings and one unresolved caller. The JSON on stdout has `evidence_verified=true` and `attention_required=true`. These flags answer different questions. Start at `../qc-run-example/REVIEW.md`. It links the offline report and full checklist. A patch alone cannot establish whole-file agreement. The receipt says `patch_only` and `observations_match` is null.
+Expect **exit 1**. The example has no rule findings and one unresolved caller. The JSON on stdout has `evidence_verified=true` and `attention_required=true`. These flags answer different questions. Start at `../qc-run-example/REVIEW.md` or open `../qc-run-example/REVIEW.html` offline. Both link the per-pass offline reports and full checklists. A patch alone cannot establish whole-file agreement. The receipt says `patch_only` and `observations_match` is null.
 
 To review two committed revisions in a trusted local analysis repository, run this from the scanner checkout.
 
@@ -55,7 +55,7 @@ For a Git pair with unverified callers, check the `caller_replay` section of the
 
 The raw receipt fields and the two original reports retain the first-pass comparison. `caller_replay.restored` and `caller_replay.remaining` count primary tasks. `caller_replay.observations_and_callers_match` combines the original observation comparison and the outstanding caller comparison after replay. Without a replay section use the original comparison. For a supplied patch the comparison remains unknown.
 
-The search handles `r-shared-frame`, `r-test-transition`, `r-field-frame` and `r-literal-frame`. It examines at most 32 caller records with up to 512 extra lines per revision for each hunk, counting prefix and suffix together. Other methods, ambiguous scopes, incomplete scans, linked-hunk dependencies and unsupported syntax keep the task open. The verifier never evaluates R or loads study data.
+The search handles `r-shared-frame`, `r-test-transition`, `r-field-frame` and `r-literal-frame`. It examines at most 32 caller records with up to 512 extra lines per revision for each hunk, counting prefix and suffix together. Other methods, ambiguous scopes, incomplete scans, linked-hunk dependencies and unsupported syntax keep the task open and record a diagnostic `reason` (`unsupported_method`, `task_limit_exceeded`, `incomplete_pass_coverage`, `supporting_hunks_present`, `unsupported_language`, `missing_file_endpoint`, `source_unparseable`, or `window_or_replay_rejected`) on the `open` entry in `primary/callers.json`. The verifier never evaluates R or loads study data.
 
 ### Find an unparsed hunk
 
@@ -78,7 +78,7 @@ python3 -B -m biostat_audit.verify examples/caller.diff \
   --check ../qc-run-example --receipt-sha256 "$SAVED_DIGEST"
 ```
 
-Replay reuses the recorded UTC time and recomputes the other receipt fields and every expected file byte. The verifier never interprets paths from a saved checksum list. The on-disk layout consists of `receipt.json`, `REVIEW.md`, `primary/` and, for Git, `whole/`. Each pass contains JSON, Markdown, SARIF, HTML and `SHA256SUMS`. No source paths are rendered. A local check without a retained digest establishes reproducibility only. A digest alone cannot authenticate a reviewer or prove a clinical conclusion.
+Replay reuses the recorded UTC time and recomputes the other receipt fields and every expected file byte. The verifier never interprets paths from a saved checksum list. The on-disk layout consists of `receipt.json`, `REVIEW.md`, `REVIEW.html`, `primary/` and, for Git, `whole/`. Each pass contains JSON, Markdown, SARIF, HTML and `SHA256SUMS`. No source paths are rendered. A local check without a retained digest establishes reproducibility only. A digest alone cannot authenticate a reviewer or prove a clinical conclusion.
 
 | Exit | Meaning | Next step |
 | --- | --- | --- |

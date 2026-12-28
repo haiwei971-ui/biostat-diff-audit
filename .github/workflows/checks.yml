@@ -153,6 +153,8 @@ jobs:
       - name: Require verified evidence and an open human task
         env:
           REVIEW_DIR: ${{ steps.evidence.outputs.review-dir }}
+          REVIEW_HTML: ${{ steps.evidence.outputs.review-html }}
+          REPORT_SARIF: ${{ steps.evidence.outputs.report-sarif }}
           DIGEST: ${{ steps.evidence.outputs.receipt-sha256 }}
           ATTENTION: ${{ steps.evidence.outputs.attention-required }}
           MATCH: ${{ steps.evidence.outputs.observations-match }}
@@ -165,6 +167,13 @@ jobs:
           from pathlib import Path
           import os, hashlib, json
           root = Path(os.environ["REVIEW_DIR"])
+          html_path = Path(os.environ["REVIEW_HTML"])
+          sarif_path = Path(os.environ["REPORT_SARIF"])
+          assert html_path == root / "REVIEW.html" and html_path.is_file()
+          assert sarif_path == root / "primary/report.sarif" and sarif_path.is_file()
+          overview = html_path.read_text(encoding="utf-8")
+          assert "<script" not in overview.lower() and "example.R" not in overview and "scope.R" not in overview
+          assert 'href="primary/report.html"' in overview and 'href="whole/report.html"' in overview
           data = (root / "receipt.json").read_bytes()
           assert hashlib.sha256(data).hexdigest() == os.environ["DIGEST"]
           r = json.loads(data)

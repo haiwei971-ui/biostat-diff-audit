@@ -15,7 +15,7 @@ Use the [verification workflow](../examples/verify-workflow.yml) for a two-pass 
           fail-on-attention: 'false'
 ```
 
-Use the required `base`, optional `head` (default `HEAD`) and optional `preset` (empty or `cdisc`). By default verified evidence with pending work produces a warning. Set `fail-on-attention: 'true'` to fail the step on any pending task. A failed verification always fails the step. Neither mode approves a change.
+Use the required `base`, optional `head` (default `HEAD`), optional `preset` (empty or `cdisc`), optional workspace-relative `policy` JSON file, and optional `sarif-paths` (default `'false'`). By default verified evidence with pending work produces a warning. Set `fail-on-attention: 'true'` to fail the step on any pending task. When `sarif-paths: 'true'` is set, `report-sarif` is written outside `review-dir` with repository-relative paths for GitHub Code Scanning while the sealed `review-dir` files remain path-redacted and replay-verifiable. A failed verification always fails the step. Neither mode approves a change.
 
 | Output | Meaning |
 | --- | --- |
@@ -26,7 +26,9 @@ Use the required `base`, optional `head` (default `HEAD`) and optional `preset` 
 | `callers-restored` | Number of clipped R contexts confirmed by strict replay from the two pinned Git blobs |
 | `match-after-caller-replay` | Agreement on ordered observations and remaining unverified callers. Use `attention-required` to route human work. |
 | `receipt-sha256` | Verified receipt digest to retain separately |
-| `review-dir` | Local job directory containing `REVIEW.md`, `receipt.json` and both report sets |
+| `review-dir` | Local job directory containing `REVIEW.md`, `REVIEW.html`, `receipt.json` and both report sets |
+| `review-html` | Standalone offline HTML overview (`REVIEW.html`) inside `review-dir` |
+| `report-sarif` | SARIF 2.1.0 path for primary findings (`primary/report.sarif` by default, or an external path-populated SARIF when `sarif-paths: 'true'`) |
 
 A restored caller can produce `observations-and-callers-match=false` and `match-after-caller-replay=true` in the same run. The [CI example](../.github/workflows/checks.yml) exercises this case with a clipped test and an unrelated event change. Both the original reports and the private `primary/callers.json` remain available for inspection. Restored context still requires human review.
 
@@ -90,6 +92,7 @@ The pinned Action uses `paired-14` recovery by default. A `scope` note means the
 | `base` | Local Git revision, required in repository mode. Choose exactly one of patch and base. |
 | `head` | Optional target revision for repository mode. Defaults to HEAD. |
 | `preset` | Empty for default behavior, or `cdisc`. |
+| `policy` | Optional workspace-relative JSON policy file. Path traversal, symlinks and paths outside the workspace are rejected. |
 | `whole-file` | Set to `'true'` for complete changed files with strict parsing. Requires `base`. Defaults to `'false'`. |
 | `strict-context` | Set to `'true'` to turn off boundary recovery. Defaults to `'false'`. |
 | `sarif-paths` | Set to `'true'` to populate repository-relative paths in `report-sarif` for GitHub Code Scanning. Defaults to `'false'` (redacted `file-<N>` URIs). |

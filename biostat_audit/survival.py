@@ -5,8 +5,9 @@ import re
 from .model import Fact, number
 from . import r_rules as r
 
-MODELS = {"coxph", "survfit", "survreg"}
+MODELS = {"coxph", "survfit", "survreg", "survdiff"}
 COXPH_OPTIONS = ("ties", "weights", "subset", "na.action")
+SURVDIFF_OPTIONS = ("rho", "subset", "na.action")
 TTE_SOURCES = {"event_source": "0", "censor_source": "1", "tte_source": None}
 TYPES = {"left", "right", "counting", "interval", "interval2"}
 DERIVE = {"ifelse", "if_else", "case_when", "is.na", "as.integer", "as.numeric", "as.logical"}
@@ -115,9 +116,10 @@ def findings(source, first, tokens, words, pairs, breaks):
     enclosing = []
     model_scopes = {}
 
-    def add(rule, key, value, i, end):
+    def add(rule, key, value, i, end, *, implicit=False):
         facts.append(Fact(rule, key, value, first + bisect_right(breaks, tokens[i].start),
-                          first + bisect_right(breaks, tokens[max(i, end)].start)))
+                          first + bisect_right(breaks, tokens[max(i, end)].start),
+                          implicit=implicit))
 
     for i, name in enumerate(words[:-1]):
         while enclosing and enclosing[-1][0] <= i:
@@ -158,6 +160,8 @@ def findings(source, first, tokens, words, pairs, breaks):
             if "censor" in named:
                 censor_expr = expression(named["censor"])
                 add("BSA-18", ("tte_censor", target), censor_expr, i, end)
+            elif TTE_SOURCES[name] is not None:
+                add("BSA-18", ("tte_censor", target), expression((TTE_SOURCES[name],)), i, end, implicit=True)
             if "filter" in named:
                 filter_expr = expression(named["filter"], DERIVE)
                 add("BSA-18", ("tte_filter", target), filter_expr, i, end)
@@ -187,6 +191,11 @@ def findings(source, first, tokens, words, pairs, breaks):
                 if present:
                     value = None if any(v is None for _, v in present) else tuple(present)
                     add("BSA-19", ("coxph_options", target), value, i, end)
+            elif name == "survdiff":
+                present = [(opt, expression(named[opt], DERIVE)) for opt in SURVDIFF_OPTIONS if opt in named]
+                if present:
+                    value = None if any(v is None for _, v in present) else tuple(present)
+                    add("BSA-19", ("survdiff_options", target), value, i, end)
             continue
 
         if enclosing and enclosing[-1][1] in model_scopes:

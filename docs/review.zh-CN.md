@@ -11,7 +11,7 @@ python3 -B -m biostat_audit.verify --repo /path/to/analysis \
   --base HEAD~1 --head HEAD --preset cdisc --out ../qc-run-pair
 ```
 
-**先读输出目录中的 `REVIEW.md`。** 它汇总两次扫描的覆盖缺口和待办，可直接打开对应的 HTML 报告或复核清单。请把决定和依据记在另存的受控副本，保留原件。已安装开发版 wheel 时也可用 `biostat-verify`。
+**先读输出目录中的 `REVIEW.md` 或直接离线打开 `REVIEW.html`。** 两者均汇总两次扫描的覆盖缺口和待办，可直接打开对应的单遍 HTML 报告或复核清单。请把决定和依据记在另存的受控副本，保留原件。已安装开发版 wheel 时也可用 `biostat-verify`。
 
 1. 工具锁定两端提交，对函数级差异和整文件分别扫描。未提交的工作区改动不纳入复查。
 2. 若本地 Git 扩展函数时产生重叠差异块，工具改用同一对提交重新生成三行上下文，只重试一次。原始摘要和重试原因都会留下。两端改动行和所有可见上下文都要逐行核对。上下文不一致时以 `different_context` 停止。即使重试成功也要交给人核对。外部补丁没有自动改写路径。
@@ -25,7 +25,7 @@ python3 -B -m biostat_audit.verify --repo /path/to/analysis \
 
 ### 自动补齐调用方上下文
 
-使用上面的 Git 命令即可触发。打开 `REVIEW.md` 中的 `primary/callers.json`，按文件号和差异块号找到原始复核项。`base` 和 `head` 分别给出两端源码的行号范围。`restored` 表示已从固定提交找到真实边界，`open` 表示仍需人工查找。
+使用上面的 Git 命令即可触发。打开 `REVIEW.md` 或 `REVIEW.html` 中的 `primary/callers.json`，按文件号和差异块号找到原始复核项。`base` 和 `head` 分别给出两端源码的行号范围。`restored` 表示已从固定提交找到真实边界，`open` 表示仍需人工查找并附带具体原因码（`reason`，如 `unsupported_method`、`window_or_replay_rejected` 等）。
 
 工具直接读取两个提交里的文件对象，只补入两端完全相同、没有其他编辑的上下文。严格复扫需要保留原有观察记录、行号和顺序。源码不符会停止验收。单独提供补丁时不会推断缺失的调用方。
 
@@ -368,8 +368,8 @@ python3 -B -m biostat_audit --repo /path/to/analysis --base HEAD~1 --head HEAD -
 | BSA-15 | pandas 分析列新增或改变填补策略 | 填补前后的非缺失数与统计量 |
 | BSA-16 | R 明确指定的多重比较校正方法改变 | 比较集合、预设方法及依据 |
 | BSA-17 | Surv 时间、区间、起点或删失类型改变（含 `event_source`/`censor_source`/`tte_source` 的 `date`） | 时间单位、来源字段和区间边界 |
-| BSA-18 | 事件表达式、CNSR 推导或 `event_source`/`censor_source`/`tte_source` 的 `censor`/`filter` 改变 | 预设映射及分组事件、删失和缺失计数 |
-| BSA-19 | 生存模型响应项、公式或 `coxph` 拟合选项（`ties`/`weights`/`subset`/`na.action`）改变 | 协变量、交互项、分层及模型拟合规范 |
+| BSA-18 | 事件表达式、CNSR 推导或 `event_source`/`censor_source`/`tte_source` 的 `censor`/`filter` 改变（含 `event_source` 与 `censor_source` 切换导致的默认 `0`/`1` 反转） | 预设映射及分组事件、删失和缺失计数 |
+| BSA-19 | 生存模型（`coxph`/`survfit`/`survreg`/`survdiff`）响应项、公式或 `coxph`/`survdiff` 拟合与加权选项（如 `ties`、`rho`、`subset`、`na.action`）改变 | 协变量、交互项、分层及模型拟合规范 |
 
 ## 复现合并扩行
 

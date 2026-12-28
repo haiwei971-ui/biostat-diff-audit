@@ -5,6 +5,13 @@ The tool is advisory only and does not establish GxP compliance or automated app
 
 ## Unreleased · 2026-12-28
 
+### Survival rule coverage, Action parity and offline verification overview
+
+- Extend `BSA-19` to `survdiff` (unqualified or `survival::survdiff`), covering model formula changes, split-function assignment pairing, and explicit `rho` (log-rank vs Peto-Peto weighting), `subset` and `na.action` options.
+- Detect implicit default `censor` polarity reversals (`0` vs `1`) under `BSA-18` when switching between `admiral` `event_source` and `censor_source` without explicit `censor` arguments, while keeping explicit-default equivalence and single-sided additions quiet.
+- Support workspace-relative `policy` JSON files across both the advisory Action (`action.yml`) and the two-pass verification Action (`verify/action.yml`), rejecting symlinks and path traversal. Add `sarif-paths`, `report-sarif` and `review-html` to `verify/action.yml` without altering the path-redacted `review-dir` evidence bundle.
+- Add machine-readable `reason` diagnostics for `open` records in `primary/callers.json`, and generate a script-free, CSP-locked top-level `REVIEW.html` overview alongside `REVIEW.md` verified by `--check` and `--repair-to`.
+
 ### Caller context from pinned Git sources
 
 - Restore clipped R calls, functions, test transitions, pipes and embedded literals by adding unchanged context from both committed blobs. Replay the exact changed rows in strict mode.

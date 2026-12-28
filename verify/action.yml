@@ -12,6 +12,14 @@ inputs:
     description: Optional cdisc preset.
     default: ''
     required: false
+  policy:
+    description: Optional workspace-relative JSON policy path.
+    default: ''
+    required: false
+  sarif-paths:
+    description: Set true to emit report-sarif with relative file paths outside review-dir for GitHub Code Scanning.
+    default: 'false'
+    required: false
   fail-on-attention:
     description: Set true to fail the step when a human task remains.
     default: 'false'
@@ -41,6 +49,12 @@ outputs:
   review-dir:
     description: Private verified output directory for later steps of this job.
     value: ${{ steps.verify.outputs.review-dir }}
+  review-html:
+    description: Standalone offline HTML overview inside review-dir.
+    value: ${{ steps.verify.outputs.review-html }}
+  report-sarif:
+    description: SARIF 2.1.0 report path for primary findings (redacted by default, or with relative paths when sarif-paths is true).
+    value: ${{ steps.verify.outputs.report-sarif }}
 runs:
   using: composite
   steps:
@@ -50,5 +64,7 @@ runs:
         BSA_BASE: ${{ inputs.base }}
         BSA_HEAD: ${{ inputs.head }}
         BSA_PRESET: ${{ inputs.preset }}
+        BSA_POLICY: ${{ inputs.policy }}
+        BSA_SARIF_PATHS: ${{ inputs.sarif-paths }}
         BSA_GATE: ${{ inputs.fail-on-attention }}
       run: python3 -I -B "$GITHUB_ACTION_PATH/runner.py"

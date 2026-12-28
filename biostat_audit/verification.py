@@ -10,6 +10,7 @@ from . import __version__, audit, caller_context, coverage
 from .__main__ import markdown
 from .inputs import read_local
 from .patch import parse
+from .report_html import CSS, check, esc
 from .reporting import as_json, bundle_files, counts, write_new
 from .sarif import sarif
 
@@ -165,7 +166,8 @@ def handoff(receipt, bundles):
                 lines.append(f"- {label}. Base L{a['start']}–{a['end']}, head L{b['start']}–{b['end']}. "
                              f"Strict rescan retained {row['observations']} observations.")
             else:
-                lines.append(f"- [ ] {label}. Boundary remains unverified.")
+                detail = f" (`{row['reason']}`)" if row.get("reason") else ""
+                lines.append(f"- [ ] {label}. Boundary remains unverified{detail}.")
         if len(rows) > 12:
             lines.append(f"- See the linked record for {len(rows)-12} more checks.")
     for name, files in bundles.items():
@@ -186,6 +188,148 @@ def handoff(receipt, bundles):
     lines.extend(["", "Keep these originals unchanged. Record decisions in a separate controlled copy.",
                   "Keep the reports and receipt away from blind reviewers.", ""])
     return "\n".join(lines).encode("utf-8")
+
+
+def handoff_html(receipt, bundles):
+    title = "Human review required" if receipt["attention_required"] else "No pending flags"
+    patch_only = receipt["scope"] == "patch_only"
+    eyebrow = "Advisory verification · Patch only" if patch_only else "Advisory verification · Two-pass Git replay"
+    nav = ['<a href="#passes">Scans</a>']
+    if "caller_replay" in receipt:
+        nav.append('<a href="#callers">Callers</a>')
+    if any("gaps.json" in files for files in bundles.values()):
+        nav.append('<a href="#gaps">Gaps</a>')
+    nav.extend(['<a href="#tasks">Human tasks</a>', '<a href="#evidence">Receipt</a>'])
+    parts = [
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+        'style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        f'<title>Harvey · {esc(title)}</title><style>{CSS}</style></head><body><main id="top">',
+        '<header><div class="brand row"><b aria-hidden="true">H</b>Harvey<span>Biostat Verification</span></div>',
+        f'<nav>{"".join(nav)}</nav></header>',
+        f'<section class="hero"><div class="eyebrow">{esc(eyebrow)}</div>',
+        f'<h1>{esc(title)}</h1><p>Advisory only. This run cannot approve a change or replace independent review. '
+        'Keep these originals unchanged and away from blind reviewers.</p><div class="stats">',
+    ]
+    primary = receipt["passes"]["primary"]
+    if patch_only:
+        stats = (
+            (primary["review"], "Review findings"),
+            (primary["context"], "Context requests"),
+            (primary["unverified_callers"], "Caller checks"),
+            (f'{primary["parsed_hunks"]}/{primary["hunks"]}', "Parsed hunks"),
+        )
+    else:
+        after = receipt.get("caller_replay", receipt)
+        stats = (
+            ("match" if receipt["observations_match"] else "differ", "Observations"),
+            ("match" if after["observations_and_callers_match"] else "differ",
+             "After caller replay" if "caller_replay" in receipt else "With caller checks"),
+            (f'{after["restored"]}/{after["attempted"]}' if "caller_replay" in receipt
+             else sum(p["unverified_callers"] for p in receipt["passes"].values()),
+             "Callers restored" if "caller_replay" in receipt else "Caller checks"),
+            (len(receipt["next_actions"]), "Human tasks"),
+        )
+    for value, caption in stats:
+        parts.append(f'<div><b>{esc(value)}</b><span>{esc(caption)}</span></div>')
+    parts.append('</div></section>')
+    if patch_only:
+        parts.append('<p class="warn"><strong>Patch only</strong> &nbsp;'
+                     'No whole-file comparison was possible.</p>')
+    parts.append('<div class="heading" id="passes"><h2>Evidence passes</h2>'
+                 '<span class="small">Open each pass offline</span></div>')
+    for name, item in receipt["passes"].items():
+        kind = ("review" if item["review"] else "context"
+                if item["context"] or item["parsed_hunks"] < item["hunks"] else "caller")
+        parts.append(
+            f'<article class="{kind}"><div class="row">'
+            f'<span class="tag">{esc(name)} · {esc(item["status"])}</span>'
+            f'<span class="location">Parsed {esc(item["parsed_hunks"])}/{esc(item["hunks"])}</span></div>'
+            f'<h3>Review {esc(item["review"])} · Context {esc(item["context"])} · '
+            f'Caller checks {esc(item["unverified_callers"])}</h3>'
+            f'<p><a href="{esc(name)}/report.html">Open HTML report</a> · '
+            f'<a href="{esc(name)}/qc.md">Open QC checklist</a> · '
+            f'<a href="{esc(name)}/report.json">JSON</a> · '
+            f'<a href="{esc(name)}/report.sarif">SARIF</a> · '
+            f'<a href="{esc(name)}/SHA256SUMS">SHA256SUMS</a></p></article>'
+        )
+    if "caller_replay" in receipt:
+        summary = receipt["caller_replay"]
+        agreement = "match" if summary["observations_and_callers_match"] else "differ"
+        parts.append('<div class="heading" id="callers"><h2>Caller context from pinned source</h2>'
+                     '<a href="primary/callers.json">All caller records</a></div><div class="box">'
+                     f'<p>Restored {esc(summary["restored"])} of {esc(summary["attempted"])} boundaries. '
+                     f'Unresolved in primary: {esc(summary["remaining"])}. '
+                     f'Ordered observations and outstanding caller checks after replay: '
+                     f'<strong>{esc(agreement)}</strong>.</p>')
+        rows = json.loads(bundles["primary"]["callers.json"])
+        for row in rows[:12]:
+            label = f"File {row['file_index']}, hunk {row['hunk_index']} ({row['method']})"
+            if row["status"] == "restored":
+                a, b = row["base"], row["head"]
+                parts.append(f'<p style="margin-top:10px"><code>{esc(label)}</code> · '
+                             f'Base L{esc(a["start"])}–{esc(a["end"])}, head L{esc(b["start"])}–{esc(b["end"])}. '
+                             f'Strict rescan retained {esc(row["observations"])} observations.</p>')
+            else:
+                reason = f" ({row['reason']})" if row.get("reason") else ""
+                parts.append(check(f"{label}. Boundary remains unverified{reason}."))
+        if len(rows) > 12:
+            parts.append(f'<p class="small" style="margin-top:12px">See primary/callers.json for '
+                         f'{len(rows)-12} more checks.</p>')
+        parts.append('</div>')
+    if any("gaps.json" in files for files in bundles.values()):
+        parts.append('<div class="heading" id="gaps"><h2>Unparsed hunks</h2>'
+                     '<span class="small">No gap is automatically cleared</span></div>')
+        for name, files in bundles.items():
+            if "gaps.json" not in files:
+                continue
+            rows = json.loads(files["gaps.json"])
+            parts.append(f'<div class="box" style="margin-bottom:12px">'
+                         f'<p><a href="{esc(name)}/gaps.json">All {len(rows)} gaps in {esc(name)}</a>. '
+                         'Endpoint hints describe the complete file.</p>')
+            for row in rows[:12]:
+                text = coverage.describe(row).removeprefix("- [ ] ")
+                parts.append(check(text))
+            if len(rows) > 12:
+                parts.append(f'<p class="small" style="margin-top:12px">Inspect {len(rows)-12} more hunks '
+                             f'in {esc(name)}/gaps.json.</p>')
+            parts.append('</div>')
+    parts.append('<div class="heading" id="tasks"><h2>Human tasks</h2>'
+                 '<a href="REVIEW.md">Open REVIEW.md</a></div><div class="box">')
+    if receipt["next_actions"]:
+        for action in receipt["next_actions"]:
+            parts.append(check(TASKS[action]))
+    else:
+        parts.append('<p>No pending flags within supported checks. '
+                     'Follow normal independent approval procedures.</p>')
+    parts.append('<p class="small" style="margin-top:14px">Temporary checks only. '
+                 'Record decisions in a separate controlled copy.</p></div>')
+    parts.append('<div class="heading" id="evidence"><h2>Receipt metadata</h2>'
+                 '<span class="small">No source paths or snippets shown</span></div><div class="box"><dl>')
+    retry = receipt.get("context_retry")
+    meta = [
+        ("Schema", receipt["schema"]),
+        ("Version", receipt["version"]),
+        ("UTC", receipt["created_utc"]),
+        ("Scope", receipt["scope"]),
+        ("Preset", receipt.get("preset") or "default"),
+        ("Attention required", "yes" if receipt["attention_required"] else "no"),
+        ("Base commit", receipt.get("base_commit")),
+        ("Head commit", receipt.get("head_commit")),
+        ("Context retry", f'{retry["reason"]} -> {retry["replacement"]}' if retry else None),
+        ("Review Markdown SHA-256", receipt.get("review_sha256")),
+    ]
+    for name, item in receipt["passes"].items():
+        meta.append((f"{name} patch SHA-256", item["patch_sha256"]))
+        meta.append((f"{name} policy SHA-256", item["policy_sha256"]))
+        meta.append((f"{name} manifest SHA-256", item["manifest_sha256"]))
+    for key, value in meta:
+        if value is not None:
+            parts.append(f'<div><dt>{esc(key)}</dt><dd>{esc(value)}</dd></div>')
+    parts.append('</dl></div><footer>Harvey · Experimental · Advisory only'
+                 '<a href="#top">Back to top</a></footer></main></body></html>')
+    return "\n".join(parts).encode("utf-8")
 
 
 def plan(inputs, *, preset=None, policy=None, created=None, blob_reader=None):
@@ -298,8 +442,12 @@ def matches(path, data):
 
 def discrepancies(root, receipt, bundles):
     """No discovered file, manifest entry or saved path is used as an input instruction."""
-    directory(root, {"receipt.json", "REVIEW.md", *bundles})
-    failures = [] if matches(root / "REVIEW.md", handoff(receipt, bundles)) else ["REVIEW.md"]
+    directory(root, {"receipt.json", "REVIEW.md", "REVIEW.html", *bundles})
+    failures = []
+    if not matches(root / "REVIEW.md", handoff(receipt, bundles)):
+        failures.append("REVIEW.md")
+    if not matches(root / "REVIEW.html", handoff_html(receipt, bundles)):
+        failures.append("REVIEW.html")
     for name, files in bundles.items():
         folder = root / name
         try:
@@ -323,5 +471,6 @@ def save(root, receipt, bundles):
         for leaf, data in files.items():
             write_new(folder / leaf, data)
     write_new(root / "REVIEW.md", handoff(receipt, bundles))
+    write_new(root / "REVIEW.html", handoff_html(receipt, bundles))
     require(not discrepancies(root, receipt, bundles), "readback_failed")
     write_new(root / "receipt.json", encoded(receipt))

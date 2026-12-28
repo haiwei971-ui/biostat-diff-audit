@@ -60,6 +60,12 @@ if (requireNamespace("survival", quietly = TRUE)) {
   before <- terms(survival::Surv(times, code == 0L) ~ arm + age)
   after <- terms(survival::Surv(times, code == 0L) ~ arm)
   stopifnot(length(attr(before, "term.labels")) == 2L, length(attr(after, "term.labels")) == 1L)
+  stopifnot(identical(formals(survival::survdiff)$rho, 0))
+  toy_tte <- data.frame(t = c(1, 2, 5, 3, 4, 6), e = c(1L, 1L, 0L, 1L, 1L, 1L),
+                        arm = c("A", "A", "A", "B", "B", "B"))
+  lr <- survival::survdiff(survival::Surv(t, e) ~ arm, data = toy_tte, rho = 0)
+  pp <- survival::survdiff(survival::Surv(t, e) ~ arm, data = toy_tte, rho = 1)
+  stopifnot(!isTRUE(all.equal(lr$chisq, pp$chisq)))
   cat("Survival package", as.character(packageVersion("survival")), "synthetic event, interval and formula checks passed.\n")
 } else {
   cat("Optional survival package unavailable. Skipped survival semantics.\n")

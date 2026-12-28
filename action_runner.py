@@ -11,14 +11,31 @@ from biostat_audit import audit
 from biostat_audit.__main__ import markdown
 from biostat_audit.inputs import read_local, check_patch
 from biostat_audit.patch import parse as parse_patch
+from biostat_audit.policy import load_policy
 from biostat_audit.reporting import write_bundle
 from biostat_audit.repository import diff_commits
 from biostat_audit.sarif import sarif
 
 
+def resolve_workspace_file(workspace, value, label):
+    name = Path(value)
+    if not value or name.is_absolute() or ".." in name.parts:
+        raise ValueError(f"Expected relative {label}")
+    cur = workspace
+    for part in name.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"Invalid {label}")
+    candidate = cur.resolve(strict=True)
+    if not candidate.is_relative_to(workspace) or not candidate.is_file():
+        raise ValueError(f"Invalid {label}")
+    return candidate
+
+
 def build(env):
     workspace = Path(env["GITHUB_WORKSPACE"]).resolve(strict=True)
     patch, base, head = (env.get(k, "") for k in ("BSA_PATCH", "BSA_BASE", "BSA_HEAD"))
+    policy_arg = env.get("BSA_POLICY", "")
     whole = env.get("BSA_WHOLE_FILE", "false").lower()
     strict = env.get("BSA_STRICT", "false").lower()
     sarif_paths = env.get("BSA_SARIF_PATHS", "false").lower()
@@ -27,18 +44,13 @@ def build(env):
         raise ValueError("Invalid mode")
     comparison = None
     if patch:
-        name = Path(patch)
-        if name.is_absolute() or ".." in name.parts:
-            raise ValueError("Expected relative patch")
-        candidate = (workspace / name).resolve(strict=True)
-        if not candidate.is_relative_to(workspace) or not candidate.is_file():
-            raise ValueError("Invalid patch")
-        raw = read_local(candidate)
+        raw = read_local(resolve_workspace_file(workspace, patch, "patch"))
     else:
         raw, comparison = diff_commits(workspace, base, head or "HEAD", whole_file=whole == "true")
     check_patch(raw, env.get("BSA_PATCH_SHA256") or None)
+    policy = load_policy(resolve_workspace_file(workspace, policy_arg, "policy")) if policy_arg else {}
     report = audit(raw, preset=env.get("BSA_PRESET") or None,
-                   strict_context=whole == "true" or strict == "true")
+                   strict_context=whole == "true" or strict == "true", **policy)
     if comparison:
         report["comparison"] = comparison
     file_uris = None
@@ -82,7 +94,7 @@ def main():
               f"{pending} unverified callers")
         return 0
     except (OSError, ValueError, KeyError, RuntimeError, OverflowError):
-        print("::error::Biostat review failed. Check input mode, local revisions, diff, expected SHA-256, limits and preset.")
+        print("::error::Biostat review failed. Check input mode, local revisions, diff, expected SHA-256, limits, policy and preset.")
         return 2
 
 

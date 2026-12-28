@@ -61,12 +61,15 @@ def verify():
         assert created["operation"] == "created" and created["reviewer_decision"] is None
         assert created["schema"] == "biostat-verification/2"
         assert created["observations_and_callers_match"] is None
+        overview_html = (Path(tmp) / "evidence/REVIEW.html").read_text(encoding="utf-8")
+        assert 'href="primary/report.html"' in overview_html and "<script" not in overview_html.lower()
         check = ("--check", "evidence", "--receipt-sha256", created["receipt_sha256"])
         assert loop(*check)["operation"] == "verified"
         damaged = Path(tmp) / "evidence/primary/qc.md"
         damaged.write_bytes(b"synthetic change")
         assert loop(*check, code=2)["code"] == "damaged"
         assert loop(*check, "--repair-to", "rebuilt")["operation"] == "rebuilt"
+        assert (Path(tmp) / "rebuilt/REVIEW.html").read_text(encoding="utf-8") == overview_html
         assert loop("--check", "rebuilt", *check[2:])["operation"] == "verified"
         assert damaged.read_bytes() == b"synthetic change"
         gap = b"--- a/old.R\n+++ b/old.R\n@@ -1 +1 @@\n-x <- (\n+x <- 1\n"

@@ -446,8 +446,15 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             and any(n in hunk.removed for n in range(f.start, f.end + 1))
             for f in old
         )
+        had_explicit_tte_censor = any(
+            f.rule == "BSA-18" and not f.implicit and f.key[:1] == ("tte_censor",)
+            and any(n in hunk.removed for n in range(f.start, f.end + 1))
+            for f in old
+        )
         for prior, current, ambiguous in part.matches:
             if current is None:
+                if prior.implicit:
+                    continue
                 if prior.rule != "BSA-07":
                     emit(prior.rule, CONTEXT, "Previous survival expression no longer paired", None, prior.start)
                 elif prior.value is None:
@@ -457,6 +464,8 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                 continue
             rule = "BSA-14" if prior and prior.rule == "BSA-14" else current.rule
             if prior is None and not ambiguous:
+                if current.implicit and not had_explicit_tte_censor:
+                    continue
                 if rule == "BSA-03" and current.value == "default" and not had_explicit_tol:
                     continue
                 if rule == "BSA-04" and current.value == ("default", "default") and not had_explicit_allclose:

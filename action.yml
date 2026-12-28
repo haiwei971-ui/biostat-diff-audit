@@ -21,6 +21,10 @@ inputs:
     description: Optional cdisc preset.
     required: false
     default: ''
+  policy:
+    description: Optional workspace-relative JSON policy path.
+    required: false
+    default: ''
   whole-file:
     description: Compare complete changed files with strict parsing. Requires base.
     required: false
@@ -78,6 +82,7 @@ runs:
         BSA_BASE: ${{ inputs.base }}
         BSA_HEAD: ${{ inputs.head }}
         BSA_PRESET: ${{ inputs.preset }}
+        BSA_POLICY: ${{ inputs.policy }}
         BSA_WHOLE_FILE: ${{ inputs.whole-file }}
         BSA_STRICT: ${{ inputs.strict-context }}
         BSA_SARIF_PATHS: ${{ inputs.sarif-paths }}
