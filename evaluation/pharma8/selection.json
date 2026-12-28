@@ -1,0 +1,82 @@
+{
+  "schema": "pharma8-selection/1",
+  "preregistered": "35127230915ee4528888af64b984d3674c46e6cb",
+  "freeze_sha256": "1fd2afbba6c705d1dcfec0aac32d0cb36888faefe83375cb45d779e9439558b4",
+  "manifest_sha256": "c1f45e3367e563824dbcf13be964c5d13bbb2c68e53591543fa424fed65e4115",
+  "assignment_sha256": "7e132ed7d86063db96d5aee66719c2bdce4e558fe0604d81023a4f91fb8eac71",
+  "cases": 50,
+  "unique_commits": 50,
+  "unique_bodies": 50,
+  "unique_sources": 33,
+  "implementation": 30,
+  "tests": 20,
+  "selection": [
+    {
+      "project": "pharmaverse/admiralpeds",
+      "repository_id": 754600473,
+      "license": "Apache-2.0",
+      "eligible": 10,
+      "outcome": "retained",
+      "exclusions": {
+        "no_eligible_file": 7,
+        "merge_or_duplicate": 4
+      }
+    },
+    {
+      "project": "pharmaverse/admiralvaccine",
+      "repository_id": 536638393,
+      "license": "Apache-2.0",
+      "eligible": 10,
+      "outcome": "retained",
+      "exclusions": {
+        "no_eligible_file": 1,
+        "merge_or_duplicate": 6
+      }
+    },
+    {
+      "project": "pharmaverse/admiralmetabolic",
+      "repository_id": 815046071,
+      "license": "Apache-2.0",
+      "eligible": 5,
+      "outcome": "insufficient_R",
+      "exclusions": {
+        "file_unavailable": 4,
+        "no_eligible_file": 2,
+        "merge_or_duplicate": 1
+      }
+    },
+    {
+      "project": "pharmaverse/datacutr",
+      "repository_id": 508300866,
+      "license": "Apache-2.0",
+      "eligible": 10,
+      "outcome": "retained",
+      "exclusions": {
+        "merge_or_duplicate": 10,
+        "no_eligible_file": 1
+      }
+    },
+    {
+      "project": "pharmaverse/sdtmchecks",
+      "repository_id": 537200743,
+      "license": "Apache-2.0",
+      "eligible": 10,
+      "outcome": "retained",
+      "exclusions": {
+        "merge_or_duplicate": 3,
+        "no_eligible_file": 7
+      }
+    },
+    {
+      "project": "pharmaverse/cardinal",
+      "repository_id": 574476371,
+      "license": "NOASSERTION",
+      "eligible": 10,
+      "outcome": "retained",
+      "exclusions": {
+        "no_eligible_file": 39,
+        "merge_or_duplicate": 4
+      }
+    }
+  ]
+}
