@@ -42,15 +42,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Install R and testthat from Ubuntu packages
+      - name: Install R, testthat, dplyr and survival from Ubuntu packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y r-base-core r-cran-testthat r-cran-survival
+          sudo apt-get install --no-install-recommends -y r-base-core r-cran-testthat r-cran-survival r-cran-dplyr
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: Rscript --vanilla -e 'stopifnot(requireNamespace("survival", quietly = TRUE))'
       - run: Rscript --vanilla tests/semantics.R
+      - name: Compare fixed R runtime results with frozen scanner decisions
+        run: python3 -B -m evaluation.pharma8.runtime
   action-smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
