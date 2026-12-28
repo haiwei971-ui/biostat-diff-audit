@@ -144,7 +144,7 @@ def restore(task, h, full, sources, expected, preset, policy):
     for info, edits, local in ((base, full.removed, h.removed), (head, full.added, h.added)):
         require({i for i in edits if info["start"] <= i <= info["end"]} == local)
     raw = padded_patch(h, x, y)
-    scan = audit(raw, strict_context=True, preset=preset, **policy)
+    scan = audit(raw, strict_context=True, preset=preset, _source_label=h.label, **policy)
     require(scan["hunks"] == scan["parsed_hunks"] == 1 and not scan["boundary_recovery"]
             and not scan["unverified_callers"] and scan["reviewer_decision"] is None)
     observations = [dict(o, file_index=h.file_id) for o in scan["observations"]]

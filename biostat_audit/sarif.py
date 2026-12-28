@@ -103,6 +103,8 @@ def sarif(report, *, file_uris=None):
                     "hunks": report["hunks"],
                     "parsed_hunks": report["parsed_hunks"],
                     "recovered_hunks": report["recovered_hunks"],
+                    **({"suppressed_count": len(report["suppressed"]),
+                        "expired_waiver_count": len(report["expired_waivers"])} if "suppressed" in report else {}),
                     **{k: report[k] for k in ("after_sha256", "moved_tests", "unverified_callers", "attention_required") if k in report},
                     **({"boundary_recovery": report["boundary_recovery"]} if report.get("boundary_recovery") else {}),
                     **({"comparison": report["comparison"]} if "comparison" in report else {}),

@@ -28,12 +28,14 @@ def both(first, whole=None):
 
 class Acceptance(unittest.TestCase):
     def test_version_or_metric_drift_stops_acceptance(self):
-        record = Path(verify_evidence.__file__).with_name("verify-caller-replay.json")
+        record = Path(verify_evidence.__file__).with_name(verify_evidence.RECORD)
         baseline = json.loads(record.read_bytes())
         totals = baseline["totals"]
         changed = dict(baseline, totals={**totals, "observations_and_callers_match": totals["observations_and_callers_match"]-1})
         reduced = dict(baseline, totals={**totals, "observations_and_callers_match_after_replay": 999})
-        for stats, expected in [(baseline, 0), (reduced, 1), (dict(baseline, git="changed"), 1),
+        for stats, expected in [(baseline, 0), (reduced, 1),
+                                (dict(baseline, totals={**totals, "short_observations_match": 999}), 1),
+                                (dict(baseline, observations_sha256="changed"), 1), (dict(baseline, git="changed"), 1),
                                 (dict(baseline, pairs=0), 1), (dict(baseline, manifest_sha256="changed"), 1),
                                 (changed, 1), (dict(baseline, totals={**totals, "stopped": 1}), 1)]:
             with patch.object(verify_evidence, "replay", return_value=stats), \

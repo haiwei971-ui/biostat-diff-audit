@@ -18,6 +18,8 @@ def counts(report):
 def summary(report):
     review, context, callers = counts(report)
     action = "Attention required" if report["attention_required"] else "No flagged items"
+    if report.get("suppressed") and not report["attention_required"]:
+        action = "No pending flags after suppression"
     first = (f"{action} | review {review} | context {context} | unverified callers {callers} | "
              f"parsed {report['parsed_hunks']}/{report['hunks']} hunks")
     if report["parsed_hunks"] < report["hunks"]:
@@ -30,6 +32,9 @@ def summary(report):
         step = "Review the flagged changes against the analysis plan."
     else:
         step = "Check unsupported changes separately. No automatic approval."
+    if report.get("suppressed") or report.get("expired_waivers"):
+        first += (f" | suppressed {len(report.get('suppressed', []))}"
+                  f" | expired waivers {len(report.get('expired_waivers', []))}")
     return first + "\n" + step
 
 

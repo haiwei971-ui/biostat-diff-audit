@@ -44,7 +44,9 @@ class PairedSequences(unittest.TestCase):
         new = ('  setup()\n  expect_identical(a, b)\n})\n'
                'test_that("new test", {\n  expect_equal(y, z, tolerance = 0.3)\n})\n')
         obs = self.restored(old, new, "r-adjacent-tests")
-        self.assertEqual([(o["rule"], o["new_line"]) for o in obs], [("BSA-03", 54)])
+        # The inserted test cannot explain a removed assertion in its neighbour.
+        self.assertEqual([(o["rule"], o["old_line"], o["new_line"], o["status"]) for o in obs],
+                         [("BSA-03", None, 54, "needs_context"), ("BSA-03", 51, None, "review")])
         for bad in ("helper", "other::test_that", "testthat:::test_that"):
             self.reject(old, new.replace("test_that", bad))
         self.reject(old, new.replace('"new test"', 'foo()'))

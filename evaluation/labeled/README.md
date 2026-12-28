@@ -34,8 +34,7 @@ own whole-file scan, not accuracy against human judgment.
  "labelers": ["synthetic"], "adjudicated": true}
 ```
 
-Predictions use the same shape with `predicted` instead of `labels`, or
-run `score.py --scan` to generate predictions from the patch files.
+Without `--scan` put a `predicted` map alongside `labels` in the same row. Use an explicit empty map for a quiet prediction. An optional boolean `attention_required` carries outstanding work such as a clipped caller. With `--scan` each patch path must be a regular file under the repository root. Use a private checkout for sensitive reviews. Duplicate keys, duplicate case IDs, unknown rules and unrecognized statuses stop scoring. Real rows require `adjudicated: true`.
 
 ## Scoring
 
@@ -43,6 +42,6 @@ run `score.py --scan` to generate predictions from the patch files.
 python3 -B -m evaluation.labeled.score evaluation/labeled/labels.jsonl --scan
 ```
 
-Reports per-rule TP/FP/FN, precision, recall and the share of patches
-requiring attention. Treat any number produced from the synthetic seed
-file as a plumbing check, not a result.
+For each rule and patch, a `review` finding takes precedence over `context` regardless of observation order. A missing prediction for one rule counts as quiet. Only explicit human `review` and `quiet` labels enter the confusion matrix. Human `context` and missing labels are reported as `indeterminate` and `unlabelled`, respectively. A predicted context request does not satisfy a gold review. Precision and recall are null for empty denominators.
+
+The attention rate counts patches with a non-quiet prediction or an explicit attention flag. The synthetic seed exercises the scoring code only. Keep synthetic and human datasets separate.

@@ -14,38 +14,76 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from biostat_audit import audit  # noqa: E402
 from biostat_audit.audit import RULES  # noqa: E402
+from biostat_audit.inputs import read_local  # noqa: E402
+from biostat_audit.model import path_value  # noqa: E402
+from biostat_audit.policy import _unique_object  # noqa: E402
 
 
 def load_rows(path):
     rows = []
     for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip():
-            rows.append(json.loads(line))
+            row = json.loads(line, object_pairs_hook=_unique_object)
+            if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not row["id"].strip():
+                raise ValueError("Each case needs a non-empty ID")
+            rows.append(row)
     return rows
 
 
 def scan_prediction(row, root):
-    raw = (root / row["patch"]).read_bytes()
+    path = row.get("patch")
+    if not path or path_value(path) != path or path == ".":
+        raise ValueError("Expected a repository-relative patch")
+    target = root.resolve(strict=True) / path
+    if target.resolve(strict=True) != target:
+        raise ValueError("Patch paths cannot use symlinks")
+    raw = read_local(target, follow_links=False)
     report = audit(raw)
     predicted = {}
     for obs in report["observations"]:
-        if obs["rule"] in RULES:
+        if obs["rule"] in RULES and predicted.get(obs["rule"]) != "review":
             predicted[obs["rule"]] = "review" if obs["status"] == "review" else "context"
     return predicted, report["attention_required"]
 
 
+def validate(mapping, field):
+    if (not isinstance(mapping, dict) or set(mapping) - set(RULES)
+            or any(value not in ("review", "context", "quiet") for value in mapping.values())):
+        raise ValueError(f"Invalid {field} rule or status")
+    return mapping
+
+
 def score(rows, root, scan=False):
-    stats = {rule: Counter() for rule in RULES}
+    stats = {rule: Counter(tp=0, fp=0, fn=0, tn=0, unlabelled=0, indeterminate=0) for rule in RULES}
     attention = 0
+    seen = set()
     for row in rows:
+        case = row.get("id")
+        if case is not None:
+            if not isinstance(case, str) or not case.strip() or case in seen:
+                raise ValueError("Invalid or duplicate case ID")
+            seen.add(case)
+        if "synthetic" in row and type(row["synthetic"]) is not bool:
+            raise ValueError("Synthetic marker must be boolean")
+        if not row.get("synthetic") and (not case or row.get("adjudicated") is not True):
+            raise ValueError("Real cases require an ID and adjudication")
+        labels = validate(row.get("labels"), "gold")
+        if not labels:
+            raise ValueError("Each case needs at least one label")
         if scan:
             predicted, needs_attention = scan_prediction(row, root)
         else:
-            predicted, needs_attention = row.get("predicted", {}), bool(row.get("predicted"))
-        attention += bool(needs_attention)
-        labels = row.get("labels", {})
+            predicted = validate(row.get("predicted"), "predicted")
+            if type(row.get("attention_required", False)) is not bool:
+                raise ValueError("Attention marker must be boolean")
+            needs_attention = row.get("attention_required", False) or any(
+                status != "quiet" for status in predicted.values())
+        attention += int(needs_attention)
         for rule in RULES:
-            gold = labels.get(rule, "quiet")
+            gold = labels.get(rule)
+            if gold is None or gold == "context":
+                stats[rule]["unlabelled" if gold is None else "indeterminate"] += 1
+                continue
             pred = predicted.get(rule, "quiet")
             if gold == "review" and pred == "review":
                 stats[rule]["tp"] += 1
@@ -62,7 +100,7 @@ def score(rows, root, scan=False):
     for rule, counts in stats.items():
         tp, fp, fn = counts["tp"], counts["fp"], counts["fn"]
         result["per_rule"][rule] = {
-            **counts,
+            **counts, "assessed": tp + fp + fn + counts["tn"],
             "precision": round(tp / (tp + fp), 4) if tp + fp else None,
             "recall": round(tp / (tp + fn), 4) if tp + fn else None,
         }
@@ -75,9 +113,15 @@ def main():
     parser.add_argument("--scan", action="store_true",
                         help="Generate predictions by scanning each row's patch path")
     args = parser.parse_args()
-    rows = load_rows(args.labels)
-    root = pathlib.Path(__file__).resolve().parents[2]
-    print(json.dumps(score(rows, root, scan=args.scan), indent=2))
+    try:
+        rows = load_rows(args.labels)
+        root = pathlib.Path(__file__).resolve().parents[2]
+        if not rows:
+            raise ValueError("No cases")
+        result = score(rows, root, scan=args.scan)
+    except (OSError, ValueError, RecursionError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, indent=2))
     return 0
 
 

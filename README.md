@@ -4,7 +4,7 @@
 
 Review statistical code changes that can alter who gets counted, which tests run or how much error a check accepts. Intended for statistical programmers and reviewers working with human or AI-assisted edits in biopharma R&D.
 
-[中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000-patch comparison](docs/paired14.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
+[中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000 Git pairs and 500 additional patches](docs/verification-replay.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
 ## Quickstart
 
@@ -19,10 +19,10 @@ findings**; open `../qc-run-01/report.html` offline. In CI, use the
 [GitHub Action](docs/github-action.md) (policy is read from the base
 revision) or the pre-commit hook in `.pre-commit-hooks.yaml`.
 
-Reviewed findings can be waived in the trusted policy file (`waivers`:
-rule + path/fingerprint + reason + expiry; expired waivers stop applying
-and are reported), or recorded once with `--write-baseline` so later runs
-with `--baseline` only report new observations.
+**Upgrading from an earlier checkout?** Re-review any v1 baselines and
+short waiver fingerprints before using [the current suppression format](docs/verification.md#reviewed-findings-and-waivers).
+A temporary waiver expires. A baseline counts reviewed occurrences. Both
+leave missing context, unparsed hunks and caller checks open.
 
 **Scope:** R and Python only. SAS is an explicit non-goal for now — see
 [Boundaries](#boundaries). Human-labeled precision/recall is pending; the
@@ -72,7 +72,7 @@ python3 -B -m biostat_audit.verify --repo "$ANALYSIS_REPO" \
 
 Use a trusted local checkout and a new private directory. Open `REVIEW.md` for the combined work list. The verifier compares function and strict whole-file scans at the same commits, checks the evidence on disk and preserves pending work from both passes. Save the stdout `receipt_sha256` separately for replay. Exit 0 means no pending flags, 1 means human work and 2 means verification stopped.
 
-In 1,000 reconstructed Git pairs, ordered observations agreed on all 1,000. Including caller checks gave **970/1,000** before restoration and **1,000/1,000** after [strict caller replay](docs/verification.md#restore-a-clipped-r-caller). The verifier restored 30 clipped R boundaries from committed source and preserved all original human tasks. Open `primary/callers.json` when present for the source ranges and replay evidence. If a scan skipped hunks, `REVIEW.md` links a checksummed `gaps.json` with file numbers, ranges and endpoint hints. Unparsed hunks stay open for review.
+In 1,000 reconstructed Git pairs, ordered observations agreed on all 1,000. Including caller checks gave **970/1,000** before restoration and **1,000/1,000** after [strict caller replay](docs/verification.md#restore-a-clipped-r-caller). The verifier restored 30 clipped R boundaries from committed source. **109 pairs still require human attention**, including three with four unparsed hunks. Separately, the original short patches matched whole-file observations in 1,000/1,000 and 500/500 development cases. Short patches retained caller checks in 191 and 43 cases respectively. These are consistency checks. Independent human accuracy measurements are pending. Open `primary/callers.json` when present for the source ranges and replay evidence. If a scan skipped hunks, `REVIEW.md` links a checksummed `gaps.json` with file numbers, ranges and endpoint hints. Unparsed hunks stay open for review.
 
 [Recompute or rebuild a damaged report](docs/verification.md) · [GitHub verification Action](docs/github-action.md) · [Replay results](docs/verification-replay.md)
 
@@ -149,7 +149,7 @@ Expect one BSA-13 review covering keys, join type and loss of a uniqueness check
 | --- | --- | --- |
 | BSA-01 | Unconditional testthat skip | Added `skip()` or `skip_if(TRUE)` |
 | BSA-02 | Test environment changes | Added `skip_on_cran()` or changed `skip_on_os()` |
-| BSA-03 | Larger explicit testthat tolerance | `1e-6` to `1e-3` |
+| BSA-03 | Equality assertion removed or replaced, or tolerance loosened or removed | `1e-6` to `1e-3` |
 | BSA-04 | Looser NumPy assert_allclose limits | Larger `atol` with unchanged `rtol` |
 | BSA-05 | Summary excludes missing observations | `sum(x, na.rm = TRUE)`, `na.omit(x)`, `complete.cases(x)` |
 | BSA-06 | New or broader row exclusion | `frame.dropna(subset=["score"])` |
@@ -236,8 +236,9 @@ This is a separate companion to [AI Diff Audit](https://github.com/haiwei971-ui/
 - Deletion semantics: deleting an equality assertion (BSA-03), a selection
   or time-window predicate (BSA-11/BSA-14), a join (BSA-13), a fixed seed
   (BSA-07) or a survival expression (BSA-17/18/19) is flagged for review.
-  Removing an explicit tolerance so the looser default applies is BSA-03/04
-  review. Other deletions are not symmetrically flagged.
+  BSA-03/04 asks the reviewer to verify the effective default after an
+  explicit tolerance is removed. A replacement assertion may still provide
+  equivalent coverage. Other deletions have limited support.
 - The tool cannot identify authorship, infer misconduct, approve changes or establish regulatory compliance. It is an engineering experiment. Do not use its output as a release gate, electronic signature or validated audit trail.
 
 ## Optional local installation

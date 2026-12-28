@@ -31,11 +31,18 @@ python3 -B -m biostat_audit.verify --repo /path/to/analysis \
 
 原始指标保留在回执顶层。若存在 `caller_replay`，其中的 `remaining` 是仍未定位的调用方数量，`observations_and_callers_match` 表示补齐后观察列表和未解决调用方任务是否同时一致。`review_restored_context` 仍要求复核原有问题，例如跳过测试的条件和参数含义。请勿用一致率替代人工结论。
 
-对 1,000 对历史开发样本，原始综合一致为 970 对。补齐后 1,000 对一致，其中 25 对通过局部范围复扫，另 5 对的完整边界覆盖整份文件。92 对仍有人工待办。[复测方法和结果](verification-replay.md)
+对 1,000 对历史开发样本，原始综合一致为 970 对。补齐后 1,000 对一致，其中 25 对通过局部范围复扫，另 5 对的完整边界覆盖整份文件。使用 `experimental-4` 规则后，109 对仍需人工处理，其中 3 对共 4 个差异块无法完整解析。原始三行上下文补丁和整文件的观察列表分别在 1,000/1,000 和另 500/500 份历史开发样本中一致。两组短补丁仍分别有 191 和 43 份需确认调用方。人工准确率尚待独立评审。[复测方法和结果](verification-replay.md)
+
+### 升级后的豁免与回执
+
+- 旧版基线或 16 位指纹需要重新审核。先不加载旧例外，查看 JSON 报告。确认每条可见的 `review` 后，使用 `--write-baseline` 写到新文件。之后用 `--baseline` 读取。第 2 版按出现次数匹配，临时豁免不会写入长期基线。
+- 需要临时例外时，在可信策略的 `waivers` 中使用规则、64 位指纹、理由和截止日期。只给路径时会覆盖该文件内同一规则的全部复核项。到期后例外失效。请勿把敏感信息写入理由。
+- 本轮回执同时校验 `REVIEW.md` 与 `REVIEW.html`。缺少当前版 HTML 时，原目录保持不动，使用独立保存的摘要和 `--repair-to` 在新目录重建。遇到 `previous_verifier` 时用生成旧回执的可信提交复验，需要当前结果时另建目录。
+- 两个 Action 在 Git 模式下均从已锁定的基准提交读取策略。若仅提供补丁，必须自行确认工作区策略可信。详见[英文操作说明](verification.md#reviewed-findings-and-waivers)。
 
 ### 如何读两遍一致性与未解析清单
 
-先看 `attention_required`。`observations_match` 只比较有序观察列表，`caller_checks_match` 比较尚未确认的调用方记录。两者都一致时 `observations_and_callers_match` 为真，仍可能有共同的待办。只有补丁时，这三个比较值均为空。
+先看 `attention_required`。`observations_match` 同时比较有序观察列表和被抑制的复核项，`caller_checks_match` 比较尚未确认的调用方记录。两者都一致时 `observations_and_callers_match` 为真，仍可能有共同的待办。只有补丁时，这三个比较值均为空。
 
 每遍有未解析差异块时，目录下会多出一份纳入校验的 `gaps.json`。`REVIEW.md` 每遍预览前 12 条，并链接完整清单。用文件序号、差异块序号和新旧行号对照两端源码，再按观察编号查看相应的 `report.json`。整文件合并多处编辑时，同一条记录可以有多个观察编号。
 

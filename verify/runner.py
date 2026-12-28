@@ -1,14 +1,13 @@
 """Untrusted inputs stay in environment variables. Only fixed output fields enter the logs."""
 import json
 import os
-import subprocess
 from pathlib import Path
 import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from action_runner import resolve_workspace_file
+from biostat_audit.repository import policy_blob, resolve_commit
 from biostat_audit.patch import parse as parse_patch
 from biostat_audit.reporting import as_json, write_new
 from biostat_audit.sarif import sarif
@@ -26,24 +25,17 @@ def run(env):
     if any(c in str(parent) for c in "\r\n"):
         raise ValueError("Invalid directory")
     root = parent / "run"
+    base = resolve_commit(workspace, env["BSA_BASE"])
     flags = ["--repo=" + str(workspace)]
     if env.get("BSA_PRESET"):
         flags.append("--preset=" + env["BSA_PRESET"])
     if env.get("BSA_POLICY"):
         # Trust boundary: policy bytes come from the base revision, never
         # from the pull-request head workspace.
-        name = Path(env["BSA_POLICY"])
-        if name.is_absolute() or ".." in name.parts:
-            raise ValueError("Expected relative policy")
-        blob = subprocess.run(
-            ["git", "-C", str(workspace), "show", f"{env['BSA_BASE']}:{env['BSA_POLICY']}"],
-            capture_output=True, timeout=30)
-        if blob.returncode != 0:
-            raise ValueError("Policy file not found at the base revision")
         policy_path = parent / "base-policy.json"
-        policy_path.write_bytes(blob.stdout)
+        write_new(policy_path, policy_blob(workspace, base, env["BSA_POLICY"]))
         flags.append("--policy=" + str(policy_path))
-    first, code = execute(flags + ["--base=" + env["BSA_BASE"], "--head=" + env.get("BSA_HEAD", "HEAD"),
+    first, code = execute(flags + ["--base=" + base, "--head=" + env.get("BSA_HEAD", "HEAD"),
                                    "--out", str(root)])
     if code == 2:
         print("::error::Biostat verification stopped. " + first["message"])

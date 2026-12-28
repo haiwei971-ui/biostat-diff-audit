@@ -95,7 +95,8 @@ def decision(reports):
         for key in ("base_commit", "head_commit"):
             require(first["comparison"][key] == whole["comparison"][key], "different_commits")
         require(whole["comparison"]["whole_file"] is True and whole["context_mode"] == "strict")
-        agreement = first["observations"] == whole["observations"]
+        agreement = (first["observations"] == whole["observations"]
+                     and first.get("suppressed", []) == whole.get("suppressed", []))
 
         caller_match = caller_context.callers(first) == caller_context.callers(whole)
     actions = []
@@ -148,6 +149,10 @@ def handoff(receipt, bundles):
         lines.append(f"| [{name}]({name}/report.html) | {item['review']} | {item['context']} | "
                      f"{item['unverified_callers']} | {item['parsed_hunks']}/{item['hunks']} | "
                      f"[Open QC]({name}/qc.md) |")
+    for name, item in receipt["passes"].items():
+        if "suppressed" in item:
+            lines.extend(["", f"**{name}** · Suppressed findings {item['suppressed']} · "
+                          f"Expired waivers {item['expired_waivers']}. See the private JSON report."])
     if "caller_replay" in receipt:
         summary = receipt["caller_replay"]
         agreement = "match" if summary["observations_and_callers_match"] else "differ"
@@ -242,12 +247,16 @@ def handoff_html(receipt, bundles):
     for name, item in receipt["passes"].items():
         kind = ("review" if item["review"] else "context"
                 if item["context"] or item["parsed_hunks"] < item["hunks"] else "caller")
+        policy_note = ""
+        if "suppressed" in item:
+            policy_note = (f'<p class="warn">Suppressed findings · {item["suppressed"]} '
+                           f'&nbsp; Expired waivers · {item["expired_waivers"]}</p>')
         parts.append(
             f'<article class="{kind}"><div class="row">'
             f'<span class="tag">{esc(name)} · {esc(item["status"])}</span>'
             f'<span class="location">Parsed {esc(item["parsed_hunks"])}/{esc(item["hunks"])}</span></div>'
             f'<h3>Review {esc(item["review"])} · Context {esc(item["context"])} · '
-            f'Caller checks {esc(item["unverified_callers"])}</h3>'
+            f'Caller checks {esc(item["unverified_callers"])}</h3>{policy_note}'
             f'<p><a href="{esc(name)}/report.html">Open HTML report</a> · '
             f'<a href="{esc(name)}/qc.md">Open QC checklist</a> · '
             f'<a href="{esc(name)}/report.json">JSON</a> · '
@@ -387,6 +396,8 @@ def plan(inputs, *, preset=None, policy=None, created=None, blob_reader=None):
                           patch_sha256=report["patch_sha256"], policy_sha256=report["policy_sha256"],
                           gap_directions=dict(Counter(row["direction"] for row in gaps)),
                           manifest_sha256=digest(files["SHA256SUMS"]))
+        if report.get("suppressed") or report.get("expired_waivers"):
+            info[name].update(suppressed=len(report["suppressed"]), expired_waivers=len(report["expired_waivers"]))
     receipt = dict(schema="biostat-verification/2", version=__version__, created_utc=created,
                    scope="git_pair" if "whole" in inputs else "patch_only", preset=preset,
                    passes=info, **state)
@@ -396,6 +407,7 @@ def plan(inputs, *, preset=None, policy=None, created=None, blob_reader=None):
         for key in ("base_commit", "head_commit"):
             receipt[key] = reports["primary"]["comparison"][key]
     receipt["review_sha256"] = digest(handoff(receipt, bundles))
+    receipt["review_html_sha256"] = digest(handoff_html(receipt, bundles))
     return receipt, bundles
 
 
@@ -425,6 +437,8 @@ def read_receipt(root, pin):
         require(isinstance(created, str) and created.endswith("+00:00")
                 and datetime.strptime(created, "%Y-%m-%dT%H:%M:%S%z").isoformat() == created,
                 "receipt_invalid")
+        if record.get("schema") == "biostat-verification/2" and "version" in record:
+            require("review_html_sha256" in record, "previous_verifier")
         return raw, created
     except VerificationError:
         raise

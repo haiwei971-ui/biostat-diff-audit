@@ -28,6 +28,7 @@ MESSAGES = {
     "analysis": "Check the patch format, coverage limits and policy. No verified result is available.",
     "contract_failed": "Scanner or report consistency checks failed. Preserve the input for investigation.",
     "previous_caller_format": "Use the original trusted revision for this older caller receipt. Keep both runs separate.",
+    "previous_verifier": "Receipt lacks the HTML digest. Check with the original trusted revision or start a separate run.",
     "previous_schema": "Use the original trusted verifier revision to replay this v1 receipt. Keep the original intact.",
     "receipt_invalid": "Keep the original directory. Recover the original receipt separately or start a new run.",
     "receipt_digest": "The receipt differs from the independent digest. Stop and inspect its provenance.",
@@ -124,11 +125,6 @@ def execute(argv):
             require(original == expected, "replay_mismatch")
             stage = "unsafe_layout"
             damaged = discrepancies(args.check, receipt, bundles)
-            legacy = damaged == ["REVIEW.html"] and not (args.check / "REVIEW.html").exists()
-            if legacy:
-                # Pre-0.2.0 bundles predate REVIEW.html. That is a format
-                # migration, not damage: verify the rest and say so.
-                damaged = []
             if damaged and not args.repair_to:
                 return failure("damaged", damaged)
             operation = "verified"
@@ -145,11 +141,6 @@ def execute(argv):
                       receipt_sha256=digest(expected), **receipt)
         if damaged:
             result["original_differences"] = damaged
-        if args.check and legacy:
-            result["legacy_bundle"] = ("Bundle predates REVIEW.html (added in 0.2.0). "
-                                       "All other files verified. Use --repair-to with the "
-                                       "receipt digest to rebuild a current-format copy; "
-                                       "keep the original intact.")
         return result, int(receipt["attention_required"])
     except VerificationError as exc:
         return failure(str(exc))

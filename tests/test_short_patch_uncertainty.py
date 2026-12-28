@@ -4,7 +4,8 @@ import unittest
 from biostat_audit import audit, r_options
 from biostat_audit.r_peers import words
 from evaluation.blind1000 import snapshot
-from evaluation.paired14 import POLICY, STRICT, compare, summary
+from evaluation.paired14 import compare, summary
+from evaluation.verify_evidence import POLICY, STRICT
 from tests.test_cut_recovery import hunks
 from tests.test_r_edges import patch
 

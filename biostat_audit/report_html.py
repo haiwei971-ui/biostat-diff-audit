@@ -97,6 +97,8 @@ def html_report(report):
         title = "Changes need review"
     elif report["attention_required"]:
         title = "Context needs review"
+    elif report.get("suppressed"):
+        title = "No open findings after suppression"
     else:
         title = "No flagged changes"
     parts = [
@@ -116,6 +118,10 @@ def html_report(report):
                            (f'{report["parsed_hunks"]}/{report["hunks"]}', "Parsed hunks")):
         parts.append(f'<div><b>{esc(value)}</b><span>{caption}</span></div>')
     parts.append('</div></section>')
+    if report.get("suppressed") or report.get("expired_waivers"):
+        parts.append(f'<p class="warn">Suppressed findings · {len(report.get("suppressed", []))} '
+                     f'&nbsp; Expired waivers · {len(report.get("expired_waivers", []))}. '
+                     'See the private JSON report for details.</p>')
     if missing:
         parts.append(f'<p class="warn"><strong>Unparsed hunks · {missing}</strong> &nbsp;'
                      'Inspect both complete revisions before drawing a conclusion.</p>')

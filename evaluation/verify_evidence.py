@@ -1,5 +1,6 @@
 """Exercise Git evidence creation and pinned replay on the existing development cohort."""
 import argparse
+import hashlib
 from collections import Counter
 import json
 import os
@@ -8,10 +9,18 @@ import subprocess
 import sys
 import tempfile
 
+from biostat_audit import audit
+from biostat_audit.audit import RULESET
 from biostat_audit.patch import parse
 from biostat_audit.repository import diff_commits
 from biostat_audit.verify import execute
 from .blind1000 import LOCK, checked, manifest
+
+
+# Current policy pins are independent of the archived paired-14 run.
+POLICY = "3db0f9514cf3a24555412941591fde869c0f992ed28afdbdf53e929adcf17810"
+STRICT = "73b6a64d184ab127369be71eef6132fa6df43447b909773403e2f3101d2f58b4"
+RECORD = "verify-experimental-4.json"
 
 
 def measure(repo, before, after, git):
@@ -86,9 +95,42 @@ def measure(repo, before, after, git):
         return counts
 
 
+def short_pair(case, raw, full, totals, observations):
+    short = audit(raw, preset="cdisc")
+    whole = audit(full, preset="cdisc", strict_context=True)
+    if (short["policy_sha256"], whole["policy_sha256"]) != (POLICY, STRICT):
+        raise ValueError("Unexpected replay policy")
+    # Compare the original three-line patch separately from Git -W.
+    # Bind order, positions, questions, identities and duplicate counts.
+    if any(r["reviewer_decision"] is not None for r in (short, whole)):
+        raise ValueError("Unexpected reviewer decision")
+    observations.update(json.dumps([case["id"], short["observations"], whole["observations"]],
+                                   sort_keys=True, separators=(",", ":")).encode() + b"\n")
+    totals.update(short_hunks=short["hunks"], short_parsed=short["parsed_hunks"],
+                  short_attention=int(short["attention_required"]), short_callers=short["unverified_callers"],
+                  short_observations_match=int(short["observations"] == whole["observations"]),
+                  whole_attention=int(whole["attention_required"]),
+                  whole_review_rows=sum(o["status"] == "review" for o in whole["observations"]),
+                  whole_context_rows=sum(o["status"] == "needs_context" for o in whole["observations"]))
+    totals["short_pairs_with_callers"] += int(bool(short["unverified_callers"]))
+
+
+def previous_cohort(cache):
+    from .blind500 import LOCK as previous_lock, checked_inputs, manifest as previous_manifest
+    cases = previous_manifest()
+    totals = Counter()
+    observations = hashlib.sha256()
+    for case, _, raw, full in checked_inputs(cache, cases):
+        short_pair(case, raw, full, totals, observations)
+    return dict(manifest_sha256=previous_lock, pairs=len(cases), totals=dict(totals),
+                ruleset=RULESET, policy_sha256=POLICY, strict_policy_sha256=STRICT,
+                observations_sha256=observations.hexdigest())
+
+
 def replay(cache):
     cases = manifest()
     totals = Counter(stopped=0)
+    observations = hashlib.sha256()
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="Replay",
                GIT_COMMITTER_NAME="Replay", GIT_AUTHOR_EMAIL="replay@example.invalid",
@@ -99,28 +141,34 @@ def replay(cache):
                                   capture_output=True, check=True, timeout=30).stdout.strip().decode("ascii")
 
         git("init", "-q", "--template=")
-        for case, _, _, _ in checked(cache, cases):
+        for case, _, raw, full in checked(cache, cases):
+            short_pair(case, raw, full, totals, observations)
             before, after = ((cache / (case["sha"] + ext)).read_bytes() for ext in (".before", ".source"))
             totals.update(measure(repo, before, after, git))
         if totals["verified"] + totals["stopped"] != len(cases):
             raise ValueError("Unexpected denominator")
-        return dict(git=git("--version"), manifest_sha256=LOCK, pairs=len(cases), totals=dict(totals))
+        return dict(git=git("--version"), manifest_sha256=LOCK, pairs=len(cases), totals=dict(totals),
+                    ruleset=RULESET, policy_sha256=POLICY, strict_policy_sha256=STRICT,
+                    observations_sha256=observations.hexdigest())
 
 
 def accept(stats):
-    """Require new results and preserve the comparable pre-restoration baseline."""
-    baseline = json.loads(Path(__file__).with_name("verify-evidence.json").read_bytes())
-    expected = json.loads(Path(__file__).with_name("verify-caller-replay.json").read_bytes())
-    if stats != expected:
+    """Pin the current rule generation and retain historical coverage and caller checks."""
+    prior = json.loads(Path(__file__).with_name("verify-caller-replay.json").read_bytes())
+    expected = json.loads(Path(__file__).with_name(RECORD).read_bytes())
+    if stats != expected or any(stats[k] != prior[k] for k in ("git", "manifest_sha256", "pairs")):
         return False
     totals = stats["totals"]
-    # "check_callers" was the number of pairs requiring caller work before
-    # replay. A restored case keeps a separate semantic review action.
-    for key, value in baseline["totals"].items():
-        if key != "check_callers" and totals.get(key) != value:
-            return False
-    return (all(stats[k] == baseline[k] for k in ("git", "manifest_sha256", "pairs"))
-            and baseline["totals"]["check_callers"] == stats["pairs"] - totals["caller_checks_match"]
+    invariant = ("primary_hunks", "primary_parsed", "primary_gap_base_only", "primary_gap_head_only",
+                 "whole_gap_base_only", "whole_gap_head_only", "caller_checks_match", "caller_tasks",
+                 "remaining_callers", "restored_callers", "local_windows", "whole_windows")
+    return (stats["manifest_sha256"] == LOCK and stats["ruleset"] == RULESET
+            and stats["policy_sha256"] == POLICY and stats["strict_policy_sha256"] == STRICT
+            and all(totals[k] == prior["totals"][k] for k in invariant)
+            and totals["stopped"] == 0
+            and all(totals[k] == stats["pairs"] for k in (
+                "verified", "short_observations_match", "observations_match",
+                "caller_checks_match_after_replay", "observations_and_callers_match_after_replay"))
             and totals["caller_tasks"] == totals["remaining_callers"] + totals["restored_callers"]
             and totals["restored_callers"] == totals["local_windows"] + totals["whole_windows"])
 
@@ -129,9 +177,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
     parser.add_argument("--check", action="store_true", help="Require the recorded Git version and exact aggregate results")
+    parser.add_argument("--previous", type=Path, help="Also run the separate 500-case short-patch comparison")
     args = parser.parse_args(argv)
     stats = replay(args.cache)
-    print(json.dumps(stats, indent=2, sort_keys=True))
+    if args.previous:
+        prior = previous_cohort(args.previous)
+        print(json.dumps({"previous": prior, "current": stats}, indent=2, sort_keys=True))
+        if (prior["totals"]["short_observations_match"] != prior["pairs"]
+                or args.check and prior != json.loads(Path(__file__).with_name("verify-experimental-4-500.json").read_bytes())):
+            print("Previous-cohort replay drift", file=sys.stderr)
+            return 1
+    else:
+        print(json.dumps(stats, indent=2, sort_keys=True))
     if stats["totals"]["stopped"] or stats["totals"].get("verified") != stats["pairs"]:
         return 1
     if args.check and not accept(stats):

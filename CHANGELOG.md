@@ -3,6 +3,14 @@
 All notable changes to `biostat-diff-audit` are documented here.
 The tool is advisory only and does not establish GxP compliance or automated approval.
 
+## Unreleased · experimental-4
+
+- Bind reviewed findings to their file and change, count duplicates, reject v1 baselines and prevent temporary waivers from becoming permanent exceptions. Preserve coverage and caller ownership when filtering observations.
+- Pair R assertion changes within their edit and test. Surface removed checks and joins even when another call changes elsewhere. Resolve summary arguments using named and positional binding.
+- Include the HTML digest in new receipts. A missing current HTML handoff requires verified recovery. Keep older receipts with their original trusted verifier.
+- Read Action policy from a regular file in the resolved base tree with a 65,536-byte limit. Verify both Actions with different base, head and workspace contents.
+- Score sparse labels explicitly and prioritize review findings regardless of order. Add independent aggregate files for the current [1,000 and 500 development cases](docs/verification-replay.md).
+
 ## v0.2.0 · 2026-12-28
 
 ### Adoption, trust boundary and rule coverage
@@ -12,8 +20,7 @@ The tool is advisory only and does not establish GxP compliance or automated app
 - GitHub Actions now read the `policy` file from the **base revision**
   (`git show <base>:<path>`), never from the pull-request head, so an author
   cannot weaken their own review in the same change. Patch mode warns that
-  the workspace policy must come from a trusted checkout. Example workflows
-  pin the current tested commit.
+  the workspace policy must come from a trusted checkout.
 - Waivers and baselines: policy JSON accepts `waivers` (rule + path and/or
   fingerprint + reason + expiry; expired waivers stop applying and are
   reported). `--write-baseline` records observation fingerprints and
@@ -29,9 +36,8 @@ The tool is advisory only and does not establish GxP compliance or automated app
   equality assertion, selection/time-window predicate or join is flagged;
   removing an explicit tolerance so the default applies is review.
 - Evidence bundles: `REVIEW.html` joined the bundle in this release.
-  `--check` on a pre-0.2.0 bundle that only lacks `REVIEW.html` now reports
-  a legacy-format migration hint instead of damage; use `--repair-to` with
-  the receipt digest to rebuild a current-format copy and keep the original.
+  The original compatibility check could misclassify missing HTML.
+  See the unreleased fix and [receipt guidance](docs/verification.md#keep-older-receipts-reproducible).
 - Packaging: `.pre-commit-hooks.yaml`, Action `branding`, `CONTRIBUTING.md`,
   `SECURITY.md`, issue templates, Python 3.11/3.12/3.13 CI matrix, test
   files renamed by topic, README quickstart with the replay diary moved to

@@ -11,7 +11,7 @@ from .patch import InvalidDiff, LIMIT, parse as parse_patch
 from .reporting import as_json, summary, write_bundle
 from .report_html import html_report
 from .policy import load_policy
-from .waivers import baseline_document, load_baseline
+from .waivers import BASELINE_LIMIT, baseline_document, load_baseline
 from .repository import diff_commits
 from .qc import checklist
 from .sarif import sarif
@@ -106,7 +106,8 @@ ERRORS = {
     "patch_digest": "Patch SHA-256 mismatch or invalid digest. Verify the exact bytes against the trusted original.",
     "patch_format": "Regenerate a UTF-8 unified diff. Check headers, hunk counts, file names and line limits.",
     "source": "Check the target R file, its SHA-256 and alignment with every hunk of one modified file.",
-    "policy": "Check the UTF-8 JSON policy, scope names and overrides. Policy files are limited to 65,536 bytes.",
+    "policy": "Check JSON scope and waivers. Use current 64-character fingerprints. Limit 65,536 bytes.",
+    "baseline": "Use a trusted biostat-baseline/2 within 1 MiB. Re-review older findings. Read and write separately.",
     "analysis": "Review failed. Check the patch and retry with smaller complete file changes.",
     "sarif_paths": "Use repository-relative paths without traversal or omit --sarif-paths.",
     "report_dir": "Choose a new report directory under an existing writable parent and check free space.",
@@ -197,6 +198,9 @@ def _run():
                         columns=args.analysis_column, filters=args.filter_name, windows=args.window_name)
         merged = {**policy_file, **{k: v for k, v in supplied.items() if v is not None}}
         if args.baseline is not None:
+            stage = "baseline"
+            if args.write_baseline is not None:
+                raise ValueError("Conflicting baseline modes")
             merged["baseline"] = load_baseline(args.baseline)
         stage = "source" if image is not None else "policy" if merged else "analysis"
         report = audit(raw, strict_context=args.strict_context or args.whole_file,
@@ -222,11 +226,14 @@ def _run():
         else:
             output = markdown(report)
         if args.write_baseline is not None:
-            stage = "report_dir"
+            stage = "baseline"
             from .reporting import write_new
-            write_new(args.write_baseline,
-                      (as_json(baseline_document(report["observations"] +
-                                               report.get("suppressed", []))) + "\n").encode("utf-8"))
+            # Do not silently promote a temporary waiver to permanent acceptance.
+            data = (as_json(baseline_document(report["observations"])) + "\n").encode()
+            if len(data) > BASELINE_LIMIT:
+                raise ValueError("Baseline exceeds size limit")
+            stage = "report_dir"
+            write_new(args.write_baseline, data)
         if args.report_dir:
             stage = "report_dir"
             write_bundle(args.report_dir, report, markdown(report), document)

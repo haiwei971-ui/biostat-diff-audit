@@ -91,7 +91,7 @@ def tokenize(source):
     return tokens, match
 
 
-def arguments(words, start, end, pairs):
+def arguments(words, start, end, pairs, *, keep_missing=False):
     args, named = [], {}
     i = left = start
     while i <= end:
@@ -101,7 +101,8 @@ def arguments(words, start, end, pairs):
                 if value[0] in named:
                     raise SyntaxError("duplicate named argument")
                 named[value[0]] = value[2:]
-            elif value:
+            elif value or (keep_missing and i < end):
+                # An omitted positional argument still occupies a formal.
                 args.append(value)
             left = i + 1
         i = pairs.get(i, i) + 1
@@ -347,10 +348,11 @@ def pipe_step_span(words, close_to_open, end_idx):
     return left, end_idx + 1
 
 
-def test_titles(source):
+def test_titles(source, *, positions=False):
     """Count literal, complete test blocks for cross-suite movement checks."""
     tokens, pairs = tokenize(source)
     w = [t.text for t in tokens]
+    breaks = [i for i, c in enumerate(source) if c == "\n"] if positions else []
     for i, name in enumerate(w):
         if name not in ("test_that", "test_with_dir") or w[i+1:i+2] != ["("]:
             continue
@@ -358,7 +360,8 @@ def test_titles(source):
             continue
         if (w[i+3:i+5] == [",", "{"] and text_literal(w[i+2:i+3])
                 and pairs.get(i+4) == pairs[i+1]-1):
-            yield (name, w[i+2]) if name == "test_with_dir" else (w[i+2],)
+            title = (name, w[i+2]) if name == "test_with_dir" else (w[i+2],)
+            yield (title, bisect_right(breaks, tokens[i+2].start)) if positions else title
 
 
 def literal_call(step):
@@ -500,7 +503,7 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
         if prev in ("$", "@", ":::"):
             continue
         package = words[i-2] if prev == "::" and i >= 2 else ""
-        args, named = arguments(words, i+2, end, pairs)
+        args, named = arguments(words, i+2, end, pairs, keep_missing=name in SUMMARIES)
         call_start = i-2 if package else i
         expression_start = call_start
         chain_start = call_start
@@ -625,7 +628,15 @@ def extract(source, first, filters, windows, preset=None, denominators=("denom",
             add(rule, (name, obj), value if obj else None)
         elif name in SUMMARIES and package in ("", "base", "stats"):
             obj = get("x", 0)
-            flag = get("na.rm", 2 if name == "mean" else 1)
+            # Exact names bind before positional arguments. In the
+            # Summary group, na.rm follows ... and must be named.
+            flag = named.get("na.rm")
+            if flag is None and name not in ("sum", "min", "max"):
+                preceding = {"mean": "trim", "quantile": "probs", "var": "y"}.get(name)
+                pos = int("x" not in named) + int(bool(preceding) and preceding not in named)
+                flag = get("na.rm", pos)
+                if preceding and any(preceding.startswith(k) and k != preceding for k in named):
+                    flag = ()
             value = {None: False, ("FALSE",): False, ("TRUE",): True}.get(flag)
             if not obj or "..." in words[i+2:end] or any(k.startswith("na.") and k != "na.rm" for k in named):
                 value = None

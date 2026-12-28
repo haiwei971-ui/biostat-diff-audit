@@ -9,10 +9,10 @@ from itertools import groupby
 from . import (fragments, patch, presets, python_rules, r_context, r_cuts, r_diagnostics, r_guards,
                r_linked, r_local, r_options, r_peers, r_rules, r_structural, r_windows)
 from .model import QUESTIONS, path_value, protected
-from .waivers import apply_suppression
+from .waivers import apply_suppression, identity
 
 RECOVERY = "paired-14"
-RULESET = "experimental-3"
+RULESET = "experimental-4"
 RULES = tuple(k for k in QUESTIONS if k.startswith("BSA-"))
 CONTEXT = "needs_context"
 REVIEW = "review"
@@ -82,7 +82,7 @@ def compare(rule, old, new, roots):
         changes = [(k, x, y) for k, x, y in pairs if x != y]
         if any("default" in (x, y) for k, x, y in changes):
             if all(y == "default" and x != "default" for k, x, y in changes):
-                return REVIEW, "Explicit tolerance removed; the looser default now applies"
+                return REVIEW, "Explicit tolerance removed. Confirm the effective default"
             return CONTEXT, "Effective default tolerance requires version context"
         if any(y > x for k, x, y in changes):
             if any(y < x for k, x, y in changes):
@@ -147,6 +147,14 @@ def match(before, after, hunk):
                 if idx == len(edits) or edits[idx] != item.call_line:
                     ordinal = item.call_line - first - idx
                     found[item.rule, item.key, ordinal, item.literal_source].append(id(item))
+            # An unchanged opening line anchors a multiline default
+            # assertion even when a separate edit renamed its test.
+            # This never supplies a missing or explicit tolerance.
+            if item.rule == "BSA-03" and item.value == "default" and item.start < item.end:
+                idx = bisect_left(edits, item.start)
+                if idx == len(edits) or edits[idx] != item.start:
+                    ordinal = item.start - first - idx
+                    found[item.rule, "default-opening", ordinal, item.end-item.start].append(id(item))
             join = item.rule == "BSA-13" and item.start == item.end
             local = (getattr(hunk, "language", None) == "r" and
                      item.rule in ("BSA-01", "BSA-10", "BSA-11", "BSA-14"))
@@ -193,6 +201,68 @@ def match(before, after, hunk):
                 yield None, new, False
     left = grouped(f for f in before if id(f) not in kept)
     right = grouped(f for f in after if id(f) not in kept)
+    def edit_block(item, first, edits):
+        pos = bisect_left(edits, item.start)
+        return edits[pos] - first - pos
+
+    # Competing replacement sites are local to a contiguous edit. A call
+    # already paired by value/operands cannot also account for a deletion.
+    def suites(facts):
+        # A renamed test may move across several edit blocks. Only
+        # recognize a unique, identical sequence of default assertions.
+        groups = defaultdict(list)
+        for f in facts:
+            if f.rule == "BSA-03" and len(f.key) == 3 and f.key[0]:
+                groups[f.key[0]].append(f)
+        signatures = defaultdict(list)
+        for scope, calls in groups.items():
+            if all(f.value == "default" for f in calls):
+                signatures[tuple(f.key[1:] for f in calls)].append(scope)
+        return groups, signatures
+
+    old_groups, prev_suites = suites(before)
+    new_groups, next_suites = suites(after)
+    def title_edits(body, first, edits):
+        out = defaultdict(list)
+        try:
+            for title, offset in r_rules.test_titles(body, positions=True):
+                i = bisect_left(edits, first + offset)
+                block = offset - i if i < len(edits) and edits[i] == first + offset else None
+                out[(title,)].append(block)
+        except SyntaxError:
+            # Git -W can start at the closing brace of a previous test.
+            # Reuse the checked transition grammar for visible headers.
+            try:
+                side = r_structural.side(body, first, edits)
+                out.clear()
+                for k in r_structural.test_headers(side):
+                    offset = body.count("\n", 0, side.tokens[k+2].start)
+                    i = bisect_left(edits, first + offset)
+                    block = offset - i if i < len(edits) and edits[i] == first + offset else None
+                    out[((side.words[k+2],),)].append(block)
+            except (SyntaxError, ValueError, KeyError, IndexError):
+                return {}
+        return out
+
+    renamed = set()
+    moved_to = set()
+    titles = None
+    for signature, sources in prev_suites.items():
+        targets = next_suites.get(signature, [])
+        if (len(sources) == len(targets) == 1 and sources[0] not in new_groups
+                and targets[0] not in old_groups):
+            if titles is None:
+                titles = (title_edits(hunk.old, hunk.old_start, removed),
+                          title_edits(hunk.new, hunk.new_start, added))
+            blocks = titles[0].get(sources[0], [])
+            if len(blocks) == 1 and blocks[0] is not None and blocks == titles[1].get(targets[0]):
+                renamed.add(sources[0])
+                moved_to.add(targets[0])
+
+    replacements = defaultdict(deque)
+    operands = defaultdict(deque)
+    used = set()
+    removals = []
     for key in dict.fromkeys([*right, *left]):
         candidates = right[key]
         pool = left[key]
@@ -223,26 +293,55 @@ def match(before, after, hunk):
             else:
                 unmatched.append(item)
         remainder = [v for v in pool if id(v) not in consumed]
-        if not unmatched and key[0] in ("BSA-03", "BSA-07", "BSA-13", "predicate",
-                                        "BSA-17", "BSA-18", "BSA-19"):
-            # An edited/moved call of the same rule on added lines is a
-            # change, not a deletion; only flag pure removals.
-            added_rules = {f.rule for f in after if touches(f, added)}
+        # With a surviving duplicate, a different edit elsewhere cannot
+        # be assigned the deleted site's tolerance merely by operand key.
+        if (key[0] == "BSA-03" and consumed and len(remainder) == len(unmatched) == 1
+                and touches(remainder[0], removed) and touches(unmatched[0], added)
+                and edit_block(remainder[0], hunk.old_start, removed)
+                != edit_block(unmatched[0], hunk.new_start, added)):
+            removals.append(remainder[0])
+            remainder = []
+        if key[0] == "BSA-03" and not remainder:
+            for item in unmatched:
+                if touches(item, added):
+                    block = edit_block(item, hunk.new_start, added)
+                    if len(item.key) == 3 and item.key[0] not in moved_to:
+                        replacements[block, item.key[0]].append(id(item))
+                        operands[block, item.key[1:]].append(id(item))
+        if not unmatched and key[0] in ("BSA-03", "BSA-13", "predicate"):
+            removals.extend(item for item in remainder if touches(item, removed))
+        elif not unmatched and key[0] in ("BSA-07", "BSA-17", "BSA-18", "BSA-19"):
             for item in remainder:
-                if touches(item, removed) and not (
-                        item.rule in ("BSA-03", "BSA-11", "BSA-13", "BSA-14")
-                        and item.rule in added_rules):
+                if touches(item, removed):
                     yield item, None, False
         for item in unmatched:
             ambiguous = len(remainder) > 1 or (bool(remainder) and len(unmatched) > 1)
             prior = remainder[0] if len(remainder) == 1 and not ambiguous else None
             yield prior, item, ambiguous
 
+    for item in removals:
+        if item.rule == "BSA-03" and len(item.key) == 3:
+            if item.key[0] in renamed:
+                continue
+            block = edit_block(item, hunk.old_start, removed)
+            # A change of operands is local to this test. Across test
+            # titles, only the same operands can be a replacement.
+            for queue in (operands[block, item.key[1:]], replacements[block, item.key[0]]):
+                while queue and queue[0] in used:
+                    queue.popleft()
+                if queue:
+                    used.add(queue.popleft())
+                    break
+            else:
+                yield item, None, False
+            continue
+        yield item, None, False
+
 
 def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filters=None, windows=None,
           strict_context=False, preset=None, after_image=None, after_sha256=None,
           waivers=(), baseline=(), _today=None, _unparsed=None,
-          _observation_hunks=None):
+          _observation_hunks=None, _source_label=None):
     assisted = after_image is not None or after_sha256 is not None
     if assisted and strict_context:
         raise ValueError("Lookbehind requires default patch mode")
@@ -268,12 +367,13 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                   denominators=denominators, columns=columns, filters=filters, windows=windows)
     policy["analysis_revision"] = "r-test-scopes-2"
     policy["diagnostics"] = "r-delimiter-3"
-    policy["matching"] = "unchanged-first-4"
+    policy["matching"] = "unchanged-first-5"
     if preset:
         policy["preset"] = preset
     if waivers:
         policy["waivers"] = [dict(rule=w["rule"], path=w["path"], fingerprint=w["fingerprint"],
-                                  expires=w["expires"]) for w in waivers]
+                                  expires=w["expires"], reason_sha256=hashlib.sha256(
+                                      w["reason"].encode()).hexdigest()) for w in waivers]
     if baseline:
         policy["baseline_fingerprints"] = sorted(baseline)
     if not strict_context:
@@ -372,31 +472,36 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
 
     seen_files = set()
     labels = {}
+    owners = {}
     file_offset = 0
     for hunk, part in files():
         record["files"] = hunk.file_id
         if hunk.file_id not in seen_files:
             file_offset = record["hunks"]
             seen_files.add(hunk.file_id)
-            labels[hunk.file_id] = hunk.label
+            labels[hunk.file_id] = _source_label or hunk.label
             record["file_digests"].append(dict(
                 file_index=hunk.file_id,
                 path_sha256=hashlib.sha256(hunk.label.encode("utf-8")).hexdigest(),
             ))
         record["hunks"] += 1
 
+        source_lines = None
+        prior = current = None
+
         def emit(rule, state, reason, line, old_line=None):
-            # Private verification index, kept out of the original advisory report.
-            if _observation_hunks is not None:
-                _observation_hunks.append(record["hunks"])
-            if _unparsed is not None and part is None:
-                _unparsed.setdefault(record["hunks"], []).append(len(record["observations"]) + 1)
+            nonlocal source_lines
             priority = "medium" if rule in ("BSA-02", "BSA-07", "BSA-08") else "high"
-            record["observations"].append(dict(
-                priority=priority if state == REVIEW else "unassessed",
-                rule=rule, status=state, file_index=hunk.file_id, old_line=old_line, new_line=line,
-                summary=reason, question=QUESTIONS[rule],
-            ))
+            row = dict(priority=priority if state == REVIEW else "unassessed",
+                       rule=rule, status=state, file_index=hunk.file_id, old_line=old_line, new_line=line,
+                       summary=reason, question=QUESTIONS[rule])
+            if state == REVIEW:
+                if source_lines is None:
+                    source_lines = ((hunk.old_start, hunk.old.split("\n")), (hunk.new_start, hunk.new.split("\n")))
+                row["fingerprint"] = identity(labels[hunk.file_id], row, prior, current, source_lines)
+            record["observations"].append(row)
+            if _observation_hunks is not None or _unparsed is not None:
+                owners[id(row)] = record["hunks"], part is None
 
         if hunk.language == "non-text":
             emit("coverage", CONTEXT, "Binary or metadata-only file change skipped", None)
@@ -474,7 +579,7 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
                     continue
                 if prior.rule in ("BSA-03", "BSA-11", "BSA-13", "BSA-14"):
                     emit(prior.rule, REVIEW, {
-                        "BSA-03": "Equality assertion deleted; the check no longer runs",
+                        "BSA-03": "Equality assertion removed or replaced. Confirm equivalent coverage",
                         "BSA-11": "Selection predicate deleted; confirm the analysis set",
                         "BSA-13": "Join deleted; confirm row counts and keys downstream",
                         "BSA-14": "Time-window predicate deleted; confirm the window",
@@ -501,6 +606,18 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
             if result:
                 emit(rule, *result, current.call_line or current.start,
                      (prior.call_line or prior.start) if prior else None)
+    # An unpaired join deletion may precede a new join elsewhere in
+    # the file. Present these in source order regardless of hunk splits.
+    joins = defaultdict(list)
+    rows = record["observations"]
+    for slot, row in enumerate(rows):
+        if row["rule"] == "BSA-13":
+            joins[row["file_index"]].append(slot)
+    for slots in joins.values():
+        if any(rows[i]["new_line"] is None for i in slots):
+            ordered = sorted((rows[i] for i in slots), key=lambda r: r["new_line"] or r["old_line"])
+            for i, row in zip(slots, ordered):
+                rows[i] = row
     if grouped_sources:
         record["observations"].sort(key=lambda o: o["rule"] not in r_context.SURVIVAL)
     # Consumers can see an outstanding check even when the rule list is empty.
@@ -512,6 +629,14 @@ def audit(raw, *, roots=None, frames=None, denominators=None, columns=None, filt
         record["observations"] = kept
         record["suppressed"] = suppressed
         record["expired_waivers"] = expired
+    # Index only the final ordered queue. Suppression can remove earlier rows.
+    if _observation_hunks is not None or _unparsed is not None:
+        for index, row in enumerate(record["observations"], 1):
+            owner, missing = owners[id(row)]
+            if _observation_hunks is not None:
+                _observation_hunks.append(owner)
+            if _unparsed is not None and missing:
+                _unparsed.setdefault(owner, []).append(index)
     statuses = {o["status"] for o in record["observations"]}
     record["status"] = REVIEW if REVIEW in statuses else CONTEXT if CONTEXT in statuses else "no_signal"
     record["needs_context"] = CONTEXT in statuses

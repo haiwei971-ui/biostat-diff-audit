@@ -143,6 +143,48 @@ class ActionParityTests(unittest.TestCase):
             self.assertEqual(res.returncode, 2, bad)
             self.assertFalse(bad_out.exists())
 
+    def test_both_actions_pin_base_policy_and_reject_non_regular_entries(self):
+        from action_runner import build
+        from biostat_audit.repository import policy_blob, resolve_commit
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=qc@example.invalid", *args],
+                           cwd=self.work, env=self.env, check=True, capture_output=True)
+
+        git("init", "-q", "--template=")
+        policy = self.work / "policy.json"
+        policy.write_text('{"protected_roots": ["locked_data"]}')
+        (self.work / "large.json").write_bytes(b" " * 65537)
+        (self.work / "link.json").symlink_to(policy.name)
+        program = self.work / "source.R"
+        program.write_text("x <- 1\n")
+        git("add", ".")
+        git("commit", "-qm", "base")
+        program.write_text('write.csv(df, "locked_data/table.csv")\n')
+        policy.write_text("invalid head policy\n")
+        git("add", ".")
+        git("commit", "-qm", "head")
+        policy.write_text("invalid workspace policy\n")
+        base = resolve_commit(self.work, "HEAD~1")
+        for bad in ("link.json", "large.json", "../policy.json", "missing.json", ":policy.json"):
+            with self.assertRaises(ValueError):
+                policy_blob(self.work, base, bad)
+        out = self.root / "out"
+        env = dict(self.env, BSA_BASE="HEAD~1", BSA_HEAD="HEAD", BSA_POLICY=policy.name,
+                   GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(self.root / "summary"))
+        report, _ = build(env)
+        self.assertEqual(report["comparison"]["base_commit"], base)
+        self.assertIn(("BSA-10", "review"), [(o["rule"], o["status"]) for o in report["observations"]])
+        p = subprocess.run([sys.executable, "-I", "-B", ROOT / "verify/runner.py"], env=env,
+                           cwd=self.work, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        values = dict(line.split("=", 1) for line in out.read_text().splitlines())
+        review = Path(values["review-dir"])
+        sealed = json.loads((review / "primary/report.json").read_bytes())
+        self.assertEqual(sealed["comparison"]["base_commit"], base)
+        self.assertEqual(report["observations"], sealed["observations"])
+        self.assertEqual(report["policy_sha256"], sealed["policy_sha256"])
+
     def test_verify_action_policy_sarif_paths_and_review_html(self):
         def git(*args):
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=qc@example.invalid", *args],

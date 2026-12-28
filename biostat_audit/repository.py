@@ -10,7 +10,7 @@ from .patch import LIMIT, LINE_LIMIT
 
 def _git(repo, *args, limit=LIMIT):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1",
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1",
                GIT_ALLOW_PROTOCOL="", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
     cmd = ["git", "--no-pager", "-C", str(repo), "-c", "core.fsmonitor=false",
            "-c", "core.quotePath=true", *args]
@@ -30,21 +30,36 @@ def _git(repo, *args, limit=LIMIT):
             timer.cancel()
 
 
-def diff_commits(repo, base, head="HEAD", *, whole_file=False, unified_only=False):
+def resolve_commit(repo, ref):
     repo = Path(repo).resolve(strict=True)
     if not (repo / ".git").exists():
         raise ValueError("Expected a repository root")
+    if not ref or ref.startswith("-") or any(c.isspace() for c in ref):
+        raise ValueError("Invalid ref")
+    sha = _git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}", limit=128)
+    sha = sha.decode("ascii").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha):
+        raise ValueError("Unresolved commit")
+    return sha
 
-    def resolve(ref):
-        if not ref or ref.startswith("-") or any(c.isspace() for c in ref):
-            raise ValueError("Invalid ref")
-        sha = _git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}", limit=128)
-        sha = sha.decode("ascii").strip()
-        if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha):
-            raise ValueError("Unresolved commit")
-        return sha
 
-    a, b = resolve(base), resolve(head)
+def policy_blob(repo, commit, path):
+    """Only a regular file in this exact base tree can supply Action policy."""
+    from .model import path_value
+    from .policy import POLICY_LIMIT
+    if (not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit)
+            or not path or path_value(path) != path or path == "."):
+        raise ValueError("Invalid policy path or commit")
+    entry = _git(repo, "ls-tree", "-z", "--full-tree", commit, "--", ":(literal)" + path, limit=8192)
+    metadata, _, name = entry.partition(b"\t")
+    if name != path.encode() + b"\0" or not re.fullmatch(rb"100(?:644|755) blob [0-9a-f]{40}(?:[0-9a-f]{24})?", metadata):
+        raise ValueError("Expected a regular policy file at the base commit")
+    return _git(repo, "cat-file", "blob", metadata.split()[-1].decode("ascii"), limit=POLICY_LIMIT)
+
+
+def diff_commits(repo, base, head="HEAD", *, whole_file=False, unified_only=False):
+    repo = Path(repo).resolve(strict=True)
+    a, b = resolve_commit(repo, base), resolve_commit(repo, head)
     # Request at least the parser's entire line budget on either side. If
     # Git could omit any text, the diff already exceeds the input limit.
     if whole_file and unified_only:

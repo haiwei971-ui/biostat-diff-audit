@@ -371,7 +371,21 @@ def classify(i, parts, edits, fields):
         v, right, end = fields(h.new)
         require(tail == end and not left and not right)
         return vectors(u, v, tail, h.heading), ()
-    require(not (set(x+y) & (r_cuts.DANGER - {"conf.level"})))
+    # Summary names can also be argument labels or quoted variables.
+    # Limit the exceptions to these two grammars. A real call, ambiguous
+    # token or extra edit must keep its own evidence or generic prompt.
+    risky = set(x+y) & (r_cuts.DANGER - {"conf.level"})
+    if "filter_join" in a and "{" in y and "}" in y and "%>%" in a:
+        if all(w[j+1:j+2] == ["="] for w in (a, b) for j, t in enumerate(w) if t == "var"):
+            risky.discard("var")
+        require(not risky)
+        injected(a, b)
+        return "injected-call", ()
+    if x[:3] == ["post", "=", "NULL"] and siblings:
+        if all(w[j-3:j] == ["::", "expr", "("] and w[j+1:j+2] == [")"]
+               for w in (a, b) for j, t in enumerate(w) if t == "quantile"):
+            risky.discard("quantile")
+    require(not risky)
     peer = declaration(i, parts, edits)
     if peer:
         return peer
@@ -386,9 +400,6 @@ def classify(i, parts, edits, fields):
         require(x[7:] == ["(", *y[4:5], ")", ")"] and y[:4] == ["cli", "::", "cli_abort", "("]
                 and y[5:] == [")"] and literal(y[4:5]))
         return "diagnostic-call", ()
-    if "filter_join" in a and "{" in y and "}" in y and "%>%" in a:
-        injected(a, b)
-        return "injected-call", ()
     if not x and y[-1:] == [","] and y[1:2] == ["="] and y[3::2] in (["$", ","], ["$", "$", ","]):
         require(r.text_literal(y[:1]) == y[-2] or y[0] == "packages" and y[-2].endswith("packages"))
         require(all(r.field_name([v]) for v in y[2:-1:2]))

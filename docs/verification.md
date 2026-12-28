@@ -65,9 +65,26 @@ The endpoint check runs once per affected file. It scans R delimiters outside su
 
 For example, the observation can point to a changed line in a function signature while the endpoint check identifies the opening parenthesis several lines earlier. Inspect both locations. File-level evidence can be outside a specific hunk. Balanced R delimiters do not guarantee valid R syntax. Neither a direction nor an apparent repair closes the task.
 
+### Reviewed findings and waivers
+
+Start with a private copy of the exact diff and inspect every finding. In scanner JSON, a `review` row has a 64-character `fingerprint` derived from the repository path, rule, status, explanation and available before/after operands, values and source anchors. Testthat assertions, skips and R joins also use site coordinates. Moving these sites can prompt a fresh review. File order alone does not change a fingerprint. This identifier is separate from SARIF tracking.
+
+```bash
+python3 -B -m biostat_audit examples/missing.diff --format json
+# Only after reviewing all visible findings, choose a new private file.
+python3 -B -m biostat_audit examples/missing.diff --write-baseline ../accepted-v2.json
+python3 -B -m biostat_audit examples/missing.diff --baseline ../accepted-v2.json --fail-on attention
+```
+
+The last example suppresses one occurrence. A new file, a changed field or an additional occurrence needs review. The scanner requires `biostat-baseline/2` with a `fingerprints` list, limited to 1 MiB. One entry covers one occurrence. Only visible review rows are written. A temporary waiver is never carried into a baseline. Read and write in separate runs. The two-pass verifier takes a trusted policy file and does not accept scanner baseline flags.
+
+For temporary exceptions, use `--policy` with `waivers`. Each entry needs a `rule`, a nonempty `reason`, an ISO `expires` date and a `path` or `fingerprint`. Supplying both requires both to match. Prefer a fingerprint for a single finding. A path by itself covers all review findings of the rule at that path. Expiry is inclusive through the local calendar day. An expired waiver stops applying even during replay. If policy or effective approvals differ, preserve the original and create a separate run. Keep reasons free of sensitive text because the private JSON report includes them.
+
+Bare lists, v1 baselines and 16-character waiver IDs cannot identify the reviewed change reliably. Re-scan without those exceptions, re-review and create fresh IDs. Keep the original evidence. Never pad or automatically convert old identifiers. Waivers and baselines cannot clear missing evidence or approve a change.
+
 ### Keep older receipts reproducible
 
-The current format is `biostat-verification/2`. Earlier v2 Git bundles with pending callers lack the replay file. If you see `previous_caller_format`, keep the original intact and use [the prior trusted revision](https://github.com/haiwei971-ui/biostat-diff-audit/commit/b122b685e74286e45c9d281cd4fa83b3d576808a) if it produced the receipt. Use a fresh output directory for a new comparison. A v1 receipt stops with `previous_schema`. Replay it using its original trusted verifier revision, such as [the earlier implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/9db3924be667e776a9a9a50116dedf22ae44dcc1). For a new comparison, create a separate v2 directory and retain its digest independently. Keep both originals.
+Current `biostat-verification/2` receipts bind both `REVIEW.md` and `REVIEW.html` to their digests. A missing current HTML file counts as damage. A receipt predating `review_html_sha256` stops with `previous_verifier`. Keep all files and check the original with the trusted checkout that created it. A matching package version alone cannot identify a development checkout. Create a new run separately with `--out`. Recovery via `--repair-to` only rebuilds damaged files for matching receipts. Earlier v2 Git bundles with pending callers can also lack the replay file. If you see `previous_caller_format`, keep the original intact and use [the prior trusted revision](https://github.com/haiwei971-ui/biostat-diff-audit/commit/b122b685e74286e45c9d281cd4fa83b3d576808a) if it produced the receipt. Use a fresh output directory for a new comparison. A v1 receipt stops with `previous_schema`. Replay it using its original trusted verifier revision, such as [the earlier implementation](https://github.com/haiwei971-ui/biostat-diff-audit/commit/9db3924be667e776a9a9a50116dedf22ae44dcc1). For a new comparison, create a separate v2 directory and retain its digest independently. Keep both originals.
 
 ## Recompute and check
 

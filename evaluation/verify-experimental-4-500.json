@@ -1,0 +1,19 @@
+{
+  "manifest_sha256": "5c7e3a4bf913979a195c4b1a7c987fdfead8efa6e275c55c525e1d0738defeec",
+  "observations_sha256": "f6af034b456fb3482140acb0a9326bda7ce5bafd5fa5ddf4a5a21dff1e1fcb0f",
+  "pairs": 500,
+  "policy_sha256": "3db0f9514cf3a24555412941591fde869c0f992ed28afdbdf53e929adcf17810",
+  "ruleset": "experimental-4",
+  "strict_policy_sha256": "73b6a64d184ab127369be71eef6132fa6df43447b909773403e2f3101d2f58b4",
+  "totals": {
+    "short_attention": 97,
+    "short_callers": 62,
+    "short_hunks": 1046,
+    "short_observations_match": 500,
+    "short_pairs_with_callers": 43,
+    "short_parsed": 1046,
+    "whole_attention": 55,
+    "whole_context_rows": 38,
+    "whole_review_rows": 97
+  }
+}
