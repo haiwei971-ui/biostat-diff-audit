@@ -1,0 +1,14 @@
+{
+  "entity": "LOCAL",
+  "org": "PILOT",
+  "system": "EXPORT",
+  "timezone": "UTC",
+  "issuer": "https://issuer.example.invalid",
+  "origin": "https://review.example.invalid",
+  "audience": "procurement-pilot",
+  "directory": "people.example.json",
+  "keys": {
+    "example": "gateway-public.pem"
+  },
+  "logout": "/sso/logout"
+}
