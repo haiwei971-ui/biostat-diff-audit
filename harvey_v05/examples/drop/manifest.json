@@ -1,0 +1,37 @@
+{
+  "schema": "harvey-erp-drop/1",
+  "label": "Demo · SAP 2025",
+  "profile": "sap",
+  "scope": {
+    "entity": "LOCAL",
+    "org": "PILOT",
+    "system": "EXPORT",
+    "timezone": "UTC"
+  },
+  "cutoff": "2025-12-31",
+  "context": {
+    "year": "2025",
+    "price": "PEINH + WRBTR",
+    "tax": "示例净额",
+    "promise": "EINDT",
+    "exceptions": "仅正向收货 101，其他另行核对",
+    "reference": "DEMO-2025"
+  },
+  "control": {
+    "EUR": "610"
+  },
+  "files": {
+    "orders": {
+      "format": "csv",
+      "sha256": "31efdee436776e89068a427be1fcca5a73bbd5734bb47db2b91924918fda42aa"
+    },
+    "receipts": {
+      "format": "csv",
+      "sha256": "423f0c65fe6ab69db6a2ed2daf633ea62a04be965db4af9a7cc37bfc3cdb6991"
+    },
+    "invoices": {
+      "format": "csv",
+      "sha256": "6b82123f1f74a3e1b621bcfbd36b49f2be66b5fd8a89ea654b429ffead9c05b9"
+    }
+  }
+}
