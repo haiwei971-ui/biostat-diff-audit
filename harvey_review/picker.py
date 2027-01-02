@@ -38,7 +38,7 @@ def choose(dialog, message):
 
 def pick(run):
     try:
-        from tkinter import Tk, TclError, filedialog, messagebox
+        from tkinter import Tk, TclError, filedialog, messagebox, simpledialog
     except ImportError:
         print("Tk unavailable. Use --workbook or --orders, --receipts and --invoices.", file=sys.stderr)
         return 2
@@ -50,7 +50,19 @@ def pick(run):
             if not args:
                 print("Import cancelled.", file=sys.stderr)
                 return 2
-            result, rc = run(args)
+            profile = simpledialog.askstring(TITLE, "Export profile · 导出格式  standard / sap / oracle",
+                                             initialvalue="standard")
+            if profile is None:
+                return 2
+            profile = profile.strip().lower()
+            if profile not in ("standard", "sap", "oracle"):
+                messagebox.showerror(TITLE, "Use standard / sap / oracle")
+                return 2
+            cutoff = simpledialog.askstring(TITLE, "Cutoff YYYY-MM-DD · 统计截止日，原表无日期时可留空")
+            if cutoff is None:
+                return 2
+            opts = ["--erp", profile] + (["--as-of", cutoff.strip()] if cutoff.strip() else [])
+            result, rc = run(opts + args)
             print(json.dumps(result, indent=2))
             if rc == 2:
                 messagebox.showerror(TITLE, result.get("message", "Stopped at " + result["stage"]))

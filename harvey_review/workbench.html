@@ -48,11 +48,11 @@ footer{margin:0 0 35px}.empty{padding:25px}.actions{gap:7px}.actions button{min-
 [hidden]{display:none!important}
 @media(max-width:760px){.split{grid-template-columns:1fr}#list{max-height:240px}#detail{padding:16px}.metrics{grid-template-columns:1fr 1fr}.metrics div{border-bottom:1px solid var(--line);padding:10px 13px}.intro{padding:17px 0 10px}.bar small{display:none}#money{padding:12px}th,td{font-size:12px;padding:6px 2px;overflow-wrap:anywhere}table{table-layout:fixed}.fields{grid-template-columns:1fr}input,textarea,select{font-size:16px}.tabs button{padding:8px 10px}}
 </style></head>
-<body><header><div class="bar"><div class="brand"><span class="mark">H</span>Harvey BioStat Review <small>V0.2 · OFFLINE</small></div>
+<body><header><div class="bar"><div class="brand"><span class="mark">H</span>Harvey BioStat Review <small>V0.3 · OFFLINE</small></div>
 <button id="lang">中文</button></div></header>
 <main><noscript>Open review.json or evidence/REVIEW.html if scripting is disabled.</noscript>
 <div class="line intro"><div><h1 id="headline"></h1><p class="sub" id="context"></p></div>
-<div class="actions"><input type="file" hidden id="upload" accept=".json"><button id="load"></button><button class="primary" id="save"></button></div></div>
+<div class="actions"><a class="button" id="management" hidden href="management.html" target="_blank" rel="noopener"></a><input type="file" hidden id="upload" accept=".json"><button id="load"></button><button class="primary" id="save"></button></div></div>
 <div id="metrics" class="metrics"></div>
 <section class="box" id="money" hidden><div class="line"><h2 id="spend"></h2><small id="coverage"></small></div>
 <div class="line"><div id="scope"></div><a id="ledger" href="matches.csv" download hidden></a></div>
@@ -85,9 +85,11 @@ const tx=(en,cn)=>zh?cn:en;
 const groups=new Map((r.purchasing?.groups||[]).map(g=>[g.id,g]));
 const rulesZh=["","缺少订单","订单行重复","缺少收货","缺少发票","收货行重复","发票行重复","供应商不一致","物料不一致","单位不一致","币种不一致","收货与订单数量不符","发票与订单数量不符","开票量超过收货量","开票量低于收货量","价格高于订单","价格低于订单","订单关联信息不全"];
 const actionsZh=["","核对原订单与行号。","确认采购主体和有效订单版本。","确认交货状态与收货截止日。","确认开票状态与截止日。","排查重复导出的收货行。","核查原发票与重复计费。","核对供应商主数据。","核对物料编码和替代审批。","核对包装换算。","核对交易币种。","核对在途数量和订单修订。","核对未开或超开数量。","查验超开部分的收货凭据。","确认剩余待开票数量。","核实生效价格、税费和变更。","核对折让、合同和冲销。","补充有效订单号和行号后重跑。"];
+const deliveryZh={D01:"迟到收齐",D02:"逾期未收齐",D03:"无法评定交期"};
+const deliveryAction={D01:"核对首次收齐日期与承诺交期。",D02:"确认逾期未交数量和补交计划。",D03:"核对日期、数量与收货行身份。"};
 function titleFor(t){
  const g=groups.get(t.group_id);if(!g||!zh)return t.title;
- let v=g.variance;return (v?v.currency+" +"+v.above+" / −"+v.below+" · ":"")+g.rules.map(k=>rulesZh[+k.slice(1)]).join(" · ")
+ let v=g.variance;return (v&&g.rules.length?v.currency+" +"+v.above+" / −"+v.below+" · ":"")+t.rule.split(" · ").map(k=>deliveryZh[k]||rulesZh[+k.slice(1)]).join(" · ")
 }
 function compare(g){
  const box=$("compare");box.hidden=!g;box.replaceChildren();if(!g)return;
@@ -101,6 +103,11 @@ function compare(g){
   for(const line of v.lines){let tr=node("tr","");for(const k of [line.row,line.quantity,v.po_price,line.price,line.delta])tr.append(node("td",k));table.append(tr)}
   box.append(table)
  }else box.append(node("p",tx("Excluded from price analysis. Verify original documents before comparing prices.","已排除出价差统计，请先核对原始单据。")));
+ const perf=g.performance;
+ if(perf&&r.analytics.cutoff){
+  box.append(node("p",tx("Promise / filled","承诺 / 收齐")+"   "+(perf.due||"—")+" / "+(perf.filled||"—")+(perf.delay_days?tx("   ·   Days late ","   ·   延误天数 ")+perf.delay_days:"")));
+  if(perf.reference_effect!==null)box.append(node("p",tx("Reference less actual ","基准额减实际额 ")+perf.currency+" "+perf.reference_effect))
+ }
  let rows=node("details","");rows.append(node("summary",tx("All source row numbers","查看所有原表行号")));
  for(const [role,label] of [["orders",tx("Orders","订单")],["receipts",tx("Receipts","收货")],["invoices",tx("Invoices","发票")]])rows.append(node("p",label+"  "+(g.rows[role].join(", ")||"—")));
  box.append(rows)
@@ -108,7 +115,7 @@ function compare(g){
 const put=(id,text)=>{$(id).textContent=text};
 function node(tag,text,css){let e=document.createElement(tag);e.textContent=text;if(css)e.className=css;return e}
 function tell(text="",error=false){put("note",text);$("note").className=error?"error":""}
-function stateName(key){return {any:tx("All statuses","全部状态"),open:tx("Open","待复核"),follow_up:tx("Follow up","待跟进"),documented:tx("Documented","已记录")}[key]}
+function stateName(key){return {any:tx("All statuses","全部状态"),open:tx("Open","待复核"),follow_up:tx("Follow up","待跟进"),documented:tx("Documented","已记录"),confirmed:tx("Issue confirmed","确认问题"),cleared:tx("Issue ruled out","排除问题")}[key]}
 function engine(key){return {All:tx("All","全部"),Code:tx("Code","代码"),Biostat:tx("Biostat","生统"),Purchasing:tx("Purchasing","采购")}[key]}
 function fillSelect(id,keys,value){$(id).replaceChildren(...keys.map(s=>new Option(stateName(s),s)));$(id).value=value}
 function visible(){
@@ -129,7 +136,7 @@ function list(){
  let area=$("list");area.replaceChildren();
  for(const i of ids){
   const t=tasks[i],row=node("button",""),top=node("div","","line"),chip=node("span",engine(t.engine),"chip");
-  chip.dataset.engine=t.engine;top.append(chip,node("small",stateName(notes.entries[i].status)));
+  chip.dataset.engine=t.engine;top.append(chip,node("small",stateName(notes.entries[i].outcome||notes.entries[i].status)));
   row.append(top,node("b",titleFor(t)),node("small",t.rule+" · "+t.where));
   let e=notes.entries[i];if(e.status==="follow_up")row.append(node("small",e.owner+" · "+e.due));
   row.setAttribute("aria-current",String(i===selected));
@@ -145,9 +152,9 @@ function render(){
  const t=tasks[selected],e=notes.entries[selected],ids=visible(),pos=ids.indexOf(selected);
  put("number",t.id+"  ·  "+(pos+1)+" / "+ids.length);put("rule",t.rule);put("title",titleFor(t));
  put("where",engine(t.engine)+"  /  "+t.where+"  /  "+t.scope);const g=groups.get(t.group_id);compare(g);
- put("prompt",zh&&g?g.rules.map(k=>actionsZh[+k.slice(1)]).join(""):t.detail);
+ put("prompt",zh&&g?t.rule.split(" · ").map(k=>deliveryAction[k]||actionsZh[+k.slice(1)]).join(""):t.detail);
  $("owner").value=e.owner;$("due").value=e.due;
- $("who").value=notes.reviewer;$("state").value=e.status;$("reason").value=e.reason;$("ref").value=e.reference;
+ $("who").value=notes.reviewer;$("state").value=e.outcome||e.status;$("reason").value=e.reason;$("ref").value=e.reference;
  $("prev").disabled=pos===0;$("next").disabled=pos===ids.length-1;
  let active=$("list").querySelector('[aria-current="true"]');if(active){let a=active.getBoundingClientRect(),b=$("list").getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)$("list").scrollTop+=a.top-b.top}
 }
@@ -155,15 +162,16 @@ function init(){
  document.documentElement.lang=zh?"zh-CN":"en";put("lang",tx("中文","English"));
  put("headline",tx("Review queue","复核工作台"));
  put("context",(r.synthetic?tx("Synthetic demo","合成演示"):tx("Private review","本地复核"))+"  /  "+r.scope+"  /  "+tx("Advisory only","仅供辅助"));
+ $("management").hidden=!r.analytics;put("management",tx("Management report ↗","管理层报告 ↗"));
  put("load",tx("Import notes","导入记录"));put("save",tx("Export notes","导出记录"));
  put("reviewerLabel",tx("Reviewer ID for this file","本记录复核人代号"));put("stateLabel",tx("Item status","处置状态"));
  put("refLabel",tx("Evidence reference","证据编号"));put("reasonLabel",tx("Rationale or next step","理由或跟进措施"));
  $("search").placeholder=tx("Search group, rule, owner…","搜索组号、规则、负责人…");
  put("ownerLabel",tx("Follow-up owner ID","跟进人代号"));put("dueLabel",tx("Follow-up due date","跟进截止日期"));
- put("hint",tx("Export before closing. Use reference IDs only. Keep patient and supplier details out of notes.","关闭前请导出。只填代号，勿录入患者和供应商信息。"));
+ put("hint",tx("Each reviewer starts with a blank queue. Export before closing. Use codes only. Keep your own JSON for comparison.","两位复核人分别从空白清单开始，独立导出 JSON 比对。只填代号，勿录入患者或供应商信息。"));
  put("prev",tx("Previous","上一项"));put("next",tx("Next","下一项"));put("trace",tx("Evidence and input digests","证据与输入摘要"));
  put("notice",tx("Local use only. No automatic approval, payment authorization or electronic signature. Save exports outside the original folder.","请在本地使用，记录不能代替审批、付款授权或电子签名。导出文件请放在原始目录之外。"));
- fillSelect("state",states,"open");fillSelect("statusFilter",["any",...states],stateFilter);
+ fillSelect("state",["open","follow_up","confirmed","cleared"],"open");fillSelect("statusFilter",["any",...states],stateFilter);
  $("filters").replaceChildren();
  for(const key of ["All","Biostat","Code","Purchasing"]){
   let n=key==="All"?tasks.length:tasks.filter(t=>t.engine===key).length;
@@ -211,14 +219,16 @@ function valid(doc){
  if(!same(doc,source.notes)||/[\r\n]/.test(doc.reviewer)||doc.review_sha256!==source.notes.review_sha256||doc.schema!==source.notes.schema||
     !text(doc.reviewer,64)||!Array.isArray(doc.entries)||doc.entries.length!==tasks.length)return false;
  return doc.entries.every((e,i)=>same(e,source.notes.entries[i])&&e.id===tasks[i].id&&states.includes(e.status)&&
+  (e.status==="documented"?["confirmed","cleared"].includes(e.outcome):e.outcome==="")&&
   text(e.owner,64)&&!/[\r\n]/.test(e.owner)&&date(e.due)&&(e.status!=="follow_up"||!!(e.owner.trim()&&e.due))&&
   text(e.reason,600)&&text(e.reference,160)&&!/[\r\n]/.test(e.reference)&&(e.status==="open"||!!(doc.reviewer.trim()&&e.reason.trim()&&e.reference.trim())))
 }
 $("who").oninput=()=>{notes.reviewer=$("who").value;dirty=true;tell()};
 for(const [id,k] of [["reason","reason"],["ref","reference"],["owner","owner"],["due","due"]])$(id).oninput=()=>{notes.entries[selected][k]=$(id).value;dirty=true;tell()};
 $("state").onchange=()=>{
- const e=notes.entries[selected],old=e.status;e.status=$("state").value;
- if(!valid(notes)){e.status=old;$("state").value=old;tell(tx("Enter reviewer ID, rationale and reference. Follow-up also needs an owner and due date.","请填写复核人、理由和证据编号。待跟进还需负责人和到期日。"),true);return}
+ const e=notes.entries[selected],old=e.status,prior=e.outcome,choice=$("state").value;
+ e.outcome=["confirmed","cleared"].includes(choice)?choice:"";e.status=e.outcome?"documented":choice;
+ if(!valid(notes)){e.status=old;e.outcome=prior;$("state").value=prior||old;tell(tx("Enter reviewer ID, rationale and reference. Follow-up also needs an owner and due date.","请填写复核人、理由和证据编号。待跟进还需负责人和到期日。"),true);return}
  dirty=true;tell();render()
 };
 $("search").oninput=()=>{selected=-1;render()};
@@ -230,7 +240,7 @@ $("save").onclick=()=>{
  if(!valid(notes)){tell(tx("Check reviewer, reason and reference. Follow-up requires an owner and due date.","请补齐复核人、理由和证据。待跟进还需负责人和日期。"),true);return}
  let file=new Blob([JSON.stringify(notes,null,2)],{type:"application/json"});
  if(file.size>10000000){tell(tx("Export too large.","文件过大。"),true);return}
- let a=node("a","");a.href=URL.createObjectURL(file);a.download="notes-"+notes.review_sha256.slice(0,12)+".json";
+ let a=node("a","");a.href=URL.createObjectURL(file);a.download="notes-"+notes.review_sha256.slice(0,12)+"-"+Date.now()+".json";
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);dirty=false;tell(tx("Check the downloaded JSON before closing.","关闭前请确认 JSON 已下载。"))
 };
 $("load").onclick=()=>$("upload").click();

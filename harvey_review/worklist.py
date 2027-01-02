@@ -5,12 +5,14 @@ from importlib.resources import files
 import json
 from biostat_audit import qc, coverage
 from biostat_audit.verification import digest, TASKS
-from .matching import REASONS, locations
+from .matching import REASONS, DELIVERY_REASONS, locations
+
 from .purchasing import PROMPTS
 from . import test_delta
 from biostat_audit.patch import parse
 
-RECORD = "harvey-notes/2"
+GUIDANCE = {**REASONS, **DELIVERY_REASONS}
+RECORD = "harvey-notes/3"
 MAX_ITEMS = 2000
 MAX_NOTES = 10_000_000
 MAX_TEXT = {"reviewer": 64, "reason": 600, "reference": 160, "owner": 64, "due": 10}
@@ -124,16 +126,22 @@ def collect(receipt, bundles, code, purchases):
                 "Inspect every pending action in the verification receipt.")
     if purchases and purchases.get("mode") == "three_way":
         for group in purchases["groups"]:
-            rules = group["rules"]
+            perf = group.get("performance", {})
+            rule = {"late": "D01", "overdue": "D02", "unknown": "D03"}.get(perf.get("delivery"))
+            rules = list(group["rules"])
+            if rule and (rule != "D03" or perf.get("due")):
+                rules.append(rule)
             if not rules:
                 continue
-            title = " · ".join(REASONS[rule][0] for rule in rules)
-            if group["variance"]:
+            title = " · ".join(GUIDANCE[rule][0] for rule in rules)
+            if group["variance"] and group["rules"]:
                 v = group["variance"]
                 title = f"{v['currency']} +{v['above']} / −{v['below']} · " + title
             add("Purchasing", "three_way", " · ".join(rules), group["id"] + " · " + locations(group),
-                title, " ".join(REASONS[rule][1] for rule in rules))
+                title, " ".join(GUIDANCE[rule][1] for rule in rules))
             items[-1]["group_id"] = group["id"]
+            if perf:
+                items[-1]["where"] += " · " + perf["supplier"] + " · " + perf["item"]
     elif purchases:
         for row in purchases["flags"]:
             title = "Reconcile purchase line"
@@ -148,7 +156,7 @@ def collect(receipt, bundles, code, purchases):
 
 def blank(report, pin):
     return dict(schema=RECORD, review_sha256=pin, reviewer="", entries=[
-        dict(id=task["id"], status="open", reason="", reference="", owner="", due="") for task in report["tasks"]])
+        dict(id=task["id"], status="open", outcome="", reason="", reference="", owner="", due="") for task in report["tasks"]])
 
 
 def unique(pairs):
@@ -176,6 +184,8 @@ def check_notes(data, expected):
         if (not isinstance(row, dict) or row.keys() != template.keys() or row["id"] != template["id"]
                 or row["status"] not in STATES):
             raise ValueError("Invalid entry")
+        if row["outcome"] not in (("confirmed", "cleared") if row["status"] == "documented" else ("",)):
+            raise ValueError("Document the disposition or keep the outcome blank")
         for field in ("reason", "reference", "owner", "due"):
             check_text(row[field], field)
         if row["status"] != "open" and not all(x.strip() for x in

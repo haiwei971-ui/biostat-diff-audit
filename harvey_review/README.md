@@ -1,8 +1,14 @@
-# Harvey BioStat Review v0.2
+# Harvey BioStat Review v0.3
 
 Local review for biopharma statistical programming and medical device purchasing. This development branch supports a controlled pilot with synthetic or authorized de-identified exports. Keep manual decisions and payment approvals in your usual systems.
 
 [中文实操指南](START-HERE.md) · [Orders](orders.csv) · [Receipts](receipts.csv) · [Invoices](invoices.csv)
+
+## What's new
+
+[Operations and ERP fields](OPERATIONS.md) · [Historical validation](VALIDATION.md) · [Dated orders](pilot-orders.csv) · [Receipts](pilot-receipts.csv) · [Invoices](pilot-invoices.csv)
+
+Run `python3 -B -m harvey_review --pilot --out ../dated` from this branch. Open `../dated/management.html` to inspect delivery and cost performance. Expect seven review tasks. See the operations guide to compare two reviewer files and generate the handoff snapshot. The examples below remain available for undated data.
 
 ## First run
 

@@ -27,7 +27,8 @@ def build(peer, target):
         items["biostat_audit/" + p.name] = p.read_bytes()
     for name in ("__init__.py", "__main__.py", "purchasing.py", "worklist.py", "test_delta.py",
                  "workbench.html", "example.diff", "purchases.csv", "tables.py", "matching.py",
-                 "picker.py", "orders.csv", "receipts.csv", "invoices.csv"):
+                 "analytics.py", "dual.py", "erp.py", "management.py",
+                 "pilot-orders.csv", "pilot-receipts.csv", "pilot-invoices.csv", "picker.py", "orders.csv", "receipts.csv", "invoices.csv"):
         items["harvey_review/" + name] = (ROOT/"harvey_review"/name).read_bytes()
     archive = BytesIO()
     with ZipFile(archive, "w") as z:

@@ -6,13 +6,15 @@ Review statistical code changes that can alter who gets counted, which tests run
 
 [中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000 Git pairs and 500 additional patches](docs/verification-replay.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
-## Harvey BioStat Review v0.2 · offline pilot
+## Harvey BioStat Review v0.3 · offline pilot
 
 [Three-way purchasing review](harvey_review/README.md) · [中文实操指南](harvey_review/START-HERE.md)
 
-Review purchase orders, receipts and invoices from Excel or CSV. Inspect variance by currency, trace each exception to its source rows and assign follow-up. The optional standalone build combines that queue with statistical and code checks. The native scanner, Actions and independent evaluation protocol are unchanged.
+[Supplier performance, cost analysis and dual review](harvey_review/OPERATIONS.md) · [Public history and validation limits](harvey_review/VALIDATION.md)
 
-From this branch, run `python3 -B -m harvey_review --sample --out ../qc-sample` and open `../qc-sample/index.html`. Expect exit 1 with seven tasks. Use `--pick` alone for the desktop importer.
+Import Excel or CSV, including mapped SAP and Oracle exports. Compare on-time fulfillment, monthly weighted prices and spend against reference prices. Review the bilingual management report and compare two independent dispositions. The optional standalone build combines that queue with statistical and code checks. The native scanner, Actions and independent evaluation protocol are unchanged.
+
+From this branch, run `python3 -B -m harvey_review --pilot --out ../qc-sample` and open `../qc-sample/management.html`. Expect exit 1 with seven tasks. Use `--pick` alone for the desktop importer.
 
 ## Quickstart
 

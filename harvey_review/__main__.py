@@ -17,6 +17,10 @@ from biostat_audit.verification import (digest, directory, discrepancies, encode
 from biostat_audit.verify import primary_diff
 from . import VERSION
 from .purchasing import reconcile
+from .erp import day, PROFILES
+from .analytics import analyze, exports, csv_export
+from .dual import compare_reviews
+from .management import management
 from .tables import LAYOUT, TableError, load_tables
 from .matching import ledger, reconcile_tables
 from .worklist import (MAX_NOTES, ReviewLimit, blank, canonical, check_notes, code_pass, collect,
@@ -27,6 +31,7 @@ def options(argv):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--version", action="version", version="Harvey BioStat Review " + VERSION)
     sources = p.add_mutually_exclusive_group()
+    sources.add_argument("--pilot", action="store_true", help="Dated purchasing and management demo")
     sources.add_argument("--sample", action="store_true", help="Synthetic three-way matching example")
     sources.add_argument("--demo", action="store_true", help="Built-in synthetic code and invoice lines")
     sources.add_argument("--repo", type=Path, help="Trusted repository root. Supply --base")
@@ -37,6 +42,8 @@ def options(argv):
     p.add_argument("--policy", help="Biostat policy path relative to the base tree, Git mode only")
     p.add_argument("--purchases", type=Path, help="One consolidated purchase row per invoice and PO line")
     p.add_argument("--decimal-comma", action="store_true", help="CSV/TSV only, use 12,34 without thousands separators")
+    p.add_argument("--as-of", help="Export cutoff YYYY-MM-DD, required for dated exports")
+    p.add_argument("--erp", choices=sorted(PROFILES), default="standard", help="Flattened export profile")
     p.add_argument("--workbook", type=Path, help="One .xlsx workbook with Orders, Receipts, Invoices")
     for role in LAYOUT:
         p.add_argument("--" + role, type=Path, help="Separate " + role + " export (.xlsx, .csv or .tsv)")
@@ -47,9 +54,14 @@ def options(argv):
     mode.add_argument("--check", type=Path, help="Rebuild and compare all evidence without modifying it")
     p.add_argument("--review-sha256", help="Independently retained digest of review.json for --check")
     p.add_argument("--answers", type=Path, help="Validate a separate notes file on --check")
+    p.add_argument("--second-answers", type=Path, help="Independent second notes file, requires --answers")
+    p.add_argument("--handoff", type=Path, help="New folder for verified dual review and management report")
     a = p.parse_args(argv)
     a.tables = {k: getattr(a, k) for k in (*LAYOUT, "workbook") if getattr(a, k)}
-    if (not (a.demo or a.sample or a.repo or a.patch or a.purchases or a.tables)
+    if ((a.second_answers and not a.answers) or (a.handoff and not a.second_answers)
+            or ((a.erp != "standard" or a.as_of is not None) and not a.tables)
+            or (a.pilot and (a.purchases or a.tables or a.preset))
+            or not (a.demo or a.sample or a.pilot or a.repo or a.patch or a.purchases or a.tables)
             or (a.decimal_comma and not any(v.suffix.lower() in (".csv", ".tsv") for v in a.tables.values()))
             or (a.tables and set(a.tables) not in ({"workbook"}, set(LAYOUT)))
             or (a.tables and (a.purchases or a.sample or a.demo))
@@ -74,21 +86,34 @@ def execute(a):
     evidence = root / "evidence"
     stage = "directory"
     try:
+        if a.handoff:
+            require(not a.handoff.exists() and not a.handoff.is_symlink())
+            require(not a.handoff.resolve().is_relative_to(root.resolve()))
+            if a.repo:
+                require(not a.handoff.resolve().is_relative_to(a.repo.resolve()))
         if a.out:
             require(not root.exists() and not root.is_symlink())
             if a.repo:
                 require(not root.resolve().is_relative_to(a.repo.resolve()))
         else:
-            directory(root, {"review.json", "index.html", "notes.blank.json", "evidence", "matches.csv"})
+            directory(root, {"review.json", "index.html", "notes.blank.json", "evidence", "matches.csv",
+                             "suppliers.csv", "trends.csv", "delivery.csv", "costs.csv", "management.html"})
         stage = "purchases"
         orders = None
         order_sha = None
         source_info = {}
-        if a.tables or a.sample:
+        analytics = None
+        if a.tables or a.sample or a.pilot:
             stage = "import"
-            tables, source_info = load_tables(a.tables, demo=a.sample, decimal_comma=a.decimal_comma)
+            cutoff = day("2026-12-31" if a.pilot else a.as_of or "")
+            if a.as_of is not None and (not cutoff or cutoff.isoformat() != a.as_of):
+                raise TableError("Use --as-of YYYY-MM-DD.")
+            tables, source_info = load_tables(a.tables, demo=a.sample, decimal_comma=a.decimal_comma,
+                                              profile=a.erp, pilot=a.pilot)
             stage = "match"
             orders = reconcile_tables(tables)
+            stage = "analytics"
+            analytics = analyze(tables, orders, cutoff)
             order_sha = digest(canonical(source_info))
         elif a.purchases or a.demo:
             data = (files("harvey_review").joinpath("purchases.csv").read_bytes() if a.demo
@@ -129,7 +154,8 @@ def execute(a):
                 mark_documentation(inputs["whole"][0], code)
         stage = "tasks"
         tasks = collect(receipt, bundles, code, orders)
-        report = dict(schema="harvey-review/2", version=VERSION, synthetic=a.demo or a.sample,
+        report = dict(schema="harvey-review/3", version=VERSION, synthetic=a.demo or a.sample or a.pilot,
+                      analytics=analytics, erp=a.erp,
                       sources=source_info, decimal_comma=a.decimal_comma,
                       scope=receipt["scope"] if receipt else "purchases_only",
                       biostat=receipt, code=code, purchase_sha256=order_sha, purchasing=orders,
@@ -140,6 +166,8 @@ def execute(a):
         output = {"review.json": content, "notes.blank.json": encoded(form), "index.html": page(report, pin)}
         if source_info:
             output["matches.csv"] = ledger(orders)
+            output.update(exports(analytics, orders))
+            output["management.html"] = management(report, pin)
         if a.out:
             stage = "write"
             root.mkdir(mode=0o700)
@@ -158,11 +186,29 @@ def execute(a):
                       task_count=len(tasks), attention_required=bool(tasks), reviewer_decision=None)
         if source_info:
             result["purchasing"] = {k: v for k, v in orders.items() if k != "groups"}
+            result["delivery"] = analytics["delivery"]
         if a.answers:
             stage = "notes"
             answers = bounded(a.answers, MAX_NOTES)
             result.update(notes=check_notes(answers, form), notes_sha256=digest(answers))
             result["outstanding"] = result["notes"]["open"] + result["notes"]["follow_up"]
+        if a.second_answers:
+            stage = "dual_review"
+            dual = compare_reviews(answers, bounded(a.second_answers, MAX_NOTES), form)
+            result["dual"] = {k: v for k, v in dual.items() if k != "items"}
+            result["outstanding"] = dual["outstanding"]
+            if a.handoff:
+                stage = "handoff"
+                for task, row in zip(tasks, dual["items"], strict=True):
+                    row["group"] = task.get("group_id", "")
+                    row["engine"] = task["engine"]
+                package = {"comparison.json": encoded(dual),
+                           "decisions.csv": csv_export(dual["items"], ["task", "first", "second", "comparison", "group", "engine"]),
+                           "management.html": management(report, pin, dual)}
+                a.handoff.mkdir(mode=0o700)
+                for name, data in package.items():
+                    write_new(a.handoff / name, data)
+                result["handoff_sha256"] = {name: digest(data) for name, data in package.items()}
         if a.local_index:
             print(json.dumps({i: label for label, i in labels.items()}, ensure_ascii=True), file=sys.stderr)
         return result, int(bool(tasks))

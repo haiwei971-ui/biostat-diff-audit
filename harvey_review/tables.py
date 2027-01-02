@@ -13,6 +13,7 @@ import zlib
 
 from biostat_audit.inputs import read_local
 from biostat_audit.verification import digest
+from .erp import OPTIONAL, PROFILES, SAP_EXTRA, day, normalize_export
 from .purchasing import MAX_ROWS, quantity
 
 BASE = ("po_id", "po_line", "supplier_id", "item_id")
@@ -56,18 +57,31 @@ def normalized(s):
     return re.sub(r"[ _./#-]+", "", unicodedata.normalize("NFKC", s).strip().casefold())
 
 
-def header_map(role, header):
+def header_map(role, header, profile="standard"):
     columns = {}
-    for name in LAYOUT[role]:
-        labels = (name, *ALIASES.get(name, ()))
+    extra = dict(OPTIONAL[role])
+    extra["entity_id"] = ("BUKRS", "company code", "legal entity id")
+    if profile == "sap":
+        extra.update(SAP_EXTRA[role])
+    if profile == "oracle" and role == "receipts":
+        extra.update(transaction_type=("transaction type",))
+    for name in (*LAYOUT[role], *extra):
+        labels = (name, *ALIASES.get(name, ()), *extra.get(name, ()), *PROFILES[profile].get(name, ()))
         for suffix, synonyms in GENERIC.items():
-            if name.endswith("_" + suffix):
+            if name not in extra and name.endswith("_" + suffix):
                 labels += synonyms
         choices = set(map(normalized, labels))
         found = [i for i, value in enumerate(header) if normalized(value) in choices]
+        if not found and (name in extra or (profile == "sap" and name == "invoice_unit_price")):
+            continue
         if len(found) != 1:
             raise TableError(f"Expected one column for {name}.")
         columns[name] = found[0]
+    if profile == "sap":
+        if role == "invoices" and not ({"invoice_unit_price", "line_amount"} & set(columns)):
+            raise TableError("Expected WRBTR or invoice_unit_price.")
+        if role == "orders" and normalized(header[columns["po_unit_price"]]) == "netpr" and "price_unit_qty" not in columns:
+            raise TableError("NETPR requires PEINH. Confirm the pricing basis.")
     if len(set(columns.values())) != len(columns):
         raise TableError("Ambiguous column mapping.")
     return columns
@@ -81,7 +95,11 @@ class Numeric(str):
     """Excel stored a number rather than an identifier string."""
 
 
-def clean(name, cell, decimal_comma=False):
+def clean(name, cell, decimal_comma=False, epoch1904=False):
+    if name.endswith("_date") and (not isinstance(cell, NonText) or "-" in cell):
+        return day(cell, isinstance(cell, Numeric), epoch1904)
+    if name == "reference_unit_price" and not cell.strip():
+        return None
     if isinstance(cell, NonText):
         raise ValueError
     value = cell.strip()
@@ -89,7 +107,7 @@ def clean(name, cell, decimal_comma=False):
         return ""
     if not value or len(value) > 128 or not value.isprintable():
         raise ValueError
-    if name.endswith(("_qty", "_unit_price")):
+    if name.endswith(("_qty", "_unit_price")) or name == "line_amount":
         if isinstance(cell, Numeric):
             amount = Decimal(value)
             if not amount.is_finite() or abs(amount.as_tuple().exponent) > 32:
@@ -118,7 +136,7 @@ def clean(name, cell, decimal_comma=False):
     return value.casefold()
 
 
-def records(role, rows, decimal_comma=False):
+def records(role, rows, decimal_comma=False, profile="standard", epoch1904=False):
     result, mapping = [], None
     for line, cells in rows:
         if len(cells) > MAX_COLS:
@@ -126,8 +144,11 @@ def records(role, rows, decimal_comma=False):
         if not any(v.strip() for v in cells):
             continue
         if mapping is None:
-            mapping = header_map(role, cells)
+            mapping = header_map(role, cells, profile)
             width = len(cells)
+            if role == "receipts" and "receipt_date" in mapping:
+                label = normalized(cells[mapping["receipt_date"]])
+                basis = {"budat": "posting", "transactiondate": "transaction"}.get(label, "receipt")
             continue
         if len(result) >= MAX_ROWS:
             raise TableError("More than 10,000 rows.")
@@ -136,18 +157,26 @@ def records(role, rows, decimal_comma=False):
         row = {"row": line}
         for name, index in mapping.items():
             try:
-                row[name] = clean(name, cells[index] if index < len(cells) else "", decimal_comma)
+                row[name] = clean(name, cells[index] if index < len(cells) else "", decimal_comma, epoch1904)
                 if role == "orders" and name in ("po_id", "po_line") and not row[name]:
                     raise ValueError
             except (InvalidOperation, ValueError, OverflowError):
                 raise TableError(f"Check {name} at row {line}.") from None
+        try:
+            normalize_export(row, role, profile)
+            if "receipt_date" in mapping:
+                row["date_basis"] = basis
+            if row.get("transaction_type", "receive") != "receive":
+                raise ValueError
+        except (ValueError, InvalidOperation, OverflowError):
+            raise TableError(f"Check price basis, document year or movement type at row {line}.") from None
         result.append(row)
     if mapping is None:
         raise TableError("Missing column headers.")
     return result
 
 
-def csv_rows(raw):
+def csv_rows(raw, *, limit=MAX_ROWS):
     text = raw.decode("utf-8-sig")
     if "\0" in text:
         raise TableError("Expected a UTF-8 text export.")
@@ -155,7 +184,7 @@ def csv_rows(raw):
     delimiter = max((",", ";", "\t"), key=first.count)
     reader = csv.reader(StringIO(text, newline=""), delimiter=delimiter, strict=True)
     for n, row in enumerate(reader, 1):
-        if n != reader.line_num or n > MAX_ROWS + 100:
+        if n != reader.line_num or n > limit + 100:
             raise TableError("Use a single physical line per record within the row limit.")
         yield n, row
 
@@ -186,7 +215,10 @@ class Book:
                     raise TableError("Unsupported worksheet path.")
                 rels[x.attrib["Id"]] = target
         self.sheets = {}
-        for sheet in self.xml("xl/workbook.xml").findall("{*}sheets/{*}sheet"):
+        workbook = self.xml("xl/workbook.xml")
+        props = workbook.find("{*}workbookPr")
+        self.epoch1904 = props is not None and props.get("date1904", "").lower() in ("true", "1")
+        for sheet in workbook.findall("{*}sheets/{*}sheet"):
             name = normalized(sheet.attrib["name"])
             rid = next((v for k, v in sheet.items() if local(k) == "id"), None)
             if not name or name in self.sheets or rid not in rels or rels[rid] in self.sheets.values():
@@ -260,18 +292,18 @@ class Book:
             yield n, values
 
 
-def load_tables(paths, *, demo=False, decimal_comma=False):
+def load_tables(paths, *, demo=False, decimal_comma=False, profile="standard", pilot=False):
     """One workbook or three explicitly assigned roles. Bind all original bytes."""
     tables, sources = {}, {}
     role = "workbook"
     try:
-        if demo:
-            paths = {key: key + ".csv" for key in LAYOUT}
+        if demo or pilot:
+            paths = {key: ("pilot-" if pilot else "") + key + ".csv" for key in LAYOUT}
         if set(paths) not in ({"workbook"}, set(LAYOUT)):
             raise TableError("Choose one workbook or all three files.")
         for kind, path in paths.items():
             role = kind
-            raw = (files("harvey_review").joinpath(path).read_bytes() if demo
+            raw = (files("harvey_review").joinpath(path).read_bytes() if demo or pilot
                    else read_local(Path(path), MAX_FILE, follow_links=False))
             if not 0 < len(raw) <= MAX_FILE:
                 raise TableError("Expected a nonempty file up to 8 MB.")
@@ -281,11 +313,15 @@ def load_tables(paths, *, demo=False, decimal_comma=False):
                 with ZipFile(BytesIO(raw)) as z:
                     book = Book(z)
                     for role in (LAYOUT if kind == "workbook" else [kind]):
-                        tables[role] = records(role, book.rows(role, kind == "workbook"))
+                        tables[role] = records(role, book.rows(role, kind == "workbook"),
+                                               profile=profile, epoch1904=book.epoch1904)
             elif kind != "workbook" and suffix in (".csv", ".tsv"):
-                tables[role] = records(role, csv_rows(raw), decimal_comma)
+                tables[role] = records(role, csv_rows(raw), decimal_comma, profile)
             else:
                 raise TableError("Use XLSX or separate UTF-8 CSV files.")
+        entities = {r["entity_id"] for rows in tables.values() for r in rows if "entity_id" in r}
+        if len(entities) > 1:
+            raise TableError("Multiple purchasing entities. Supply one entity per run.")
         if not any(tables.values()):
             raise TableError("No data rows in the three tables.")
         return tables, sources

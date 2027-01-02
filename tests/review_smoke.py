@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as name:
             assert banned not in b
     notes = load(demo/"notes.blank.json")
     notes["reviewer"] = "QA-1"
-    notes["entries"][0].update(status="documented", reason="Synthetic control", reference="SIM-01")
+    notes["entries"][0].update(status="documented", outcome="confirmed", reason="Synthetic control", reference="SIM-01")
     saved = tmp / "notes.json"
     saved.write_text(json.dumps(notes))
     flags = ["--demo", "--check", demo, "--review-sha256", created["review_sha256"], "--answers", saved]
@@ -93,3 +93,28 @@ with tempfile.TemporaryDirectory() as name:
     assert integrated["task_count"] == created["task_count"] + 7
     call(*args, *tables, "--check", tmp / "combined", "--review-sha256", integrated["review_sha256"])
     print("Three-way checks passed in purchasing-only and combined Git modes.")
+
+    pilot = tmp / "pilot"
+    current = call("--pilot", "--out", pilot)
+    assert current["delivery"]["otd_pct"] == "70.00"
+    a, b = tmp/"first.json", tmp/"second.json"
+    for reviewer, path in [("A", a), ("B", b)]:
+        doc = load(pilot/"notes.blank.json")
+        doc["reviewer"] = reviewer
+        doc["entries"][0].update(status="documented", outcome="confirmed" if reviewer == "A" else "cleared",
+                                reason="Sample QA", reference="SIM-"+reviewer)
+        path.write_text(json.dumps(doc))
+    verify = ["--pilot", "--check", pilot, "--review-sha256", current["review_sha256"], "--answers", a,
+              "--second-answers"]
+    assert call(*verify, a, rc=2)["stage"] == "dual_review"
+    dual = call(*verify, b, "--handoff", tmp/"handoff")
+    assert dual["dual"]["counts"]["conflict"] == 1 and dual["outstanding"] == 7
+    assert (tmp/"handoff"/"management.html").is_file()
+    for erp in ("sap", "oracle"):
+        profile = ["--erp",erp,"--as-of","2025-12-31"]
+        for role in ("orders","receipts","invoices"):
+            profile.extend(["--"+role,ROOT/"harvey_review"/"examples"/erp/(role+".csv")])
+        result = call(*profile,"--out",tmp/erp)
+        assert result["delivery"]["otd_pct"] == "50.00"
+        assert call(*profile,"--check",tmp/erp,"--review-sha256",result["review_sha256"])["operation"] == "verified"
+    print("Dated pilot, dual review, handoff and both ERP profiles verified.")

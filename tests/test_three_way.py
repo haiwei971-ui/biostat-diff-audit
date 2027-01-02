@@ -174,7 +174,7 @@ class ImportChecks(unittest.TestCase):
             self.assertEqual(code, rc)
         self.assertEqual(result["outstanding"], 7)
         for item in notes["entries"]:
-            item.update(status="documented", reason="Checked", reference="QC03")
+            item.update(status="documented", outcome="confirmed", reason="Checked", reference="QC03")
         answers.write_text(json.dumps(notes))
         result, code = execute(options(check + ["--answers", str(answers)]))
         self.assertEqual((result["outstanding"], code, result["reviewer_decision"]), (0, 1, None))

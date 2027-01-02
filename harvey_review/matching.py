@@ -6,6 +6,11 @@ from io import StringIO
 
 from .tables import LAYOUT, TableError
 
+DELIVERY_REASONS = {
+    "D01": ("Received late", "Check the first date the full ordered quantity was received."),
+    "D02": ("Overdue balance", "Escalate the undelivered balance and verify the cutoff."),
+    "D03": ("Unscored delivery", "Check missing receipt dates, duplicate rows or identity conflicts."),
+}
 REASONS = {
     "M01": ("Missing order", "Locate the order line or correct the PO reference."),
     "M02": ("Duplicate order key", "Confirm the correct order version and purchasing entity."),
@@ -39,7 +44,7 @@ def group_key(role, row):
 
 
 def document(row, kind):
-    return row["supplier_id"], row[kind + "_id"], row[kind + "_line"]
+    return row["supplier_id"], row.get(kind + "_year"), row[kind + "_id"], row[kind + "_line"]
 
 
 def total(rows, key):
@@ -111,7 +116,7 @@ def reconcile_tables(tables):
                 above = below = invoiced = ZERO
                 lines = []
                 for line in inv:
-                    value = line["invoice_qty"] * line["invoice_unit_price"]
+                    value = line.get("line_amount", line["invoice_qty"] * line["invoice_unit_price"])
                     difference = value - line["invoice_qty"] * price
                     lines.append(dict(row=line["row"], quantity=fmt(line["invoice_qty"]),
                                       price=fmt(line["invoice_unit_price"]), delta=fmt(difference)))
@@ -133,7 +138,7 @@ def reconcile_tables(tables):
                 for line in inv:
                     entry = totals[line["invoice_currency"]]
                     entry["excluded_lines"] += 1
-                    entry["excluded_billed"] += line["invoice_unit_price"] * line["invoice_qty"]
+                    entry["excluded_billed"] += line.get("line_amount", line["invoice_unit_price"] * line["invoice_qty"])
             case["status"] = ("excluded" if not comparable else "price_review" if reasons else "matched")
             result.append(case)
     if any(sum(len(g["rows"][k]) for g in result) != len(tables[k]) for k in LAYOUT):
