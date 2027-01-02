@@ -1,0 +1,9 @@
+supplier_id,po_id,po_line,item_id,invoice_id,invoice_line,po_qty,received_qty,invoice_qty,po_unit_price,invoice_unit_price,po_currency,invoice_currency,po_uom,receipt_uom,invoice_uom
+S1,P01,1,M01,I01,1,100,100,100,10,11,USD,USD,EA,EA,EA
+S1,P02,1,M02,I02,1,50,45,50,5,5,EUR,EUR,EA,EA,EA
+S2,P03,1,M03,I03,1,10,10,10,24,24,EUR,USD,BOX,BOX,BOX
+S2,P04,1,M04,I04,1,12,12,12,2,2,USD,USD,BOX,BOX,EA
+S3,P05,1,M05,I05,1,8,8,8,12,12,USD,USD,EA,EA,EA
+S3,P05,1,M05,I05,1,8,8,8,12,12,USD,USD,EA,EA,EA
+S4,P06,1,M06,I06,1,10,10,10,8,7,EUR,EUR,EA,EA,EA
+S5,P07,1,M07,I07,1,9,9,9,5,5,USD,USD,EA,EA,EA

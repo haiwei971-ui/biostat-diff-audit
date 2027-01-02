@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Harvey BioStat Review · QC workbench</title>
+<style>
+:root{--ink:#132f3b;--muted:#506773;--line:#dce4e7;--teal:#066b60;--bg:#f2f5f6;--gold:#925512}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:15px/1.48 system-ui,sans-serif;margin:0}
+header{background:#112d3b;color:white}main,.bar{width:min(1240px,94%);margin:auto}
+.bar,.line,.actions,.brand,.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar,.line{justify-content:space-between}.bar{padding:16px 0}.brand{font-size:19px;letter-spacing:-.5px;font-weight:700}
+.mark{width:27px;height:27px;display:grid;place-content:center;color:#133e42;background:#89e1ca;border-radius:8px;font-weight:850}
+.bar small{color:#b2d4d8;letter-spacing:.6px;font-size:12px}.bar button{background:#224151;color:#fff;border-color:#486270}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,35px);letter-spacing:-1px;line-height:1.25}h2{font-size:20px;letter-spacing:-.4px}
+small,.sub,footer{color:var(--muted);font-size:13px}button,input,textarea,select{font:inherit;color:inherit}
+button,.button{cursor:pointer;border:1px solid #c3d0d5;padding:9px 14px;background:white;border-radius:8px;font-weight:600;font-size:14px}
+button:hover,.button:hover{border-color:var(--teal)}button:disabled{cursor:default;opacity:.5}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+a{color:var(--teal);font-weight:600}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #dc9934;outline-offset:2px}
+.intro{padding:25px 0 17px}.intro .sub{margin-top:7px}.chip{font-size:12px;display:inline-block;line-height:1.4;padding:4px 9px;border-radius:5px;font-weight:650;color:var(--teal);background:#ddf3ed}
+.chip[data-engine=Code]{color:#594f93;background:#eeeafa}.chip[data-engine=Purchasing]{color:#845203;background:#fff0d4}
+.box,.metrics{border:1px solid var(--line);background:white;border-radius:13px;overflow:hidden}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr)}.metrics div{padding:16px 21px;border-left:1px solid var(--line)}.metrics div:first-child{border:0}
+.metrics b{font-variant-numeric:tabular-nums;font-size:27px;display:block;letter-spacing:-1px}
+#money{margin-top:14px;padding:15px 20px}table{width:100%;border-collapse:collapse;margin-top:9px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-top:1px solid var(--line)}th{font-size:12px;color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:left}td:nth-child(4){color:var(--gold);font-weight:600}
+.tabs{margin:18px 0 12px;gap:6px}.tabs button{font-size:13px}.tabs button[aria-pressed=true]{background:#183b4a;color:white;border-color:#183b4a}
+#filters{display:flex;gap:6px;flex-wrap:wrap}.split{display:grid;grid-template-columns:minmax(310px,41%) minmax(0,1fr);gap:16px;align-items:start}
+#list{max-height:560px;overflow:auto}#list button{display:block;border-radius:0;width:100%;text-align:left;padding:14px 16px;border:0;border-left:4px solid transparent;border-bottom:1px solid var(--line);font-weight:500}
+#list button[aria-current=true]{background:#edf9f6;border-left-color:var(--teal)}#list button:hover{background:#f2f8f7}
+#list b{display:block;margin:7px 0 5px;overflow-wrap:anywhere}#list small{display:block}#list .line{gap:6px}
+#detail{padding:22px}#detail h2{margin:12px 0 8px;font-size:23px;line-height:1.32;overflow-wrap:anywhere}
+.rule{font:600 13px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+.question{padding:13px 15px;margin:15px 0;background:#f0f6f6;border-left:3px solid #42a591;overflow-wrap:anywhere}
+label{font-weight:600;font-size:13px;display:block}textarea,input,select{display:block;font-weight:400;border:1px solid #becdd2;border-radius:7px;background:white;padding:10px;margin-top:5px;width:100%;min-width:0;font-size:15px}
+textarea{resize:vertical;min-height:88px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#detail label{margin-bottom:11px}.fields label{margin:0!important}.instructions{margin:7px 0;color:var(--muted);font-size:13px}
+#note{min-height:20px;font-size:14px;color:var(--teal)}#note.error{color:#9f2c25}#note:not(:empty){margin-top:12px;padding:10px;background:#fff;border-radius:8px}
+details{margin:17px 0;padding:16px 20px}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace}
+footer{margin:0 0 35px}.empty{padding:25px}.actions{gap:7px}.actions button{min-height:42px}
+#scope{font-size:14px;color:var(--muted);margin:10px 0}
+#search{width:min(245px,100%)}.scroll{overflow-x:auto}#money table{min-width:630px;table-layout:auto}
+#compare{margin-top:13px;padding:12px;background:#f3f7fa;border-radius:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#compare p+p{margin-top:6px}#compare details{padding:0;margin:8px 0}#compare td,#compare th{overflow-wrap:anywhere}
+#ledger{font-size:14px}#scope:empty{display:none}#scope b{color:var(--ink)}
+#follow{margin-top:0}#note:empty{min-height:0}
+[hidden]{display:none!important}
+@media(max-width:760px){.split{grid-template-columns:1fr}#list{max-height:240px}#detail{padding:16px}.metrics{grid-template-columns:1fr 1fr}.metrics div{border-bottom:1px solid var(--line);padding:10px 13px}.intro{padding:17px 0 10px}.bar small{display:none}#money{padding:12px}th,td{font-size:12px;padding:6px 2px;overflow-wrap:anywhere}table{table-layout:fixed}.fields{grid-template-columns:1fr}input,textarea,select{font-size:16px}.tabs button{padding:8px 10px}}
+</style></head>
+<body><header><div class="bar"><div class="brand"><span class="mark">H</span>Harvey BioStat Review <small>V0.2 · OFFLINE</small></div>
+<button id="lang">中文</button></div></header>
+<main><noscript>Open review.json or evidence/REVIEW.html if scripting is disabled.</noscript>
+<div class="line intro"><div><h1 id="headline"></h1><p class="sub" id="context"></p></div>
+<div class="actions"><input type="file" hidden id="upload" accept=".json"><button id="load"></button><button class="primary" id="save"></button></div></div>
+<div id="metrics" class="metrics"></div>
+<section class="box" id="money" hidden><div class="line"><h2 id="spend"></h2><small id="coverage"></small></div>
+<div class="line"><div id="scope"></div><a id="ledger" href="matches.csv" download hidden></a></div>
+<div class="scroll"><table><thead id="columns"></thead><tbody id="amounts"></tbody></table></div><p class="instructions" id="explain"></p></section>
+<div id="note" aria-live="polite" role="status"></div>
+<div class="line tabs"><div id="filters"></div><div class="actions"><input id="search" type="search" autocomplete="off" aria-label="Search worklist"><label><select id="statusFilter" aria-label="Filter tasks"></select></label></div></div>
+<div class="split"><nav id="list" class="box" aria-label="Review queue"></nav>
+<section id="detail" class="box"><div id="task">
+<div class="line"><span id="rule" class="rule"></span><small id="number"></small></div>
+<h2 id="title"></h2><div id="where" class="sub"></div><div id="compare" hidden></div><p class="question" id="prompt"></p>
+<div class="fields"><label><span id="reviewerLabel"></span><input id="who" maxlength="64" autocomplete="off"></label>
+<label><span id="stateLabel"></span><select id="state"></select></label></div>
+<label><span id="reasonLabel"></span><textarea rows="3" maxlength="600" id="reason" autocomplete="off"></textarea></label>
+<label><span id="refLabel"></span><input id="ref" maxlength="160" autocomplete="off"></label>
+<div id="follow" class="fields">
+<label><span id="ownerLabel"></span><input id="owner" maxlength="64" autocomplete="off"></label>
+<label><span id="dueLabel"></span><input id="due" type="date" min="0001-01-01" max="9999-12-31"></label></div>
+<p class="instructions" id="hint"></p><div class="line"><button id="prev"></button><button id="next"></button></div>
+</div><p id="empty" hidden></p></section></div>
+<details class="box"><summary id="trace"></summary><pre id="pins"></pre><a id="evidence" href="evidence/REVIEW.html">Open evidence</a></details>
+<footer id="notice"></footer>
+</main>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), source=JSON.parse($("data").textContent);
+const r=source.report, tasks=r.tasks, states=["open","follow_up","documented"];
+let notes=structuredClone(source.notes), zh=false, filter="All", selected=0, dirty=false, stateFilter="any";
+const tx=(en,cn)=>zh?cn:en;
+const groups=new Map((r.purchasing?.groups||[]).map(g=>[g.id,g]));
+const rulesZh=["","缺少订单","订单行重复","缺少收货","缺少发票","收货行重复","发票行重复","供应商不一致","物料不一致","单位不一致","币种不一致","收货与订单数量不符","发票与订单数量不符","开票量超过收货量","开票量低于收货量","价格高于订单","价格低于订单","订单关联信息不全"];
+const actionsZh=["","核对原订单与行号。","确认采购主体和有效订单版本。","确认交货状态与收货截止日。","确认开票状态与截止日。","排查重复导出的收货行。","核查原发票与重复计费。","核对供应商主数据。","核对物料编码和替代审批。","核对包装换算。","核对交易币种。","核对在途数量和订单修订。","核对未开或超开数量。","查验超开部分的收货凭据。","确认剩余待开票数量。","核实生效价格、税费和变更。","核对折让、合同和冲销。","补充有效订单号和行号后重跑。"];
+function titleFor(t){
+ const g=groups.get(t.group_id);if(!g||!zh)return t.title;
+ let v=g.variance;return (v?v.currency+" +"+v.above+" / −"+v.below+" · ":"")+g.rules.map(k=>rulesZh[+k.slice(1)]).join(" · ")
+}
+function compare(g){
+ const box=$("compare");box.hidden=!g;box.replaceChildren();if(!g)return;
+ const q=g.quantities,v=g.variance;
+ if(q.unit)box.append(node("p",tx("Ordered / received / billed","订购 / 收货 / 开票")+"   "+[q.ordered,q.received,q.invoiced].map(x=>x??"—").join(" / ")+" "+q.unit));
+ if(v){
+  box.append(node("p",v.currency+" · "+tx("PO ","订单 ")+v.ordered+tx(" · Billed "," · 开票 ")+v.billed+tx(" · Net variance "," · 净差 ")+v.net));
+  const table=node("table",""),head=node("tr","");
+  for(const c of (zh?["发票行","数量","订单价","开票价","差额"]:["INV row","Qty","PO price","Billed price","Variance"]))head.append(node("th",c));
+  table.append(head);
+  for(const line of v.lines){let tr=node("tr","");for(const k of [line.row,line.quantity,v.po_price,line.price,line.delta])tr.append(node("td",k));table.append(tr)}
+  box.append(table)
+ }else box.append(node("p",tx("Excluded from price analysis. Verify original documents before comparing prices.","已排除出价差统计，请先核对原始单据。")));
+ let rows=node("details","");rows.append(node("summary",tx("All source row numbers","查看所有原表行号")));
+ for(const [role,label] of [["orders",tx("Orders","订单")],["receipts",tx("Receipts","收货")],["invoices",tx("Invoices","发票")]])rows.append(node("p",label+"  "+(g.rows[role].join(", ")||"—")));
+ box.append(rows)
+}
+const put=(id,text)=>{$(id).textContent=text};
+function node(tag,text,css){let e=document.createElement(tag);e.textContent=text;if(css)e.className=css;return e}
+function tell(text="",error=false){put("note",text);$("note").className=error?"error":""}
+function stateName(key){return {any:tx("All statuses","全部状态"),open:tx("Open","待复核"),follow_up:tx("Follow up","待跟进"),documented:tx("Documented","已记录")}[key]}
+function engine(key){return {All:tx("All","全部"),Code:tx("Code","代码"),Biostat:tx("Biostat","生统"),Purchasing:tx("Purchasing","采购")}[key]}
+function fillSelect(id,keys,value){$(id).replaceChildren(...keys.map(s=>new Option(stateName(s),s)));$(id).value=value}
+function visible(){
+ const term=$("search").value.trim().toLowerCase();
+ return tasks.map((t,i)=>i).filter(i=>{
+  const t=tasks[i],e=notes.entries[i];
+  return (filter==="All"||t.engine===filter)&&(stateFilter==="any"||e.status===stateFilter)&&
+   (!term||[t.where,t.rule,t.title,titleFor(t),t.id,e.owner,e.due,e.reference].join(" ").toLowerCase().includes(term))
+ })
+}
+function metrics(){
+ let c=notes.entries.filter(e=>e.status==="documented").length;
+ let data=[[tx("Review items","复核项目"),tasks.length],[tx("Open","待复核"),notes.entries.filter(e=>e.status==="open").length],[tx("Follow up","待跟进"),notes.entries.filter(e=>e.status==="follow_up").length],[tx("Documented","已记录"),c]];
+ $("metrics").replaceChildren(...data.map(([k,v])=>{let div=node("div","");div.append(node("small",k),node("b",v));return div}));
+}
+function list(){
+ const ids=visible();if(!ids.includes(selected))selected=ids[0]??-1;
+ let area=$("list");area.replaceChildren();
+ for(const i of ids){
+  const t=tasks[i],row=node("button",""),top=node("div","","line"),chip=node("span",engine(t.engine),"chip");
+  chip.dataset.engine=t.engine;top.append(chip,node("small",stateName(notes.entries[i].status)));
+  row.append(top,node("b",titleFor(t)),node("small",t.rule+" · "+t.where));
+  let e=notes.entries[i];if(e.status==="follow_up")row.append(node("small",e.owner+" · "+e.due));
+  row.setAttribute("aria-current",String(i===selected));
+  row.onclick=()=>{selected=i;render();if(window.innerWidth<760)$("detail").scrollIntoView({block:"start"})};
+  area.append(row);
+ }
+ if(!ids.length)area.append(node("div",tx("No matching tasks","当前筛选无任务"),"empty"));
+}
+function render(){
+ list();metrics();
+ $("task").hidden=selected<0;$("empty").hidden=selected>=0;
+ if(selected<0){put("empty",tx("Check scope and coverage before drawing conclusions.","请核实范围和覆盖情况后再作判断。"));return}
+ const t=tasks[selected],e=notes.entries[selected],ids=visible(),pos=ids.indexOf(selected);
+ put("number",t.id+"  ·  "+(pos+1)+" / "+ids.length);put("rule",t.rule);put("title",titleFor(t));
+ put("where",engine(t.engine)+"  /  "+t.where+"  /  "+t.scope);const g=groups.get(t.group_id);compare(g);
+ put("prompt",zh&&g?g.rules.map(k=>actionsZh[+k.slice(1)]).join(""):t.detail);
+ $("owner").value=e.owner;$("due").value=e.due;
+ $("who").value=notes.reviewer;$("state").value=e.status;$("reason").value=e.reason;$("ref").value=e.reference;
+ $("prev").disabled=pos===0;$("next").disabled=pos===ids.length-1;
+ let active=$("list").querySelector('[aria-current="true"]');if(active){let a=active.getBoundingClientRect(),b=$("list").getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)$("list").scrollTop+=a.top-b.top}
+}
+function init(){
+ document.documentElement.lang=zh?"zh-CN":"en";put("lang",tx("中文","English"));
+ put("headline",tx("Review queue","复核工作台"));
+ put("context",(r.synthetic?tx("Synthetic demo","合成演示"):tx("Private review","本地复核"))+"  /  "+r.scope+"  /  "+tx("Advisory only","仅供辅助"));
+ put("load",tx("Import notes","导入记录"));put("save",tx("Export notes","导出记录"));
+ put("reviewerLabel",tx("Reviewer ID for this file","本记录复核人代号"));put("stateLabel",tx("Item status","处置状态"));
+ put("refLabel",tx("Evidence reference","证据编号"));put("reasonLabel",tx("Rationale or next step","理由或跟进措施"));
+ $("search").placeholder=tx("Search group, rule, owner…","搜索组号、规则、负责人…");
+ put("ownerLabel",tx("Follow-up owner ID","跟进人代号"));put("dueLabel",tx("Follow-up due date","跟进截止日期"));
+ put("hint",tx("Export before closing. Use reference IDs only. Keep patient and supplier details out of notes.","关闭前请导出。只填代号，勿录入患者和供应商信息。"));
+ put("prev",tx("Previous","上一项"));put("next",tx("Next","下一项"));put("trace",tx("Evidence and input digests","证据与输入摘要"));
+ put("notice",tx("Local use only. No automatic approval, payment authorization or electronic signature. Save exports outside the original folder.","请在本地使用，记录不能代替审批、付款授权或电子签名。导出文件请放在原始目录之外。"));
+ fillSelect("state",states,"open");fillSelect("statusFilter",["any",...states],stateFilter);
+ $("filters").replaceChildren();
+ for(const key of ["All","Biostat","Code","Purchasing"]){
+  let n=key==="All"?tasks.length:tasks.filter(t=>t.engine===key).length;
+  if(!n&&key!=="All")continue;
+  let b=node("button",engine(key)+"  "+n);b.setAttribute("aria-pressed",String(key===filter));b.onclick=()=>{filter=key;selected=-1;init()};$("filters").append(b)
+ }
+ const p=r.purchasing;
+ if(p){
+  $("money").hidden=false;put("spend",tx("Purchase price variance","采购单价差异"));
+  put("coverage",p.comparable_rows+" / "+p.rows+tx(" comparable rows · "," 行可比 · ")+p.excluded_rows+tx(" excluded"," 行排除"));
+  let cols=zh?["币种","行数","开票金额","高于订单","低于订单"]:["Currency","Lines","Billed","Above PO","Below PO"];
+  const multi=p.mode==="three_way";
+  if(multi){
+   put("spend",tx("Three-way matching","采购三单匹配"));
+   let d=p.source_rows;
+   put("coverage",tx("Orders ","订单 ")+d.orders+tx("  ·  Receipts ","  ·  收货 ")+d.receipts+tx("  ·  Invoices ","  ·  发票 ")+d.invoices);
+   const stats=[[tx("Groups","分组"),p.rows],[tx("Matched","完全相符"),p.matched_rows],[tx("Price review","价差待核"),p.price_reviews],[tx("Excluded","排除"),p.excluded_rows]];
+   $("scope").replaceChildren();
+   for(let [label,count] of stats)$("scope").append(node("span",label+" "),node("b",count+"　"));
+   $("ledger").hidden=false;put("ledger",tx("Download all groups · CSV","导出全部分组 · CSV"));
+   cols=zh?["币种","可比组","可比开票额","高于订单","低于订单","净差","排除发票行","排除行原额"]:["Currency","Groups","Billed","Above PO","Below PO","Net","Excluded lines","Excluded gross"]
+  }
+  let h=node("tr","");for(let k of cols)h.append(node("th",k));$("columns").replaceChildren(h);
+  $("amounts").replaceChildren();for(const [code,d] of Object.entries(p.by_currency)){
+   let tr=node("tr","");for(const v of [code,d.rows,d.billed,d.above,d.below,...(multi?[d.net,d.excluded_lines,d.excluded_billed]:[])])tr.append(node("td",v));$("amounts").append(tr)
+  }
+  if(multi)put("explain",tx("Price variance uses comparable invoice quantities only. Excluded gross may include duplicate lines. No FX conversion or savings estimate. PO, GR and INV show source row numbers.","仅对可比组逐行计算价差。排除行原额可能含重复发票，不计入可比金额。未换汇，不代表节省额。PO、GR、INV 分别为订单、收货和发票的原表行号。"));
+  else put("explain",tx("Comparable rows only. Differences use billed quantity × unit price difference. No FX conversion or savings claim.","仅含可比行。价差金额按开票数量乘以单价差额计算。未做汇率换算，不能直接认定为节省额。"))
+ }
+ $("evidence").hidden=!r.biostat;put("evidence",tx("Open statistical evidence","查看生统原始证据"));
+ let lines=["Review SHA-256  "+notes.review_sha256];
+ if(r.biostat){
+  if(r.biostat.base_commit)lines.push("Base  "+r.biostat.base_commit,"Head  "+r.biostat.head_commit);
+  for(const [k,d] of Object.entries(r.biostat.passes))lines.push(k+"  "+d.parsed_hunks+"/"+d.hunks+" parsed · Code "+r.code[k].verdict+" · Biostat "+d.status,"Patch SHA-256  "+d.patch_sha256);
+  lines.push("Next actions  "+r.biostat.next_actions.join(", "))
+ }
+ if(p)lines.push("Purchasing SHA-256  "+r.purchase_sha256);
+ for(let [role,s] of Object.entries(r.sources||{}))lines.push(role+" · "+s.format+"  "+s.sha256);
+ put("pins",lines.join("\n"));render();
+}
+function valid(doc){
+ const same=(v,t)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===Object.keys(t).length&&Object.keys(t).every(k=>Object.hasOwn(v,k));
+ const text=(v,n)=>typeof v==="string"&&v.length<=n&&!/[\p{C}\p{Z}]/u.test(v.replace(/[ \n]/g,""));
+ const date=v=>typeof v==="string"&&(v===""||(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v)&&!v.startsWith("0000")&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v));
+ if(!same(doc,source.notes)||/[\r\n]/.test(doc.reviewer)||doc.review_sha256!==source.notes.review_sha256||doc.schema!==source.notes.schema||
+    !text(doc.reviewer,64)||!Array.isArray(doc.entries)||doc.entries.length!==tasks.length)return false;
+ return doc.entries.every((e,i)=>same(e,source.notes.entries[i])&&e.id===tasks[i].id&&states.includes(e.status)&&
+  text(e.owner,64)&&!/[\r\n]/.test(e.owner)&&date(e.due)&&(e.status!=="follow_up"||!!(e.owner.trim()&&e.due))&&
+  text(e.reason,600)&&text(e.reference,160)&&!/[\r\n]/.test(e.reference)&&(e.status==="open"||!!(doc.reviewer.trim()&&e.reason.trim()&&e.reference.trim())))
+}
+$("who").oninput=()=>{notes.reviewer=$("who").value;dirty=true;tell()};
+for(const [id,k] of [["reason","reason"],["ref","reference"],["owner","owner"],["due","due"]])$(id).oninput=()=>{notes.entries[selected][k]=$(id).value;dirty=true;tell()};
+$("state").onchange=()=>{
+ const e=notes.entries[selected],old=e.status;e.status=$("state").value;
+ if(!valid(notes)){e.status=old;$("state").value=old;tell(tx("Enter reviewer ID, rationale and reference. Follow-up also needs an owner and due date.","请填写复核人、理由和证据编号。待跟进还需负责人和到期日。"),true);return}
+ dirty=true;tell();render()
+};
+$("search").oninput=()=>{selected=-1;render()};
+$("statusFilter").onchange=()=>{stateFilter=$("statusFilter").value;render()};
+$("lang").onclick=()=>{zh=!zh;tell();init()};
+$("prev").onclick=()=>{let ids=visible();selected=ids[ids.indexOf(selected)-1];render()};
+$("next").onclick=()=>{let ids=visible();selected=ids[ids.indexOf(selected)+1];render()};
+$("save").onclick=()=>{
+ if(!valid(notes)){tell(tx("Check reviewer, reason and reference. Follow-up requires an owner and due date.","请补齐复核人、理由和证据。待跟进还需负责人和日期。"),true);return}
+ let file=new Blob([JSON.stringify(notes,null,2)],{type:"application/json"});
+ if(file.size>10000000){tell(tx("Export too large.","文件过大。"),true);return}
+ let a=node("a","");a.href=URL.createObjectURL(file);a.download="notes-"+notes.review_sha256.slice(0,12)+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);dirty=false;tell(tx("Check the downloaded JSON before closing.","关闭前请确认 JSON 已下载。"))
+};
+$("load").onclick=()=>$("upload").click();
+$("upload").onchange=async()=>{
+ const f=$("upload").files[0];$("upload").value="";if(!f)return;
+ try{
+  if(f.size>10000000)throw Error();const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
+  if(!valid(v))throw Error();if(dirty&&!confirm(tx("Replace unsaved notes?","替换未保存的记录？")))return;
+  notes=v;dirty=false;$("search").value="";stateFilter="any";filter="All";selected=0;init();tell(tx("Notes loaded. Validate with the CLI before handoff.","记录已载入。交接前请用命令行校验。"))
+ }catch{tell(tx("Incompatible notes. Current entries were kept.","记录不匹配，已保留当前内容。"),true)}
+};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+init();
+</script></body></html>
