@@ -6,6 +6,29 @@ Review statistical code changes that can alter who gets counted, which tests run
 
 [中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000 Git pairs and 500 additional patches](docs/verification-replay.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
+## Harvey BioStat Review v0.5.0 · 采购复核工作台
+
+**Procurement review pilot.** Download the complete branch and run the commands below from the repository root with Python 3.10+. The first command assembles a standalone folder and ZIP offline. On later runs, start the application from the generated folder. The 0.5 workspace is separate from 0.4. Use synthetic or authorized, de-identified data. Enterprise authentication requires an external identity gateway. Live ERP and customer acceptance testing remain open.
+
+[Source](harvey_v05/src/harvey_console) · [Tests](harvey_v05/src/tests) · [Build script](harvey_v05/package.py)
+
+本分支提供面向单一法人和采购组织的 v0.5.0 试点程序。新增跨批次防重、供应商稳定代号、财务对账和独立签认、双人复核改派与裁决、预警工单、企业网关身份校验及独立归档。历史版本仍可单独构建。
+
+**首次使用**　下载或检出本分支的完整仓库，在仓库根目录执行以下命令。需要 Python 3.10 或更高版本。本机模式只使用标准库。
+
+```sh
+python3 -I harvey_v05/package.py
+cd Harvey-BioStat-Review-v0.5.0
+python3 -I Harvey-Review.pyz
+```
+
+第一条命令会生成程序目录和同名 ZIP。也可在生成的目录内打开 Start-Here.html 阅读图文指南，或双击 Start-Mac.command、Start-Windows.cmd 启动。Windows 命令行可将 `python3` 换成 `py -3`。首次启动后在浏览器创建管理员，请勿分享终端中的初始化链接。
+
+- [使用说明与样例核对](harvey_v05/README.md) · [企业部署、ERP 交付与备份恢复](harvey_v05/OPERATIONS.md)
+- [验收清单](harvey_v05/VALIDATION.md) · [37 项测试与容量记录](harvey_v05/TEST-RESULTS.txt)
+- 本机默认端口为 `8766`，数据存放在 `~/.harvey-biostat-v05`，不会自动迁移 v0.4 数据。跨年重算务必核对原单据年度，财务总额签认后仍须查看未结明细。
+- 当前支持文件和受控只读目录。企业身份需另配网关。合成测试尚不能代表真实采购数据验收，程序不自动付款或回写 ERP。
+
 ## Harvey BioStat Review v0.4.0-beta.1 · local procurement console
 
 [中文上手指南](harvey_v04/README.md) · [Validation and limits](harvey_v04/VALIDATION.md) · [Source](harvey_v04/src/harvey_console) · [Tests](harvey_v04/src/tests)
