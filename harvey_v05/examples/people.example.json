@@ -1,0 +1,59 @@
+{
+  "people": [
+    {
+      "name": "admin",
+      "person": "p0",
+      "role": "admin",
+      "enabled": true,
+      "subjects": [
+        "example-admin"
+      ]
+    },
+    {
+      "name": "buyer",
+      "person": "p1",
+      "role": "analyst",
+      "enabled": true,
+      "subjects": [
+        "example-buyer"
+      ]
+    },
+    {
+      "name": "one",
+      "person": "p2",
+      "role": "reviewer",
+      "enabled": true,
+      "subjects": [
+        "example-one",
+        "example-one-alternate"
+      ]
+    },
+    {
+      "name": "two",
+      "person": "p3",
+      "role": "reviewer",
+      "enabled": true,
+      "subjects": [
+        "example-two"
+      ]
+    },
+    {
+      "name": "judge",
+      "person": "p4",
+      "role": "arbiter",
+      "enabled": true,
+      "subjects": [
+        "example-judge"
+      ]
+    },
+    {
+      "name": "auditor",
+      "person": "p5",
+      "role": "auditor",
+      "enabled": true,
+      "subjects": [
+        "example-auditor"
+      ]
+    }
+  ]
+}
