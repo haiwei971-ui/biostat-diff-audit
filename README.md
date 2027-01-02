@@ -6,6 +6,36 @@ Review statistical code changes that can alter who gets counted, which tests run
 
 [中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000 Git pairs and 500 additional patches](docs/verification-replay.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
+## Harvey BioStat Review v0.4.0-beta.1 · local procurement console
+
+[中文上手指南](harvey_v04/README.md) · [Validation and limits](harvey_v04/VALIDATION.md) · [Source](harvey_v04/src/harvey_console) · [Tests](harvey_v04/src/tests)
+
+Run the following from the **repository root on this branch** with Python 3.10+.
+The first command assembles the standalone trial folder and ZIP from tracked sources, including shared v0.3 purchasing modules. It uses no network access and refuses to overwrite an existing output. On later runs, use only the second command.
+
+```sh
+python3 -I harvey_v04/package.py dist/Harvey-v04
+python3 -I dist/Harvey-v04/Harvey-Review.pyz
+```
+
+在本分支根目录执行上面两条命令。试用包保存在 `dist/Harvey-v04.zip`，可运行目录为 `dist/Harvey-v04/`。首次使用请在本机浏览器创建管理员，勿分享初始化链接。也可打开生成目录中的 `Start-Here.html` 预览合成示例。账号和批次保存在用户主目录下的 `.harvey-biostat-v04`，请让试用数据库、备份和企业导出文件远离仓库。
+
+The dashboard includes configurable export mappings, supplier alerts, local roles, two independent reviewer accounts, and a linked audit log. The synthetic pilot has seven review tasks, five alerts and a 70% on-time rate. The console runs on loopback only. Use de-identified files. ERP connectivity, enterprise identity, independent log retention and customer-led acceptance remain outside this pilot. Keep the v0.3 workflow below for code checks and historical evidence replay.
+
+Reference trial ZIP SHA-256 (Linux, Python 3.12.16)
+
+```text
+837abe78b40043c7d17d0f2b3fd61d59b706e28aa0e324f4f3dddfe53451bd76
+```
+
+Different compression libraries can change ZIP bytes. To reproduce the checks, enter the generated `dist/Harvey-v04/src` directory and run the following. Node.js is optional for the interface template checks.
+
+```sh
+python3 -B -m unittest discover -v
+python3 -B -m tests.packaged
+python3 -B -m tests.scale
+```
+
 ## Harvey BioStat Review v0.3 · offline pilot
 
 [Three-way purchasing review](harvey_review/README.md) · [中文实操指南](harvey_review/START-HERE.md)
