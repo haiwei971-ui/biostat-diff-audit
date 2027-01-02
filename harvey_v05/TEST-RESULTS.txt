@@ -1,0 +1,52 @@
+Python 3.12.16
+v24.24.0
+PyJWT 2.13.0 cryptography 50.0.0 SQLite 3.55.0
+0.5.0
+58aa4ca802d7fc1992d5549029490a227a7ee9d0448a187a3730744ae733d17f  ../Harvey-Review.pyz
+test_controls (tests.test_import.Imports.test_controls) ... ok
+test_custom_mapping (tests.test_import.Imports.test_custom_mapping) ... ok
+test_cutoff_and_scope (tests.test_import.Imports.test_cutoff_and_scope) ... ok
+test_mapping_drift_and_ambiguity (tests.test_import.Imports.test_mapping_drift_and_ambiguity) ... ok
+test_numeric_precision_and_bounds (tests.test_import.Imports.test_numeric_precision_and_bounds) ... ok
+test_pilot_baseline (tests.test_import.Imports.test_pilot_baseline) ... ok
+test_sample_size_and_price_control (tests.test_import.Imports.test_sample_size_and_price_control) ... ok
+test_sap_oracle_csv_xlsx (tests.test_import.Imports.test_sap_oracle_csv_xlsx) ... ok
+test_split_cutoff (tests.test_import.Imports.test_split_cutoff) ... ok
+test_workbook_rejections (tests.test_import.Imports.test_workbook_rejections) ... ok
+test_multiple_subjects_role_revocation_and_departure (tests.test_ops.Identity.test_multiple_subjects_role_revocation_and_departure) ... ok
+test_proxy_transport (tests.test_ops.Identity.test_proxy_transport) ... ok
+test_reject_invalid_claims_and_password_fallback (tests.test_ops.Identity.test_reject_invalid_claims_and_password_fallback) ... ok
+test_blind_evaluation_and_no_recall_without_controls (tests.test_ops.Operations.test_blind_evaluation_and_no_recall_without_controls) ... ok
+test_checkpoint_scheduled_outage_restore_and_rollback (tests.test_ops.Operations.test_checkpoint_scheduled_outage_restore_and_rollback) ... ok
+test_drop_retry_corruption_and_changed_control (tests.test_ops.Operations.test_drop_retry_corruption_and_changed_control) ... ok
+test_alert_and_evidence (tests.test_service.Workflow.test_alert_and_evidence) ... ok
+test_audit_integrity (tests.test_service.Workflow.test_audit_integrity) ... ok
+test_blind_review_immutable_pair_and_conflict (tests.test_service.Workflow.test_blind_review_immutable_pair_and_conflict) ... ok
+test_creator_cannot_review_and_unassigned_hidden (tests.test_service.Workflow.test_creator_cannot_review_and_unassigned_hidden) ... ok
+test_http_controls (tests.test_service.Workflow.test_http_controls) ... ok
+test_log_paging_snapshot (tests.test_service.Workflow.test_log_paging_snapshot) ... ok
+test_login_lockout_logout_and_expiry (tests.test_service.Workflow.test_login_lockout_logout_and_expiry) ... ok
+test_parallel_replay_and_followup (tests.test_service.Workflow.test_parallel_replay_and_followup) ... ok
+test_reset (tests.test_service.Workflow.test_reset) ... ok
+test_roles_and_revoke (tests.test_service.Workflow.test_roles_and_revoke) ... ok
+test_session_changed (tests.test_service.Workflow.test_session_changed) ... ok
+test_template_and_batch_integrity (tests.test_service.Workflow.test_template_and_batch_integrity) ... ok
+test_both_assignees_departed (tests.test_v5.Casework.test_both_assignees_departed) ... ok
+test_reassign_and_unpaired_evidence (tests.test_v5.Casework.test_reassign_and_unpaired_evidence) ... ok
+test_ticket_lifecycle (tests.test_v5.Casework.test_ticket_lifecycle) ... ok
+test_withdraw_amend_stale_and_arbitrate (tests.test_v5.Casework.test_withdraw_amend_stale_and_arbitrate) ... ok
+test_alias_effective_date_and_workspace (tests.test_v5.Finance.test_alias_effective_date_and_workspace) ... ok
+test_control_and_independent_approval (tests.test_v5.Finance.test_control_and_independent_approval) ... ok
+test_multiple_predecessors (tests.test_v5.Finance.test_multiple_predecessors) ... ok
+test_reordered_identity_line_breaks_columns_and_threshold (tests.test_v5.Finance.test_reordered_identity_line_breaks_columns_and_threshold) ... ok
+test_revisions_partial_and_concurrent_preview (tests.test_v5.Finance.test_revisions_partial_and_concurrent_preview) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 13.158s
+
+OK
+UI templates OK: setup/login, 8 sections, mapping, preview, role views, escaped headers, empty views
+Packaged run OK: static, login, import, duplicate, portfolio, evidence, registration, blind score, audit, restart, backup, restore
+Scale OK: 3 x 10000 rows, 100 suppliers, USD 30000, ingest through readback 3.15s
+58aa4ca802d7fc1992d5549029490a227a7ee9d0448a187a3730744ae733d17f rebuilt.pyz
+Rebuild identical, checks passed.
