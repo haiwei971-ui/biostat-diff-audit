@@ -6,7 +6,21 @@ Review statistical code changes that can alter who gets counted, which tests run
 
 [中文上手与盲评交接](docs/review.zh-CN.md) · [GitHub Action](docs/github-action.md) · [Verify and recover evidence](docs/verification.md) · [1,000 Git pairs and 500 additional patches](docs/verification-replay.md) · [Changelog](CHANGELOG.md) · [CI](https://github.com/haiwei971-ui/biostat-diff-audit/actions/workflows/checks.yml) · [Harvey](https://harveyi.com/)
 
-## Harvey BioStat Review v0.5.1 · 采购复核工作台
+## Harvey BioStat Review v0.6.0 · 企业试点验收
+
+**Enterprise pilot, synthetic verification only.** The admin and auditor dashboard shows outstanding checks. Use the offline dossier to bind evidence to a frozen audit snapshot. Production approval remains external. No live customer deployment or ERP writeback.
+
+本分支提供试点验收页、企业身份撤权和验签公钥轮换测试、并发三单检查、可核对的隔离恢复演练，以及七项证据核验。只使用经授权的脱敏数据，在独立工作区试点。
+
+```sh
+python3 -I harvey_v06/package.py
+cd Harvey-BioStat-Review-v0.6.0
+python3 -I Harvey-Review.pyz
+```
+
+[试点步骤](harvey_v06/PILOT.md) · [工作台使用](harvey_v06/README.md) · [运维手册](harvey_v06/OPERATIONS.md) · [验证记录](harvey_v06/VALIDATION.md) · [原始测试摘要](harvey_v06/TEST-RESULTS.txt)
+
+## Harvey BioStat Review v0.5.1 · 历史版本
 
 **Procurement review pilot.** Download the complete branch and run the commands below from the repository root with Python 3.10+. The first command assembles a standalone folder and ZIP offline. On later runs, start the application from the generated folder. Version 0.5.1 uses a new default data folder. It blocks repeated document keys across years and tracks review holds separately from sign-off. Run `--preflight` against a stopped copy with its independent checkpoints before a pilot. Use synthetic or authorized, de-identified data. Enterprise authentication requires an external identity gateway. Live ERP and customer acceptance testing remain open.
 

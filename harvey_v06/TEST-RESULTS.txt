@@ -1,0 +1,197 @@
+Harvey BioStat Review 0.6.0 · engineering tests only
+Linux, Python 3.12.16, SQLite 3.55.0, PyJWT 2.13.0, cryptography 50.0.0, Node.js 24.24.0
+7a3c6029aec86d96eb26c6804765a8fde72c03ebefc154fff49f0a396888ae10  Harvey-Review.pyz
+
+
+Unit and integration tests
+test_controls (tests.test_import.Imports.test_controls) ... ok
+test_custom_mapping (tests.test_import.Imports.test_custom_mapping) ... ok
+test_cutoff_and_scope (tests.test_import.Imports.test_cutoff_and_scope) ... ok
+test_mapping_drift_and_ambiguity (tests.test_import.Imports.test_mapping_drift_and_ambiguity) ... ok
+test_numeric_precision_and_bounds (tests.test_import.Imports.test_numeric_precision_and_bounds) ... ok
+test_pilot_baseline (tests.test_import.Imports.test_pilot_baseline) ... ok
+test_sample_size_and_price_control (tests.test_import.Imports.test_sample_size_and_price_control) ... ok
+test_sap_oracle_csv_xlsx (tests.test_import.Imports.test_sap_oracle_csv_xlsx) ... ok
+test_split_cutoff (tests.test_import.Imports.test_split_cutoff) ... ok
+test_workbook_rejections (tests.test_import.Imports.test_workbook_rejections) ... ok
+test_multiple_subjects_role_revocation_and_departure (tests.test_ops.Identity.test_multiple_subjects_role_revocation_and_departure) ... ok
+test_proxy_transport (tests.test_ops.Identity.test_proxy_transport) ... ok
+test_reject_invalid_claims_and_password_fallback (tests.test_ops.Identity.test_reject_invalid_claims_and_password_fallback) ... ok
+test_blind_evaluation_and_no_recall_without_controls (tests.test_ops.Operations.test_blind_evaluation_and_no_recall_without_controls) ... ok
+test_checkpoint_scheduled_outage_restore_and_rollback (tests.test_ops.Operations.test_checkpoint_scheduled_outage_restore_and_rollback) ... ok
+test_drop_retry_corruption_and_changed_control (tests.test_ops.Operations.test_drop_retry_corruption_and_changed_control) ... ok
+test_checkpoint_drift_invalidates_materials (tests.test_pilot.Acceptance.test_checkpoint_drift_invalidates_materials) ... ok
+test_cli_end_to_end_hold_and_pin_failure (tests.test_pilot.Acceptance.test_cli_end_to_end_hold_and_pin_failure) ... ok
+test_external_pin_detects_changed_proof_and_demo_never_clears (tests.test_pilot.Acceptance.test_external_pin_detects_changed_proof_and_demo_never_clears) ... ok
+test_incomplete_defaults_and_redacted_report (tests.test_pilot.Acceptance.test_incomplete_defaults_and_redacted_report) ... ok
+test_missing_or_reused_proofs_block_completion (tests.test_pilot.Acceptance.test_missing_or_reused_proofs_block_completion) ... ok
+test_ready_is_only_a_document_state (tests.test_pilot.Acceptance.test_ready_is_only_a_document_state) ... ok
+test_self_review_bad_role_future_and_missing_case (tests.test_pilot.Acceptance.test_self_review_bad_role_future_and_missing_case) ... ok
+test_admin_auditor_only_and_no_file_identifiers_in_dashboard (tests.test_pilot.Restore.test_admin_auditor_only_and_no_file_identifiers_in_dashboard) ... ok
+test_archive_status_on_dashboard_does_not_mask_integrity_failure (tests.test_pilot.Restore.test_archive_status_on_dashboard_does_not_mask_integrity_failure) ... ok
+test_bad_digest_wrong_vault_journal_and_missing_checkpoint (tests.test_pilot.Restore.test_bad_digest_wrong_vault_journal_and_missing_checkpoint) ... ok
+test_cli_zero_input_never_creates_db (tests.test_pilot.Restore.test_cli_zero_input_never_creates_db) ... ok
+test_no_overwrite_no_missing_vault_and_no_co_location (tests.test_pilot.Restore.test_no_overwrite_no_missing_vault_and_no_co_location) ... ok
+test_refuse_session_bearing_copy_even_if_digest_matches (tests.test_pilot.Restore.test_refuse_session_bearing_copy_even_if_digest_matches) ... ok
+test_snapshot_matches_later_flush_and_removes_sessions (tests.test_pilot.Restore.test_snapshot_matches_later_flush_and_removes_sessions) ... ok
+test_stale_backup_refused_after_new_checkpoint (tests.test_pilot.Restore.test_stale_backup_refused_after_new_checkpoint) ... ok
+test_directory_change_after_freeze_detected (tests.test_pilot.SignedControls.test_directory_change_after_freeze_detected) ... ok
+test_parallel_signed_loopback (tests.test_pilot.SignedControls.test_parallel_signed_loopback) ... ok
+test_policy_boundary_not_hot_swappable (tests.test_pilot.SignedControls.test_policy_boundary_not_hot_swappable) ... ok
+test_public_key_overlap_rotation_and_rejection (tests.test_pilot.SignedControls.test_public_key_overlap_rotation_and_rejection) ... ok
+test_ack_does_not_close_ticket_and_old_obligation_survives (tests.test_preflight.Trial.test_ack_does_not_close_ticket_and_old_obligation_survives) ... ok
+test_clear_requires_independent_review_and_current_archive (tests.test_preflight.Trial.test_clear_requires_independent_review_and_current_archive) ... ok
+test_concurrent_cross_year_previews_only_one_commits (tests.test_preflight.Trial.test_concurrent_cross_year_previews_only_one_commits) ... ok
+test_confirmed_and_disputed_exceptions_are_not_clear (tests.test_preflight.Trial.test_confirmed_and_disputed_exceptions_are_not_clear) ... ok
+test_disjoint_new_year_and_reused_invoice_only (tests.test_preflight.Trial.test_disjoint_new_year_and_reused_invoice_only) ... ok
+test_empty_workspace_never_passes (tests.test_preflight.Trial.test_empty_workspace_never_passes) ... ok
+test_false_clear_contradicts_review_even_with_updated_manifest (tests.test_preflight.Trial.test_false_clear_contradicts_review_even_with_updated_manifest) ... ok
+test_legacy_double_count_is_flagged_without_deletion (tests.test_preflight.Trial.test_legacy_double_count_is_flagged_without_deletion) ... ok
+test_lost_mount_before_first_scheduler_failure (tests.test_preflight.Trial.test_lost_mount_before_first_scheduler_failure) ... ok
+test_offsetting_sap_variances_stay_on_hold_after_signoff (tests.test_preflight.Trial.test_offsetting_sap_variances_stay_on_hold_after_signoff) ... ok
+test_preflight_rejects_unlogged_append_at_same_event_tip (tests.test_preflight.Trial.test_preflight_rejects_unlogged_append_at_same_event_tip) ... ok
+test_sap_disagrees_with_declared_year_or_mixes_years (tests.test_preflight.Trial.test_sap_disagrees_with_declared_year_or_mixes_years) ... ok
+test_stale_archive_interlocks_write_allows_read_and_recovery (tests.test_preflight.Trial.test_stale_archive_interlocks_write_allows_read_and_recovery) ... ok
+test_template_drift_requires_explicit_remapping (tests.test_preflight.Trial.test_template_drift_requires_explicit_remapping) ... ok
+test_template_revision_bound_to_preview_and_reordered_columns_allowed (tests.test_preflight.Trial.test_template_revision_bound_to_preview_and_reordered_columns_allowed) ... ok
+test_year_conflict_preserves_total_and_does_not_save_template (tests.test_preflight.Trial.test_year_conflict_preserves_total_and_does_not_save_template) ... ok
+test_alert_and_evidence (tests.test_service.Workflow.test_alert_and_evidence) ... ok
+test_audit_integrity (tests.test_service.Workflow.test_audit_integrity) ... ok
+test_blind_review_immutable_pair_and_conflict (tests.test_service.Workflow.test_blind_review_immutable_pair_and_conflict) ... ok
+test_creator_cannot_review_and_unassigned_hidden (tests.test_service.Workflow.test_creator_cannot_review_and_unassigned_hidden) ... ok
+test_http_controls (tests.test_service.Workflow.test_http_controls) ... ok
+test_log_paging_snapshot (tests.test_service.Workflow.test_log_paging_snapshot) ... ok
+test_login_lockout_logout_and_expiry (tests.test_service.Workflow.test_login_lockout_logout_and_expiry) ... ok
+test_parallel_replay_and_followup (tests.test_service.Workflow.test_parallel_replay_and_followup) ... ok
+test_reset (tests.test_service.Workflow.test_reset) ... ok
+test_roles_and_revoke (tests.test_service.Workflow.test_roles_and_revoke) ... ok
+test_session_changed (tests.test_service.Workflow.test_session_changed) ... ok
+test_template_and_batch_integrity (tests.test_service.Workflow.test_template_and_batch_integrity) ... ok
+test_both_assignees_departed (tests.test_v5.Casework.test_both_assignees_departed) ... ok
+test_reassign_and_unpaired_evidence (tests.test_v5.Casework.test_reassign_and_unpaired_evidence) ... ok
+test_ticket_lifecycle (tests.test_v5.Casework.test_ticket_lifecycle) ... ok
+test_withdraw_amend_stale_and_arbitrate (tests.test_v5.Casework.test_withdraw_amend_stale_and_arbitrate) ... ok
+test_alias_effective_date_and_workspace (tests.test_v5.Finance.test_alias_effective_date_and_workspace) ... ok
+test_control_and_independent_approval (tests.test_v5.Finance.test_control_and_independent_approval) ... ok
+test_multiple_predecessors (tests.test_v5.Finance.test_multiple_predecessors) ... ok
+test_reordered_identity_line_breaks_columns_and_threshold (tests.test_v5.Finance.test_reordered_identity_line_breaks_columns_and_threshold) ... ok
+test_revisions_partial_and_concurrent_preview (tests.test_v5.Finance.test_revisions_partial_and_concurrent_preview) ... ok
+
+----------------------------------------------------------------------
+Ran 72 tests in 36.869s
+
+OK
+
+Separate original repository regression suite
+Ran 500 tests in 27.849s
+
+OK
+
+Packaged ERP and CLI exercises
+{
+  "erp": [
+    {
+      "erp": "sap",
+      "format": "CSV",
+      "currency": "EUR",
+      "invoiced": 610,
+      "reference_delta": 40,
+      "prior_month_effect": 15,
+      "on_time": 1,
+      "scored": 2,
+      "held": true
+    },
+    {
+      "erp": "sap",
+      "format": "XLSX",
+      "currency": "EUR",
+      "invoiced": 610,
+      "reference_delta": 40,
+      "prior_month_effect": 15,
+      "on_time": 1,
+      "scored": 2,
+      "held": true
+    },
+    {
+      "erp": "oracle",
+      "format": "CSV",
+      "currency": "EUR",
+      "invoiced": 610,
+      "reference_delta": 40,
+      "prior_month_effect": 15,
+      "on_time": 1,
+      "scored": 2,
+      "held": true
+    },
+    {
+      "erp": "oracle",
+      "format": "XLSX",
+      "currency": "EUR",
+      "invoiced": 610,
+      "reference_delta": 40,
+      "prior_month_effect": 15,
+      "on_time": 1,
+      "scored": 2,
+      "held": true
+    }
+  ],
+  "restore": "drill_verified",
+  "audit_consistent": true,
+  "sessions": 0,
+  "status": "hold",
+  "outstanding": 7,
+  "approval": null
+}
+
+Short signed loopback run with synthetic identities
+{
+  "version": "0.6.0",
+  "synthetic": true,
+  "clients": 6,
+  "seconds": 180.18,
+  "read_requests": 5708,
+  "unexpected_responses": 0,
+  "p50_ms": 5.76,
+  "p95_ms": 22.73,
+  "max_ms": 178.51,
+  "committed_imports": 1,
+  "duplicate_imports_blocked": 5,
+  "accepted_votes": 2,
+  "duplicate_votes_blocked": 2,
+  "permission_denials": 3,
+  "disabled_principal_rejected": true,
+  "wrong_org_rejected": true,
+  "checkpoints": 19,
+  "audit_events": 5747,
+  "restore": "drill_verified",
+  "approval": null
+}
+
+Clean-row capacity check
+Scale OK: 3 x 10000 rows, 100 suppliers, USD 30000, ingest through readback 5.62s
+
+Pinned public replay using current calculation modules
+{
+  "source_sha256": "918b992dd3e8d4b64d2a727b2c4ea607603d0c58f19484e73f7b78528c6a8673",
+  "rows": 10324,
+  "first_delivery": "2006-05-02",
+  "last_delivery": "2015-09-14",
+  "vendor_labels": 73,
+  "delivery": {
+    "scored": 10324,
+    "on_time": 9138,
+    "late": 1186,
+    "overdue": 0,
+    "not_due": 0,
+    "unknown": 0,
+    "otd_pct": "88.51"
+  },
+  "price_inconsistent": 719,
+  "zero_value_consistent": 17,
+  "priced_lines": 9588,
+  "monthly_cells": 6633,
+  "adjacent_comparisons": 1447,
+  "independent_sql": "matched"
+}
+
+No production approval, live ERP, real IdP, audit certification or physical-device validation.
