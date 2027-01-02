@@ -1,0 +1,36 @@
+/* Render unit tests with in-memory data. No browser or network access. */
+const fs=require("node:fs"), vm=require("node:vm"),assert=require("node:assert/strict");
+const fixture=JSON.parse(fs.readFileSync(0,"utf8"));
+const nodes={};
+function fake(){
+ return {open:false,innerHTML:"",close(){this.open=false},showModal(){this.open=true}};
+}
+const sandbox={document:{
+ querySelector(sel){return nodes[sel]??=fake()},querySelectorAll(){return []},addEventListener(){}},
+ location:{hash:""},URLSearchParams,assert,fixture,console};
+const script=fs.readFileSync(__dirname+"/../harvey_console/static/app.js","utf8");
+const render=script.slice(0,script.lastIndexOf("run(async()=>{const s=await api"));
+vm.runInNewContext(render,sandbox);
+function check(script){vm.runInNewContext(script,sandbox)}
+check(`version=fixture.version;login(true);assert.match(root.innerHTML,/创建本机管理员/);
+ login(false);assert.match(root.innerHTML,/登录工作台/);
+ me=fixture.me;batches=fixture.batches;batch=batches[0];
+ ({report,actions,review}=fixture.data);
+ logs=fixture.logs;accounts=[me];templates=[];
+ assert.equal(fmt("1250.123456"),"1,250.123456");
+ assert.equal(pct("70.00"),"70%");
+`);
+for(const [key,term] of Object.entries({home:"70%",review:"T0001",risk:"S0003",users:"管理员",audit:"日志",upload:"导入方式"})){
+ check(`screen="${key}";render();assert.ok(root.innerHTML.includes("${term}"));assert.doesNotMatch(root.innerHTML,/undefined|NaN|object Object/);`);
+}
+check(`screen="upload";draft={headers:fixture.headers}; render();assert.match(root.innerHTML,/供应商编码/);
+ draft.headers.orders.labels.push('<img src="test">'); render();assert.ok(!root.innerHTML.includes('<img'));
+ draft.checked=fixture.check;draft.pending=fixture.pending;render();assert.match(root.innerHTML,/确认写入本机/);
+ me={role:"reviewer",name:"one"};screen="review";render();
+ assert.ok(!root.innerHTML.includes('导出证据包'));assert.ok(!root.innerHTML.includes("账号权限"));
+ taskView("T0001");assert.match(modal.innerHTML,/判断依据/);assert.match(modal.innerHTML,/证据索引/);
+ me={role:"auditor",name:"aud"};taskView("T0001");assert.ok(!modal.innerHTML.includes("确认并提交"));
+ report.tasks=[];report.alerts=[];report.analytics.suppliers=[];report.analytics.costs=[];
+ for(const key of ["home","review","risk"]){screen=key;render();assert.ok(!root.innerHTML.includes("undefined"))}
+ `);
+console.log("UI templates OK: setup/login, 6 sections, mapping, preview, role views, escaped headers, empty views");
