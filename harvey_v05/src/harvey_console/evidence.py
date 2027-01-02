@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from .core.analytics import exports, csv_export
 from .core.matching import ledger
 from .core.management import management
-from . import flow,ledger as book
+from . import flow,readiness,ledger as book
 from .core.worklist import canonical
 from .importer import digest
 
@@ -19,13 +19,15 @@ def actions(db, batch):
 
 
 def bundle(db, batch, report):
+    check=readiness.snapshot(db,batch,report)
     paired = comparison(db, batch, report, None)
     decisions = [dict(task=k, original=v["original"], comparison=v["status"], arbiter=(v["decision"] or {}).get("actor","")) for k,v in paired["items"].items()]
     data = {"decisions.csv":csv_export(decisions, ["task","original","comparison","arbiter"]), "report.json":canonical(report), "review.json":canonical(paired),
             "acknowledgements.json":canonical(actions(db,batch)),
             "matches.csv":ledger(report["purchasing"]),
-            "management.html":management(report,batch["pin"],paired).replace(b'lang="en"', b'lang="zh"',1),
+            "management.html":management(report,batch["pin"],paired,check).replace(b'lang="en"', b'lang="zh"',1),
             **exports(report["analytics"],report["purchasing"])}
+    data["readiness.json"]=canonical(check)
     data["history.json"]=canonical(flow.history(db,batch["id"]))
     data["version.json"]=canonical(book.info(db,batch["id"]))
     data["control.json"]=canonical(report["control"])

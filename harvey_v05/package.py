@@ -1,4 +1,4 @@
-"""Assemble Harvey BioStat Review 0.5.0 offline from a trusted repository checkout.
+"""Assemble Harvey BioStat Review 0.5.1 offline from a trusted repository checkout.
 
 Run python3 -I harvey_v05/package.py [fresh-output-directory] from the repository.
 Reuses the earlier release's allowlisted source files, never any local database.
@@ -13,10 +13,10 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 HERE = Path(__file__).resolve().parent
-NAME = "Harvey-BioStat-Review-v0.5.0"
+NAME = "Harvey-BioStat-Review-v0.5.1"
 PYZ = "Harvey-Review.pyz"
-SOURCE_PIN = "822b04f34e1a65769562e940cf9303bd8619691179e0b9148bebb5e9e7461391"
-REFERENCE = "2fe9db373524d2c2c69b31cc2072533128683094883012dac7c8ab0f1002b2b6"
+SOURCE_PIN = "caabdda2fdd49095dc75dffe47f4ca054618ed332ee69f1c01283d2e0321617d"
+REFERENCE = "420e78fab8d311e8221b0cc0e42a64f869b0a5469e92718c93c1a76e0b5ba762"
 OVERRIDES = """
 OPERATIONS.md
 README.md
@@ -36,6 +36,7 @@ src/harvey_console/flow.py
 src/harvey_console/identity.py
 src/harvey_console/importer.py
 src/harvey_console/ledger.py
+src/harvey_console/readiness.py
 src/harvey_console/server.py
 src/harvey_console/service.py
 src/harvey_console/static/app.js
@@ -43,6 +44,7 @@ src/harvey_console/store.py
 src/harvey_console/transfer.py
 src/harvey_console/validation.py
 src/tests/packaged.py
+src/tests/test_preflight.py
 src/tests/test_ops.py
 src/tests/test_v5.py
 src/tests/ui.cjs
@@ -74,12 +76,14 @@ def content(key):
     return text.encode("utf-8")
 
 
-def sources():
+def assemble():
     earlier = HERE.parent / "harvey_v04" / "package.py"
     if not earlier.is_file():
         raise SystemExit("Check out the entire 0.5 branch, including harvey_v04 and harvey_review.")
     files = runpy.run_path(str(earlier))["sources"]()
     files.update({k: content(k) for k in OVERRIDES})
+    replay = (HERE.parent / "tests/replay_scms.py").read_text(encoding="utf-8")
+    files["src/tests/replay_scms.py"] = replay.replace("from harvey_review.", "from harvey_console.core.").encode()
     # Create the ERP drop from the tracked, synthetic SAP data and verify the manifest.
     manifest = json.loads(files["examples/drop/manifest.json"])
     for name in ("orders", "receipts", "invoices"):
@@ -88,10 +92,15 @@ def sources():
         if sha256(raw).hexdigest() != manifest["files"][name]["sha256"]:
             raise SystemExit("ERP example mismatch: " + name)
         files["examples/drop/" + name + ".csv"] = raw
+    return files
+
+
+def sources():
+    files = assemble()
     keys = sorted(files, key=lambda k: tuple(k.split("/")))
     pin = "".join(sha256(files[k]).hexdigest() + "  " + k + "\n" for k in keys)
     if sha256(pin.encode("utf-8")).hexdigest() != SOURCE_PIN:
-        raise SystemExit("Source manifest differs from the 0.5.0 distribution. Check the checkout.")
+        raise SystemExit("Source manifest differs from the 0.5.1 distribution. Check the checkout.")
     return files
 
 
@@ -131,7 +140,7 @@ def main():
     if actual != REFERENCE:
         print("Different archive digest. Check source revisions and compression versions before distribution.")
     else:
-        print("Exact match to the v0.5.0 distribution.")
+        print("Exact match to the v0.5.1 distribution.")
     print("Run:", sys.executable, "-I", dest / PYZ)
 
 

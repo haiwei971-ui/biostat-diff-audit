@@ -124,6 +124,8 @@ def ingest(data, preview=False, synthetic=False, context=None):
         extra=ledger.prepare(data,tables,purchase,metrics,mapping,synthetic,context) if context is not None else {}
         warnings=alerts(metrics,rules)
         if extra:
+            # Ignore column ordering, retain exact spelling, including unmapped columns.
+            extra["header_pins"]={role: digest(canonical(sorted(h["labels"]))) for role,h in headers.items()}
             stable={s["supplier"]:s["stable"] for s in metrics["suppliers"]}
             for warning in warnings:
                 warning["stable"]=stable[warning["supplier"]]

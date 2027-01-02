@@ -7,9 +7,10 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 import webbrowser
 from zipfile import BadZipFile
-from . import VERSION, store, validation, ledger
+from . import VERSION, store, validation, ledger, readiness
 from .service import App
 from .server import Local
 from .identity import Gateway
@@ -23,6 +24,7 @@ def main():
     parser.add_argument("--version",action="version",version=VERSION)
     parser.add_argument("--data",type=Path)
     parser.add_argument("--port",type=int,default=8766)
+    parser.add_argument("--no-demo",action="store_true",help="首次本地初始化不写入示例")
     parser.add_argument("--no-browser",action="store_true")
     parser.add_argument("--scope",type=Path,help="本地法人及采购组织配置 JSON")
     parser.add_argument("--enterprise",type=Path,help="启用仅企业网关身份模式")
@@ -30,6 +32,7 @@ def main():
     parser.add_argument("--interval",type=int,default=300)
     parser.add_argument("--drop",type=Path,help="只读 ERP 交付目录")
     group=parser.add_mutually_exclusive_group()
+    group.add_argument("--preflight",action="store_true",help="只读核查批次与归档，退出码 0 通过、1 待处理、2 失败")
     group.add_argument("--verify",action="store_true")
     group.add_argument("--verify-file",type=Path)
     group.add_argument("--verify-bundle",type=Path)
@@ -87,27 +90,46 @@ def main():
         parser.error("企业模式需指定独立 --data 与 --archive，工作区从身份配置读取")
     if args.interval<10:
         parser.error("归档间隔至少 10 秒")
-    folder=(args.data or Path.home()/".harvey-biostat-v05").expanduser().resolve()
+    folder=(args.data or Path.home()/".harvey-biostat-v051").expanduser().resolve()
     path=folder/"review.sqlite3"
     archive=Archive(args.archive,args.interval) if args.archive else None
     if archive and (archive.path==folder or archive.path.is_relative_to(folder)):
         raise ValueError("归档目录应独立于数据库目录")
     if path.is_symlink():
         raise ValueError("拒绝数据库软链接")
-    if args.backup or args.verify:
+    if args.backup or args.verify or args.preflight:
         if not path.is_file():
             raise ValueError("找不到本机数据库")
-        with closing(store.connect(path)) as db:
-            print(json.dumps(store.verify(db)))
+        with closing(sqlite3.connect(path.as_uri()+("?mode=rw" if args.backup else "?mode=ro"),
+                                     uri=True,timeout=20,isolation_level=None)) as db:
+            db.row_factory=sqlite3.Row
+            db.execute("PRAGMA trusted_schema=OFF")
+            if not args.backup:
+                db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            if not archive and db.execute("SELECT 1 FROM archive_receipt").fetchone():
+                raise ValueError("该数据库已有独立归档，请提供原 --archive 目录")
+            if args.preflight:
+                result=readiness.preflight(db,archive)
+                print(json.dumps(result,ensure_ascii=False))
+                raise SystemExit(0 if result["status"]=="checks_clear" else 1)
+            state=store.verify(db)
+            print(json.dumps(state))
             if archive:
                 old=archive.check(db,required=True)
                 print("已核对独立归档",old["count"],old["head"])
             if args.backup:
-                args.backup.touch(mode=0o600,exist_ok=False)
-                with closing(store.connect(args.backup)) as dest:
-                    db.backup(dest)
-                    dest.execute("DELETE FROM sessions")
-                    state=store.verify(dest)
+                # Publish only a verified, session-free copy of this exact read snapshot.
+                with tempfile.TemporaryDirectory(dir=args.backup.parent) as private:
+                    temp=Path(private)/"backup.sqlite3"
+                    with closing(store.connect(temp)) as dest:
+                        db.backup(dest)
+                        dest.execute("PRAGMA secure_delete=ON")
+                        dest.execute("DELETE FROM sessions")
+                        if store.verify(dest)!=state or dest.execute("PRAGMA quick_check").fetchone()[0]!="ok":
+                            raise ValueError("备份校验失败")
+                    db.commit()
+                    os.link(temp,args.backup)
                 db.execute("BEGIN IMMEDIATE")
                 store.record(db,"local","os","backup",detail=state)
                 db.commit()
@@ -118,7 +140,7 @@ def main():
         raise ValueError("请选用仅服务账号可访问的独立数据目录")
     identity=Gateway(args.enterprise) if args.enterprise else None
     scope=json.loads(args.scope.read_bytes()) if args.scope else ledger.DEFAULT_SCOPE
-    app=App(path,scope=scope,identity=identity,archive=archive,drop=args.drop)
+    app=App(path,scope=scope,identity=identity,archive=archive,drop=args.drop,seed_demo=not args.no_demo)
     with Local(app,args.port) as server:
         with closing(store.connect(path)) as db:
             if archive:
@@ -151,6 +173,7 @@ def main():
 if __name__=="__main__":
     try:
         main()
-    except (OSError,ValueError,sqlite3.Error,KeyError,BadZipFile) as exc:
-        raise SystemExit(str(exc))
+    except (OSError,ValueError,sqlite3.Error,KeyError,TypeError,IndexError,BadZipFile) as exc:
+        print(str(exc),file=sys.stderr)
+        raise SystemExit(2 if "--preflight" in sys.argv else 1)
 

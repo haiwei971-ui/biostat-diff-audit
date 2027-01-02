@@ -5,7 +5,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
-from . import VERSION, store, evidence, ledger, flow
+from . import VERSION, store, evidence, ledger, flow, readiness
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from .core.tables import TableError
@@ -63,7 +63,8 @@ def view(row):
 
 
 class App:
-    def __init__(self, path, *, scope=None, identity=None, archive=None, drop=None):
+    def __init__(self, path, *, scope=None, identity=None, archive=None, drop=None, seed_demo=True):
+        self.seed_demo=seed_demo
         self.path = path
         self.identity=identity
         self.archive=archive
@@ -84,6 +85,10 @@ class App:
                      issuer=identity.issuer if identity else None,audience=identity.aud if identity else None)
         store.init(path,binding)
         with closing(store.connect(path)) as db:
+            if archive:
+                archive.check(db)
+            elif db.execute("SELECT 1 FROM archive_receipt").fetchone():
+                raise ValueError("该数据库已有独立归档，请提供原 --archive 目录")
             self.bootstrap = None if identity or db.execute("SELECT 1 FROM users").fetchone() else secrets.token_urlsafe(32)
             self.expires = time.time()+900
 
@@ -134,6 +139,8 @@ class App:
                     db.execute("""UPDATE users SET fails=fails+1, locked=CASE WHEN fails>=4 THEN ?
                                   ELSE locked END WHERE name=?""",(req.now+300,req.fail))
                 req.detail = {"status":err.status}
+                if getattr(req,"blocked_by",None):
+                    req.detail["blocked_by"]=req.blocked_by
                 req.log(op if op in OPS else "invalid","denied" if err.status in (401,403,429) else "failed")
                 db.commit()
                 raise err from None
@@ -184,6 +191,8 @@ class Request:
                        (name,"admin",store.password(credential(p["password"]))))
             result=self.start(name)
             self.log("admin_created")
+            if not self.app.seed_demo:
+                return result
             ctx=ledger.context(db,self.app)
             report=ingest(demo(),synthetic=True,context=ctx)
             batch=self.insert_batch("采购示例 · 2026 年第四季度",report)
@@ -204,7 +213,7 @@ class Request:
     def handle(self,op,p):
         db=self.db
         if op=="state":
-            return dict(version=VERSION, setup=bool(self.app.bootstrap),user=view(self.user) if self.user else None,
+            return dict(version=VERSION, seed_demo=self.app.seed_demo and not self.app.identity, setup=bool(self.app.bootstrap),user=view(self.user) if self.user else None,
                         enterprise=bool(self.app.identity),scope=self.app.scope,
                         drop=bool(self.app.drop),archive=self.app.archive.status() if self.app.archive else None,
                         logout=self.app.identity.logout if self.app.identity else None)
@@ -229,6 +238,15 @@ class Request:
             return self.start(self.actor)
         require(not self.user["change"],"请先修改临时密码",403)
         require(op=="list" or op in ACCESS[self.role],"当前角色无此权限",403)
+        if op in {"import","assign","reassign","ack","ticket","alias","signoff","vote","amend","withdraw","decide"} or (op=="drop" and p.get("pin")):
+            if self.app.archive:
+                try:
+                    self.app.archive.guard(db)
+                except Exception:
+                    self.blocked_by="archive"
+                    raise Error("独立归档异常，已暂停业务写入。请管理员在审计日志中重新归档",409) from None
+            elif db.execute("SELECT 1 FROM archive_receipt").fetchone():
+                raise Error("此库已绑定独立归档，请恢复原归档配置",409)
         if op=="list":
             sql="""SELECT id,label,creator,created,pin,
                 (SELECT batch FROM registry WHERE parent=batches.id) successor FROM batches"""
@@ -343,14 +361,27 @@ class Request:
         ctx=ledger.context(self.db,self.app)
         string(p["label"])
         report=ingest(p,context=ctx)
+        template_config=dict(profile=p["profile"],mapping=report["mapping"],comma=report["decimal_comma"],
+                             header_pins=report["header_pins"])
+        if "template_id" in p:
+            ident=p["template_id"]
+            require(type(ident) is int and 0<ident<2**63,"模板编号无效")
+            row=self.one("SELECT id,revision,config FROM templates WHERE id=?",ident)
+            if not row or json.loads(row["config"])!=template_config:
+                self.blocked_by="template_mismatch"
+                raise Error("模板缺少表头摘要或文件结构、字段映射、数字格式有变化。请解除模板并逐列确认",409)
+            report["template"]=dict(id=ident,revision=row["revision"],digest=digest(row["config"].encode()))
         h=pin(report)
         plan=ledger.classify(self.db,report,ctx)
         if op=="check":
-            self.detail={"pin":h}
+            self.detail={"pin":h,"classification":plan["kind"],"plan_sha256":pin(plan)}
             return dict(pin=h,plan=plan,source={k:p[k] for k in ("profile","cutoff","label")},control=report["control"],business=report["business"],rows=report["purchasing"]["source_rows"],alerts=len(report["alerts"]),
                         tasks=len(report["tasks"]),delivery=report["analytics"]["delivery"])
         require(p.get("pin")==h,"数据或配置已改变，请重新预检",409)
         require(not self.one("SELECT 1 FROM batches WHERE pin=?",h),"相同批次已存在，请在批次列表中查看",409)
+        if plan["kind"]=="year_conflict":
+            self.blocked_by="year_conflict"
+        require(plan["kind"]!="year_conflict","与另一单据年度的有效批次重叠，已阻止写入。请核对年度和单据编号",409)
         require(plan["kind"]!="duplicate","相同业务内容已存在，本次不重复计入",409)
         require(plan["kind"]!="overlap","命中多个批次或只覆盖部分旧单据，请先完成人工对账并提交完整修订",409)
         reason=""
@@ -364,7 +395,7 @@ class Request:
             require(plan["parent"]==p["prior"],"预检后批次状态已变，请重新检查",409)
         if p.get("save"):
             label=string(p["save"])
-            config=encoded(dict(profile=p["profile"],mapping=report["mapping"],comma=report["decimal_comma"]))
+            config=encoded(template_config)
             n=self.one("SELECT COUNT(*) FROM templates WHERE label=?",label)[0]+1
             ident=self.db.execute("INSERT INTO templates(label,revision,config) VALUES(?,?,?)",
                                   (label,n,config)).lastrowid
@@ -372,6 +403,8 @@ class Request:
             self.log("template_saved")
         batch=self.insert_batch(string(p["label"]),report)
         ledger.register(self.db,batch["id"],report,ctx,plan,reason)
+        if "template" in report:
+            self.detail["template"]=report["template"]
         self.detail.update(business=report["business"],plan={k:v for k,v in plan.items()
                                if k not in ("affected","amounts")},changes_sha256=pin(plan),reason_sha256=pin(reason))
         return batch
@@ -397,7 +430,10 @@ class Request:
             if self.role=="reviewer":
                 actions={k:{"name":"已确认","note":"","created":a["created"]} for k,a in actions.items()}
                 tickets={}
-            return dict(report=report,actions=actions,tickets=tickets,versioning=ledger.info(db,i),
+            version = ledger.info(db,i)
+            if self.role != "reviewer":
+                version["readiness"] = readiness.snapshot(db,row,report)
+            return dict(report=report,actions=actions,tickets=tickets,versioning=version,
                         review=evidence.comparison(db,row,report,self.actor if self.role=="reviewer" else None))
         require(p.get("pin")==row["pin"],"批次摘要不一致，请刷新",409)
         if op=="export":
@@ -440,7 +476,8 @@ class Request:
             require(row["creator"]!=self.actor,"导入人不能独立核对自己的批次",403)
             require(not ledger.info(db,i)["successor"],"已替代版本不接受新签认",409)
             control=report["control"]
-            require(control["provided"] and all(x["difference"]=="0" for x in control["totals"]),
+            require(i not in readiness.active_conflicts(db),"旧数据存在跨年度重复，请先核查",409)
+            require(control["lines"] and control["totals"] and control["provided"] and all(x["difference"]=="0" for x in control["totals"]),
                     "缺少 ERP 控制总额或存在未解释差异，须先核对并修订",409)
             note=string(p["comment"],300)
             ref=string(p["reference"],160)

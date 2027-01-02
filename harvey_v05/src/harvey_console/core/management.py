@@ -61,7 +61,7 @@ def section(title, content, note):
     return f"<section><h2>{tx(*title)}</h2>{content}<p>{tx(*note)}</p></section>"
 
 
-def management(report, pin, dual=None):
+def management(report, pin, dual=None, check=None):
     a = report.get("analytics")
     p = report["purchasing"]
     label = tx("SYNTHETIC PILOT", "合成演示") if report["synthetic"] else tx("PRIVATE SNAPSHOT", "本地报告")
@@ -78,6 +78,22 @@ def management(report, pin, dual=None):
     if not dual:
         parts.append('<a href="index.html">' + tx("Open review queue", "进入复核工作台") + '</a>')
     parts.append("</div>")
+    if check:
+        titles = {"synthetic":"Demo batch", "superseded":"Superseded version",
+                  "year_collision":"Possible cross-year duplicate", "no_invoices":"Missing invoices",
+                  "missing_total":"Missing control total", "variance":"Control variance",
+                  "unsigned":"No independent sign-off", "pending":"Pending dual review",
+                  "conflict":"Disputed results", "follow_up":"Follow-up required",
+                  "confirmed":"Confirmed exceptions", "unticketed":"Alerts without tickets",
+                  "open_tickets":"Open tickets", "prior_tickets":"Open tickets from earlier versions"}
+        message = tx("Control totals signed", "总额已签认") if check["signed"] else tx("Control totals unsigned", "总额未签认")
+        if check["issues"]:
+            message += table([("Hold reason","待处理原因"),("Count","数量")], [
+                [tx(titles[t["code"]],t["label"]),t["count"]] for t in check["issues"]])
+        parts.append(section(("Batch checks clear","批次检查已通过") if check["clear"] else
+                             ("Batch on hold","批次待处理"),message,
+                             ("Snapshot at export. Check archive coverage separately. No payment authorization.",
+                              "状态取自导出时点。请另行核对归档覆盖范围，批次检查不构成付款授权。")))
     if dual:
         c = dual["counts"]
         rows = [[c[k] for k in ("confirmed", "cleared", "conflict", "follow_up", "pending")] + [dual["outstanding"]]]

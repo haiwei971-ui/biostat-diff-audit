@@ -6,6 +6,7 @@ import json
 import os
 import re
 import threading
+import time
 from hashlib import sha256
 
 from . import ledger,store
@@ -87,7 +88,18 @@ class Archive:
         self.interval=interval
         self.last=None
         self.error=None
+        self.healthy_at=time.monotonic()
         self.stop=threading.Event()
+
+    def guard(self,db):
+        # Do not emit a checkpoint from inside a business transaction.
+        try:
+            if self.error or time.monotonic()-self.healthy_at > 2*self.interval+10:
+                raise ValueError("等待重新归档")
+            self.check(db)
+        except Exception:
+            self.error="归档异常或超时，已暂停业务写入。请检查归档并重试。"
+            raise
 
     def status(self):
         return {"last":self.last,"error":self.error,"seconds":self.interval}
@@ -110,6 +122,10 @@ class Archive:
                         (old["count"]==receipt["count"] and old["head"]!=receipt["head"])):
             raise ValueError("独立归档缺少最新回执")
         validate_anchor(db,old)
+        # A prefix is enough only when there are newer audit events.
+        if not db.execute("SELECT 1 FROM events WHERE seq>?",(old["count"],)).fetchone():
+            if old!=anchor(db):
+                raise ValueError("当前业务记录与同一审计位置的归档不一致")
         return old
 
     @staticmethod
@@ -121,6 +137,8 @@ class Archive:
             old=self.check(db)
             state=anchor(db)
             if not state["count"]:
+                self.healthy_at=time.monotonic()
+                self.error=None
                 return {"count":0}
             if old!=state:
                 if old and old["count"]==state["count"]:
@@ -140,6 +158,7 @@ class Archive:
             if old!=state or not db.execute("SELECT id FROM archive_receipt WHERE id=1").fetchone():
                 db.execute("INSERT OR REPLACE INTO archive_receipt VALUES(1,?,?)",(state["count"],state["head"]))
             self.last=dict(count=state["count"],head=state["head"],at=store.utc())
+            self.healthy_at=time.monotonic()
             self.error=None
             return self.last
         except Exception:
@@ -155,6 +174,7 @@ class Archive:
                         self.flush(db)
                         db.commit()
                 except Exception:
+                    self.error="独立归档失败，已暂停业务写入。"
                     print("独立归档失败，请检查归档状态。",flush=True)
                 self.stop.wait(self.interval)
         self.thread=threading.Thread(target=loop,daemon=True)

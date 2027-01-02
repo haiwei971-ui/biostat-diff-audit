@@ -20,8 +20,8 @@ APP=SRC.parent/"Harvey-Review.pyz"
 
 
 @contextmanager
-def launch(folder):
-    proc=subprocess.Popen([sys.executable,"-I",str(APP),"--no-browser","--port","0","--data",str(folder)],
+def launch(folder,*extra):
+    proc=subprocess.Popen([sys.executable,"-I",str(APP),"--no-browser","--port","0","--data",str(folder),*extra],
                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     try:
         for line in proc.stdout:
@@ -91,6 +91,49 @@ def main():
             log.write_bytes(api("logfile",raw=True))
             api("logout")
         cli=[sys.executable,"-I",str(APP),"--data",str(folder)]
+        preflight=subprocess.run(cli+["--preflight"],capture_output=True,check=False)
+        assert preflight.returncode==1
+        result=json.loads(preflight.stdout)
+        assert result["status"]=="hold" and result["approval"] is None
+        assert result["amounts"][0]["unsigned"]=="610" and "no_independent_archive" in result["issues"]
+        empty=Path(root)/"clean"
+        vault=Path(root)/"archive"
+        vault.mkdir()
+        clean=[sys.executable,"-I",str(APP),"--data",str(empty)]
+        assert subprocess.run(clean+["--preflight"],capture_output=True).returncode==2 and not empty.exists()
+        with launch(empty,"--no-demo","--archive",str(vault)) as (api,key):
+            assert not api("state")["seed_demo"]
+            api("setup",dict(**cred,key=key))
+            assert api("list")==[]
+            api("archive")
+        assert subprocess.run(clean+["--preflight"],capture_output=True).returncode==2
+        assert subprocess.run(clean+["--verify"],capture_output=True).returncode!=0
+        state=subprocess.run(clean+["--archive",str(vault),"--preflight"],capture_output=True)
+        assert state.returncode==1 and "no_business_batches" in json.loads(state.stdout)["issues"]
+        with launch(empty,"--archive",str(vault)) as (api,key):
+            api("login",cred)
+            c=api("check",s)
+            row=api("import",dict(s,pin=c["pin"]))
+            accounts={name:secrets.token_urlsafe(16) for name in ["first","second","finance"]}
+            for name,password in accounts.items():
+                api("create",dict(name=name,password=password,role="auditor" if name=="finance" else "reviewer"))
+            api("assign",dict(row,first="first",second="second"))
+            api("logout")
+            for name,password in accounts.items():
+                api("login",dict(name=name,password=password))
+                api("change",dict(current=password,password=secrets.token_urlsafe(16)))
+                if name=="finance":
+                    api("signoff",dict(row,reference="trial",comment="Control totals checked"))
+                else:
+                    api("vote",dict(row,task="T0001",outcome="cleared",reference="trial",reason="Synthetic test"))
+                api("logout")
+        if sys.platform!="win32":
+            # Graceful close writes a final checkpoint after the last audit event.
+            before=hashlib.sha256((empty/"review.sqlite3").read_bytes()).digest()
+            result=json.loads(subprocess.check_output(clean+["--archive",str(vault),"--preflight"]))
+            assert result["status"]=="checks_clear" and result["amounts"][0]["clear"]=="610"
+            assert result["approval"] is None and result["audit"]["count"]==result["archived_events"]
+            assert before==hashlib.sha256((empty/"review.sqlite3").read_bytes()).digest()
         assert subprocess.check_output(cli+["--verify-bundle",str(evidence),"--pin",pre["pin"],"--digest",hashlib.sha256(evidence.read_bytes()).hexdigest()]).decode().strip()==pre["pin"]
         folder_q=Path(root)/"holdout"
         receipt=subprocess.check_output(cli+["--register",str(evidence),"--precision","90","--recall","80",
@@ -110,12 +153,15 @@ def main():
         restore.mkdir(mode=0o700)
         expected=json.loads(subprocess.check_output(cli+["--verify"]))
         subprocess.check_output(cli+["--backup",str(restore/"review.sqlite3")])
+        snapshot=(restore/"review.sqlite3").read_bytes()
+        denied=subprocess.run(cli+["--backup",str(restore/"review.sqlite3")],capture_output=True)
+        assert denied.returncode!=0 and (restore/"review.sqlite3").read_bytes()==snapshot
         with launch(restore) as (api,key):
             assert not key
             api("login",cred)
             assert api("list")[0]["pin"]==imported["pin"]
             assert api("audit")["count"]>expected["count"]
-        print("Packaged run OK: static, login, import, duplicate, portfolio, evidence, registration, blind score, audit, restart, backup, restore")
+        print("Packaged run OK: static, login, import, duplicate, portfolio, evidence, registration, blind score, audit, restart, preflight, no-demo, archive binding, backup, no overwrite, restore")
 
 
 if __name__=="__main__":

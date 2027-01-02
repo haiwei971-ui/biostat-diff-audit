@@ -74,7 +74,7 @@ main{max-width:1200px}h1{font-size:32px}h2[id]{font-size:24px;margin-top:12px}co
 pre{background:#143643;color:#d8f6eb;font-size:14px}hr{margin:7px 0}
 @media print{body{background:white}.panel{break-inside:avoid}tr{break-inside:avoid}.scroll{overflow:visible}th,td{font-size:10px;padding:5px}}
 </style></head><body><header class="between"><div class="brand"><span class="logo"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M5 3v20M21 3v20M5 13h6l3-4 3 4h4"/></svg></span><div><strong>Harvey</strong><small>BIOSTAT REVIEW</small></div></div><div class="row"><a href="#run">本机启动</a><a href="#home">预览总览</a><a href="#risk">预警</a><a href="#review">复核</a></div></header>
-<main class="stack"><div id="run"><span class="kicker">V0.5.0　 /　 PROCUREMENT REVIEW</span><h1>从第一份采购批次开始</h1>
+<main class="stack"><div id="run"><span class="kicker">V0.5.1　 /　 PROCUREMENT REVIEW</span><h1>从第一份采购批次开始</h1>
 <p>本页展示程序生成的合成示例。要上传数据、分配人员或提交复核，请按下列步骤启动工作台。</p></div>
 <div class="grid"><section class="panel"><h2>01　启动程序</h2>
 <p>先解压整个文件夹，准备 Python 3.10 或更高版本。本机模式无需第三方运行包，数据单独保存在用户目录。</p>
@@ -88,15 +88,15 @@ pre{background:#143643;color:#d8f6eb;font-size:14px}hr{margin:7px 0}
 <li>管理员退出后，两人依次在本机登录，分别修改临时密码，再对同一项提交结论及证据索引。</li>
 <li>双方提交后查看对照结果。对同一项作出不同结论后，用独立裁决员账号登记最终判断。</li></ol></section></div>
 <section class="panel"><h2>03　验证 ERP 映射</h2>
-<p>进入「导入与映射」，选择三份文件。每个示例目录中的 <code>orders.csv</code>、<code>receipts.csv</code>、<code>invoices.csv</code> 依次对应采购订单、收货和发票。</p>
+<p>进入「导入与映射」，选择三份文件。每个示例目录中的 <code>orders.csv</code>、<code>receipts.csv</code>、<code>invoices.csv</code> 依次对应采购订单、收货和发票。每次须填写原单据年度，SAP 和 Oracle 示例填 2025，自定义示例填 2026。</p>
 <div class="scroll"><table><thead><tr><th>示例目录</th><th>源格式</th><th>截止日期</th><th>验证要点</th></tr></thead><tbody>
 <tr><td>examples/custom</td><td>标准表头 / 自定义</td><td>2026-12-31</td><td>将三张表的「往来单位键」均映射到 supplier_id，保存模板。预期 7 项复核、5 条预警。</td></tr>
 <tr><td>examples/sap</td><td>SAP 导出</td><td>2025-12-31</td><td>检查 NETPR 和 PEINH，控制总额填 EUR=610。应有 2 行订单，1 行按时收齐。</td></tr>
 <tr><td>examples/oracle</td><td>Oracle 导出</td><td>2025-12-31</td><td>预期 2 行订单中 1 行按时收齐，EUR 40 低于基准。</td></tr>
 </tbody></table></div><p>三套数据均为虚构样本。SAP 与 Oracle 两个目录描述同一组交易，请分别使用独立试用目录。手工导入样例会出现在跨批次汇总中，请将试用和正式数据分开存放。</p></section>
 <section class="panel"><h2>04　核对新版的三项变化</h2>
-<ol><li><b>核对金额。</b> 进入「对账与版本」检查每种币种的差额。用另一名审计员签认控制总额相符的批次。内置示例没有外部总额，不能签认。</li>
-<li><b>重放同一采购。</b> 再次提交同样的三张表，预检应拦截重复内容。只调整准时率阈值，允许重新分析。「跨批次汇总」仍只累计一次。</li>
+<ol><li><b>核对金额。</b> 进入「对账与版本」检查每种币种的差额和待处理原因。总额签认后若有明细未清，金额仍归入「已签认仍待处理」。用另一名审计员签认控制总额相符的批次。内置示例没有外部总额，不能签认。</li>
+<li><b>重放同一采购。</b> 再次提交同样的三张表，预检应拦截重复内容。只调整准时率阈值，允许重新分析。「跨批次汇总」仍只累计一次。用 Oracle 样例改填 2026 年度，预检应提示跨年度重叠并停止写入。</li>
 <li><b>跟进预警。</b> 切回内置示例，在「供应商预警」先确认已阅，再点击「未建单」指定负责人。关闭时填证据索引，重新打开可以检查全部处理历史。</li></ol>
 <p>数据与身份边界见 README.md。企业配置、归档及盲评步骤见 OPERATIONS.md。验证结果和试点清单见 VALIDATION.md。</p></section>
 <hr><div><div class="kicker">READ-ONLY　 /　 合成示例 · 静态预览</div><h2 id="home">采购总览</h2><p>采购示例 · 2026 年第四季度　 /　 截止 2026-12-31</p></div>

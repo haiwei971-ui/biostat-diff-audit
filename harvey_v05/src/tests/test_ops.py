@@ -182,6 +182,8 @@ class Operations(Base):
         self.deny(409,"archive")
         folder.rmdir()
         (root/"offline").rename(folder)
+        self.deny(409,"ack",dict(self.b,alert="S0003-overdue",note="paused"))
+        self.run_as("archive")
         self.run_as("ack",dict(self.b,alert="S0003-overdue",note="opened"))
         self.run_as("archive")
         self.assertIsNone(archive.error)

@@ -28,10 +28,15 @@ check(`screen="upload";draft={headers:fixture.headers}; render();assert.match(ro
  draft.headers.orders.labels.push('<img src="test">'); render();assert.ok(!root.innerHTML.includes('<img'));
  draft.checked=fixture.check;draft.pending=fixture.pending;render();assert.match(root.innerHTML,/确认写入本机/);
  draft.checked.plan.kind="duplicate";render();assert.doesNotMatch(root.innerHTML,/确认写入本机/);
+ draft.checked.plan={kind:"year_conflict",year:"2026",conflicts:[{batch:2,year:"2025",matched:7}]};
+ render();assert.match(root.innerHTML,/跨年度单据重叠/);assert.doesNotMatch(root.innerHTML,/确认写入本机/);
  draft.checked.plan.kind="revision";render();assert.match(root.innerHTML,/修订依据/);
  contacts=["admin"];ticketView(report.alerts[0].id);assert.match(modal.innerHTML,/保存工单/);
  workspace.enterprise=true;screen="users";render();assert.match(root.innerHTML,/企业人员目录/);assert.doesNotMatch(root.innerHTML,/临时密码|重置密码|改密/);
  workspace.enterprise=false;
+ screen="overview";render();assert.match(root.innerHTML,/分币种核查进度/);
+ workspace.archive={error:"paused"};screen="reconciliation";render();assert.match(root.innerHTML,/暂停业务写入/);
+ assert.match(root.innerHTML,/双人复核未完成/);workspace.archive=null;
  me={role:"reviewer",name:"one"};screen="review";render();
  assert.ok(!root.innerHTML.includes('导出证据包'));assert.ok(!root.innerHTML.includes("账号权限"));
  taskView("T0001");assert.match(modal.innerHTML,/判断依据/);assert.match(modal.innerHTML,/证据索引/);

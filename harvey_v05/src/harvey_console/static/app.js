@@ -74,7 +74,7 @@ function login(setup){
  <circle cx="210" cy="50" r="5" fill="#92ead2"/></svg></div>
  <small>Harvey BioStat Review · v${esc(version)} / 仅限本机</small></section>
  <div class="authbox stack"><div class="kicker">LOCAL WORKSPACE</div><h1>${title}</h1>
- <p>${forced?"新密码至少 12 个字符。修改后其他会话将失效。":setup?"设置至少 12 个字符的密码。首次进入会自动载入合成示例。":"使用管理员为你分配的本机账号。请勿共用账号。"}</p>
+ <p>${forced?"新密码至少 12 个字符。修改后其他会话将失效。":setup?"设置至少 12 个字符的密码。"+(workspace.seed_demo===false?"本次从空白工作区开始。":"首次进入会自动载入合成示例。"):"使用管理员为你分配的本机账号。请勿共用账号。"}</p>
  ${setup&&!setupKey?'<p class="hint">请打开程序启动时显示的完整初始化链接。</p>':form(forced?"change":setup?"setup":"login",fields,title)}
  <small>数据存放在本机。试用期间请使用脱敏采购数据。</small>${forced?btn("logout","退出"):""}</div></div>`;
 }
@@ -98,7 +98,7 @@ async function go(k,id=batch?.id,reset=true){
  if(k==="overview"){
   portfolioData=await api("portfolio");caseList=portfolioData.cases;
  }
- if(k==="audit")workspace=await api("state");
+ if(k==="audit"||workspace.archive)workspace=await api("state");
  if(k==="audit")logs=await api("audit",{query,offset:page*50,through:page?logs?.through:undefined});
  if(k==="upload")templates=await api("templates");
  if(["review","home","risk","reconciliation"].includes(k))await refresh(id);
@@ -115,7 +115,7 @@ function render(){
  <div class="space"><header class="between">${relevant&&batch?`<select id="pick" aria-label="切换批次">${options(batches.map(b=>[b.id,batchNo(b.id)+"　"+b.label]),batch.id)}</select>`:'<b>采购复核工作台</b>'}
  <div class="inline">${icon("user")}<b>${esc(me.name)}</b>${chip(roles[me.role])}${workspace.enterprise?"":btn("password","改密","text")}${btn("logout",icon("exit")+"退出","text")}</div></header>
  <main><div class="between"><div class="stack"><h1>${sections[screen]}</h1>${title}</div><div class="inline">${btn("refresh","刷新","tiny")}${act}</div></div>
- <div class="stack">${relevant&&!batch?panel("暂无批次",'<p>请管理员分配复核任务，或刷新后重试。</p>'):({home,overview,reconciliation,upload,risk,review:queue,users,audit})[screen]()}</div>
+ <div class="stack">${workspace.archive?.error&&screen!=="audit"?'<div class="error" role="alert">独立归档异常，暂停业务写入。请管理员核查审计日志并重新归档。</div>':""}${relevant&&!batch?panel("暂无批次",allowed("upload")?'<p>导入采购订单、收货和发票，开始三单核对。</p>'+btn("nav","导入数据","soft","upload"):'<p>请联系管理员确认批次及分配。</p>'):({home,overview,reconciliation,upload,risk,review:queue,users,audit})[screen]()}</div>
  <footer>仅供辅助复核，不能代替付款审批或电子签名。${relevant&&batch?`<br>批次 SHA-256　${batch.pin}`:""}</footer></main></div>`;
 }
 function stat(title,n,desc,i,w=false){return `<div class="kpi ${w?"warn":""}"><div class="between">${title}${icon(i)}</div><strong>${n}</strong><div class="sub">${desc}</div></div>`}
@@ -137,7 +137,7 @@ function home(){
  const costs=m.costs.map(c=>[chip(c.currency,1),fmt(p.by_currency[c.currency].billed),fmt(c.compared_spend),fmt(c.reference_value),
  c.reference_lines?`<b class="${+c.net_reference<0?"negative":"positive"}">${fmt(c.net_reference)}</b>`:"—",c.month_pairs?fmt(c.net_month):"—"]);
  const coverage=`<p>${d.unknown} 行信息不足，${d.not_due} 行未到期，均未计入准时率。${m.unassigned_groups} 组未关联唯一订单。${["posting","transaction"].includes(m.receipt_date_basis)?"交期按过账日或交易日估算，请核对实际入库时间。":""}</p>`;
- return `<div class="kpis">${kpis}</div><div class="split">${panel("供应商交付表现",`<div class="legend"><span><i class="dot on"></i>准时</span><span><i class="dot late"></i>迟到</span><span><i class="dot overdue"></i>逾期</span><span><i class="dot uns"></i>未评分</span></div>${chart||'<p>暂无可归属订单</p>'}${coverage}`,btn("nav","全部供应商 →","text","risk"))}
+ return `<div class="kpis">${kpis}</div>${allowed("reconciliation")&&registry.readiness?`<div class="between">${checkState(registry.readiness)}${btn("nav","查看核查原因 →","text","reconciliation")}</div>`:""}<div class="split">${panel("供应商交付表现",`<div class="legend"><span><i class="dot on"></i>准时</span><span><i class="dot late"></i>迟到</span><span><i class="dot overdue"></i>逾期</span><span><i class="dot uns"></i>未评分</span></div>${chart||'<p>暂无可归属订单</p>'}${coverage}`,btn("nav","全部供应商 →","text","risk"))}
  ${panel("待确认预警",riskRows||'<p class="empty">当前没有待确认的预警</p>',btn("nav","查看全部 →","text","risk"))}</div>
  ${panel("分币种成本对照",table(["币种","可比开票金额","其中有基准的金额","基准金额","基准 − 实际","上月价差影响"],costs)+'<p class="sub">正值表示低于基准。上月价差按当期数量估算，两种口径分开展示。不同币种不汇总。</p>',chip(`${p.comparable_rows} / ${p.rows} 组可比`,0))}
  ${panel("复核进度",`<div class="row">${Object.entries(review.counts).map(([s,n])=>`<span>${statusChip(s)}　<b>${n}</b></span>`).join("")}</div>`,btn("nav","打开复核队列 →","text","review"))}`;
@@ -226,6 +226,7 @@ function upload(){
   }).join("");
   const rule=(label,k,max)=>field(label,k,`required min="1" max="${max}" step="1" value="${rules[k]}"`,"number");
   return panel("02　检查字段映射",form("check",`<p>带 * 为必填。每列只能使用一次。请核对日期来源和单价口径，保留法人及交易控制字段。SAP 发票须提供行金额或单价。</p>
+   ${d.template?'<div class="hint">复用 '+esc(d.template.label)+' · v'+d.template.revision+'。表头、字段映射和小数点格式须一致。旧模板缺少表头摘要时请解除模板并重新核对。 '+btn("unbind","解除模板","tiny")+'</div>':""}
    ${roles}${basisFields(prev)}<h3>本批次预警阈值</h3><div class="thirds">${rule("最低准时率（%）","target",100)}${rule("最少可评分行","minimum",10000)}${rule("月均价涨幅（%）","rise",1000)}</div>
    ${field("保存为映射模板（可选，同名新增版本）","save",`maxlength="48" value="${esc(prev?.save||"")}"`)}
    <label class="check"><input type="checkbox" required>已确认同一法人、唯一订单行及截止范围，映射与价格单位正确</label>`,"预检数据"),btn("restart","重新选文件","tiny"));
@@ -266,6 +267,7 @@ async function doForm(kind,p){
    mapping[k]={};for(const f of draft.headers[k].fields)if(p[k+"/"+f])mapping[k][f]=p[k+"/"+f];
   }
   const pending={...draft.base,mapping,save:p.save.trim(),rules:{target:+p.target,minimum:+p.minimum,rise:+p.rise}};
+  if(draft.template)pending.template_id=draft.template.id;
   addBasis(p,pending);draft.checked=await api("check",pending);draft.pending=pending;render();return;
  }
  if(kind==="commit"){
@@ -293,6 +295,12 @@ async function handle(a,key){
  if(a==="prev"||a==="next"){page=Math.max(0,page+(a==="prev"?-1:1));if(screen==="audit")return go(screen,undefined,false);return render()}
  if(a==="detail"){const r=logs.rows.find(r=>r.seq===+key);return show("审计事件 #"+key,`<pre>${esc(JSON.stringify({...r,detail:JSON.parse(r.detail)},null,2))}</pre>`)}
  if(a==="restart"){draft={};return render()}
+ if(a==="unbind"){
+  const note=document.querySelector('button[data-a="unbind"]')?.closest(".hint");
+  draft.template=null;
+  if(note)note.textContent="已解除模板，请检查全部映射并按需保存新版本。";
+  return;
+ }
  if(a==="remap"){delete draft.checked;return render()}
  if(a==="jump")return go("reconciliation",+key);
  if(a==="drop"){
@@ -307,7 +315,7 @@ async function handle(a,key){
   return ticketView(key)
  }
  if(a==="history")return show("复核与处置历史",codeJSON(await api(a,bind())));
- if(a==="signoff")return show("独立核对签认",form(a,field("核对范围和结论","comment","required maxlength=300")+evidenceField,"确认签认"));
+ if(a==="signoff")return show("独立签认总额",form(a,field("总额核对范围和结论","comment","required maxlength=300")+evidenceField,"确认签认"));
  if(a==="alias")return show("维护供应商关系 · "+key,form(a,hiddenInput("local",key)+field("目标稳定代号 · 编码复用时填 NEW","stable","required maxlength=18")+field("生效日","effective","required","date")+field("变更原因","reason","required maxlength=240")+evidenceField+"<small>须经人工核查。同一来源及生效日只能登记一次。后续导入按截止日选择关系。</small>","登记关联"));
  const hidden=`<input type="hidden" name="name" value="${esc(key)}">`;
  if(a==="create")return show("新增本机账号",form(a,nameField+select("角色","role",roleOptions)+pass("临时密码（至少 12 个字符）"),"创建账号"));
@@ -359,7 +367,7 @@ document.addEventListener("change",e=>{
  }
 });
 let workspace={}, registry={}, cases={}, portfolioData={}, caseList=[], contacts=[];
-const kinds={new:"新批次",revision:"完整修订",analysis:"重新分析",overlap:"部分或多批重叠",duplicate:"业务内容重复"};
+const kinds={year_conflict:"跨年度单据重叠",new:"新批次",revision:"完整修订",analysis:"重新分析",overlap:"部分或多批重叠",duplicate:"业务内容重复"};
 const ticketStatus={open:"待处理",working:"处理中",closed:"已关闭"};
 const hiddenInput=(name,value)=>`<input type="hidden" name="${name}" value="${esc(value)}">`;
 const codeJSON=v=>`<pre>${esc(JSON.stringify(v,null,2))}</pre>`;
@@ -367,11 +375,11 @@ const openDetails=(title,v)=>`<details><summary>${title}</summary>${codeJSON(v)}
 const scopeText=()=>Object.values(workspace.scope||{}).map(esc).join("　/　");
 const evidenceField=field("证据索引","reference","required maxlength=160");
 function basisFields(previous){
- const labels={year:"单据年度",price:"价格单位与换算",tax:"税费口径",promise:"承诺日期来源",exceptions:"退货、冲销与补录处理",reference:"导出条件或审批索引"};
- const defaults=workspace.enterprise?{}:{year:draft.base?.cutoff.slice(0,4),price:"按导出单位计价",tax:"沿用导出口径",promise:"订单冻结承诺日",exceptions:"上游处理冲销、退货和跨期补录",reference:"试用样本"};
+ const labels={year:"原单据年度（四位）",price:"价格单位与换算",tax:"税费口径",promise:"承诺日期来源",exceptions:"退货、冲销与补录处理",reference:"导出条件或审批索引"};
+ const defaults=workspace.enterprise?{}:{year:"",price:"按导出单位计价",tax:"沿用导出口径",promise:"订单冻结承诺日",exceptions:"上游处理冲销、退货和跨期补录",reference:"试用样本"};
  const c=previous?.context||defaults;
  const ctrl=Object.entries(previous?.control||{}).map(([k,v])=>k+"="+v).join(" ");
- return `<h3>对账口径</h3><p>${scopeText()} · 计量单位来自逐行映射</p><div class="grid">${Object.entries(labels).map(([k,title])=>field(title,k,`required maxlength="120" value="${esc(c[k])}"`)).join("")}</div>
+ return `<h3>对账口径</h3><p>${scopeText()} · 按原单据年度填写，跨年复算保留原年度。计量单位来自逐行映射</p><div class="grid">${Object.entries(labels).map(([k,title])=>field(title,k,`required maxlength="120" value="${esc(c[k])}"`)).join("")}</div>
  ${field("ERP 发票总额 · 每种币种一项"+(workspace.enterprise?"（必填）":"（不填无法签核）"),"control",`placeholder="EUR=610 USD=1250.50" value="${esc(ctrl)}" ${workspace.enterprise?"required":""}`)}`;
 }
 function addBasis(p,pending){
@@ -390,26 +398,42 @@ function totalTable(c){
  return table(["币种","导入总额","ERP 控制总额","导入 − 控制"],c.totals.map(r=>[esc(r.currency),fmt(r.gross),fmt(r.control),chip(fmt(r.difference),r.difference==null?2:+r.difference?3:0)]));
 }
 function checkPlan(c){
- const x=c.plan,bad=["overlap","duplicate"].includes(x.kind);
- const msg=x.parent?batchNo(x.parent)+" · 命中 "+x.matched+" · 新增 "+x.added+" · 变更 "+x.changed+" · 缺少 "+x.missing:(x.parents||[]).map(batchNo).join(" / ");
+ const x=c.plan,bad=["overlap","duplicate","year_conflict"].includes(x.kind);
+ const msg=x.kind==="year_conflict"?esc(x.year)+" 年与 "+x.conflicts.map(t=>esc(t.year)+" 年 "+batchNo(t.batch)+" 重叠 "+t.matched+" 个单据键").join(" / "):x.parent?batchNo(x.parent)+" · 命中 "+x.matched+" · 新增 "+x.added+" · 变更 "+x.changed+" · 缺少 "+x.missing:(x.parents||[]).map(batchNo).join(" / ");
  const change=x.kind==="revision"?field("修订依据及审批索引","reason","required maxlength=300")+`<label class="check"><input name="confirmed" type="checkbox" required>确认完整替代 ${batchNo(x.parent)}，历史记录保留</label>`:"";
  const diff=(x.amounts?table(["币种","上版总额","本版总额","变动"],x.amounts.map(v=>[esc(v.currency),fmt(v.previous),fmt(v.current),fmt(v.delta)])):"")+
  (x.affected?.length?openDetails("变更来源行 · "+x.affected.length+" 个单据键",x.affected):"");
  return totalTable(c.control)+diff+`<div class="hint">${chip(kinds[x.kind],bad?3:x.parent?2:0)}　${msg}<p>${bad?"已停止写入，请核对原批次与期间范围。":x.parent?"汇总只计入最新版本。新版本需另行复核，旧工单仍保留。":"预检完成，请核对控制金额。"}</p></div>
  ${openDetails("报告摘要与业务标识",{report:c.pin,business:c.business})}${bad?"":form("commit",change,workspace.enterprise?"确认写入工作区":"确认写入本机")}${btn(draft.drop?"restart":"remap","返回检查")}`;
 }
+function checkState(c){
+ return chip(c.clear?"批次检查通过":c.signed?"已签认 · 仍待处理":"待处理",c.clear?0:c.signed?3:2);
+}
+function checkPanel(c){
+ if(!c)return "";
+ const reasons=c.issues.map(t=>chip(t.label+" × "+t.count,["conflict","confirmed","variance","year_collision"].includes(t.code)?3:2)).join(" ");
+ return panel("批次检查",'<div class="row">'+reasons+'</div><p>总额签认仅核对金额。逐项复核和预警工单独立检查，检查通过不代表批准付款。</p>'+
+ '<div class="row">'+btn("nav","查看复核队列","tiny","review")+btn("nav","跟进预警","tiny","risk")+'</div>',checkState(c));
+}
+function checksOverview(r){
+ if(!r)return "";
+ const holds=r.checks.filter(x=>!x.clear);
+ const states=table(["币种","未签认","已签认仍待处理","批次检查通过"],r.amounts.map(t=>[esc(t.currency),fmt(t.unsigned),fmt(t.signed_hold),fmt(t.clear)]));
+ const reasons=table(["批次","状态","待处理原因"],holds.map(t=>[btn("jump",batchNo(t.batch),"tiny",t.batch),checkState(t),t.issues.map(x=>esc(x.label)+" × "+x.count).join(" · ")]),"暂无待处理批次");
+ return panel("分币种核查进度",states+"<p>按整批发票原额划分，金额包含不可比行。选择批次查看原因。请另行核对归档状态。</p>"+reasons,chip("待处理 "+holds.length+" / "+r.checks.length,holds.length?2:1));
+}
 function reconciliation(){
  const r=report,c=r.control,v=registry,s=v.signoff;
  const reviewed=s?`<div class="hint">${esc(s.actor)}　${fixedDate(s.at)}　${esc(s.comment)}　${esc(s.reference)}</div>`:"";
- const ok=c.provided&&c.totals.every(t=>t.difference==="0");
- const sign=!s&&ok&&allowed("audit")&&batch.creator!==me.name&&!v.successor?btn("signoff","独立核对签认","soft"):"";
+ const ok=c.lines.length&&c.totals.length&&c.provided&&c.totals.every(t=>t.difference==="0");
+ const sign=!s&&ok&&!v.readiness?.blockers.year_collision&&allowed("audit")&&batch.creator!==me.name&&!v.successor?btn("signoff","独立签认总额","soft"):"";
  const history=allowed("audit")?btn("history","处置历史","tiny"):"";
  const rows=c.lines.map(t=>[esc(t.currency),esc(t.unit),t.lines,fmt(t.quantity),fmt(t.gross),fmt(t.included),fmt(t.excluded),fmt(t.gap)]);
  const vendors=r.analytics.suppliers.map(t=>[t.supplier,esc(t.stable),t.first_order_row,t.lines,t.scored,pct(t.otd_pct),me.role==="admin"?btn("alias","维护关系","tiny",t.supplier):""]);
  const b=r.basis;
  const incomplete=r.purchasing.groups.filter(g=>!g.comparable||!g.performance);
- return panel("批次沿革",`<div class="row">${v.parent?btn("jump","← "+batchNo(v.parent),"tiny",v.parent):""}${chip(kinds[v.kind],1)}${v.successor?btn("jump","已替代 → "+batchNo(v.successor),"tiny",v.successor):chip("当前版本",0)} ${esc(v.reason)}</div><p>${scopeText()} · ${b.year} 年度 · ${esc(b.reference)}</p><p>${[b.price,b.tax,b.promise,b.exceptions].map(esc).join("　·　")}</p>${openDetails("来源、字段映射、版本与差异",{sources:r.sources,mapping:r.mapping,configuration:r.configuration,business:r.business,changes:v.changes})}`,history)+
- panel("财务核对",totalTable(c)+reviewed+`<p>${!ok?"控制总额缺失或差异未清，暂不可签认。":s?"已签认，仅用于记录对账。":"须由非导入人的审计员或管理员签认当前版本。"}</p>`+
+ return checkPanel(v.readiness)+panel("批次沿革",`<div class="row">${v.parent?btn("jump","← "+batchNo(v.parent),"tiny",v.parent):""}${chip(kinds[v.kind],1)}${v.successor?btn("jump","已替代 → "+batchNo(v.successor),"tiny",v.successor):chip("当前版本",0)} ${esc(v.reason)}</div><p>${scopeText()} · ${b.year} 年度 · ${esc(b.reference)}</p><p>${[b.price,b.tax,b.promise,b.exceptions].map(esc).join("　·　")}</p>${openDetails("来源、字段映射、版本与差异",{sources:r.sources,mapping:r.mapping,template:r.template,header_pins:r.header_pins,configuration:r.configuration,business:r.business,changes:v.changes})}`,history)+
+ panel("财务核对",totalTable(c)+reviewed+`<p>${v.readiness?.blockers.year_collision?"跨年度重叠，暂停签认，请核查旧批次。":!ok?"发票或控制总额缺失或差异未清，暂不可签认。":s?"已签认，仅用于记录对账。":"须由非导入人的审计员或管理员签认当前版本。"}</p>`+
  table(["币种","单位","发票行","数量","原额","可比","排除","内部差额"],rows)+table(["来源","单位","数量"],c.units.map(t=>[roleNames[t.role],esc(t.unit),fmt(t.qty)])),sign)+
  panel("排除或无法归属 · "+incomplete.length,table(["组","来源行","原因"],incomplete.slice(0,200).map(g=>[g.id,esc(JSON.stringify(g.rows)),esc(g.rules.join(" · "))]),"没有待核对项")+"<small>最多显示前 200 组。完整来源与规则见证据包。</small>")+
  panel("供应商关联",table(["批内代号","稳定代号","订单首行","订单行","可评分","准时率",""],vendors)+"<p>关系调整仅影响生效日及以后截止的新导入，历史版本不会重算。</p>");
@@ -423,7 +447,7 @@ function overview(){
   const d=group.get(x.owner)||{open:0,late:0,closed:0,time:0};group.set(x.owner,d);
   if(x.status==="closed"){d.closed++;d.time+=x.elapsed_seconds}else{d.open++;if(x.overdue)d.late++}
  }
- return panel("有效批次 · "+p.active.length,`<p>${scopeText()}　·　排除内置示例和被替代版本。金额包含不可比行及待签认批次。</p>`+
+ return checksOverview(p.readiness)+panel("有效批次 · "+p.active.length,`<p>${scopeText()}　·　排除内置示例和被替代版本。金额包含不可比行及待签认批次。</p>`+
  table(["币种","开票总额"],Object.entries(p.amounts).map(([k,v])=>[esc(k),fmt(v)]))+
  `<div class="row">${p.active.map(i=>btn("jump",batchNo(i),"tiny",i)).join("")}</div>`)+
  panel("跨批次交付表现",table(["稳定代号","订单行","可评分","准时率","准时","晚到","逾期","未到期","未知"],p.vendors.map(x=>[esc(x.stable),x.lines,x.scored,pct(x.otd_pct),x.on_time,x.late,x.overdue,x.not_due,x.unknown])))+

@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 from .core.worklist import canonical,unique
 from .ledger import ensure,fingerprint
+from .readiness import assess
 
 CATEGORIES=("duplicate_invoice","currency_conflict","late","overdue","unscored","price_exception",
             "supplier_delay","supplier_rate","supplier_rise","supplier_quality")
@@ -42,6 +43,23 @@ def verify_bundle(path):
     batch=json.loads(files["batch.json"],object_pairs_hook=unique)
     ensure(fingerprint(report)==batch["pin"] and canonical(report["control"])==files["control.json"],
            "证据包的批次或金额不一致")
+    if "readiness.json" in files or report.get("version")=="0.5.1":
+        ensure("readiness.json" in files,"缺少批次核查状态")
+        check=json.loads(files["readiness.json"],object_pairs_hook=unique)
+        version=json.loads(files["version.json"],object_pairs_hook=unique)
+        review=json.loads(files["review.json"],object_pairs_hook=unique)
+        history=json.loads(files["history.json"],object_pairs_hook=unique)
+        sign=version["signoff"]
+        counts=Counter(t["status"] for t in review["items"].values())
+        ensure(set(review["items"])=={t["id"] for t in report["tasks"]} and
+               set(counts)<={"pending","confirmed","cleared","conflict","follow_up"} and
+               counts==Counter(review["counts"]),"复核队列与统计不一致")
+        current={t["alert"]:t["status"] for t in history["tickets"]}
+        # Prior versions and other years are outside this single-batch archive.
+        flags=check["blockers"]
+        expected=assess(batch,report,counts,current,bool(sign and sign["actor"]!=batch["creator"]),
+                        bool(version["successor"]),bool(flags.get("year_collision")),flags.get("prior_tickets",0))
+        ensure(canonical(expected)==files["readiness.json"],"批次核查状态不一致")
     return batch,report
 
 

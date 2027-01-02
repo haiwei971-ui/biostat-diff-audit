@@ -137,12 +137,15 @@ def prepare(data, tables, purchase, metrics, mapping, synthetic, ctx):
     # Keep multiplicity: identical invoice lines do not cancel each other.
     grouped=defaultdict(list)
     positions=defaultdict(list)
+    identities=[]
     for role,records in tables.items():
         kind=KIND[role]
         for r in records:
             keys=[r.get(kind+"_year",year),r[kind+"_id"],r[kind+"_line"]]
             if kind!="po":
                 keys.append(r["supplier_id"])
+            ensure(str(keys[0]) == year, f"{role} · 第 {r['row']} 行单据年度与批次不一致，请按年度拆分")
+            identities.append((role, keys[1:]))
             key=token(secret,ns,role,keys)
             content={k:value(v) for k,v in r.items() if k not in ("row","date_basis","entity_id")}
             positions[key].append(r["row"])
@@ -174,7 +177,7 @@ def prepare(data, tables, purchase, metrics, mapping, synthetic, ctx):
     with localcontext() as decimal_context:
         decimal_context.prec=96
         audit=control(tables,purchase,data.get("control"))
-    ctx.update(docs=docs,vendors=vendors,positions=positions)
+    ctx.update(docs=docs,vendors=vendors,positions=positions,identities=identities)
     return dict(scope=scope,basis=basis,namespace=ns,business=business,configuration=config,control=audit)
 
 
@@ -183,7 +186,37 @@ def context(db, app):
                 scope=app.scope,enterprise=bool(app.identity))
 
 
+def year_conflicts(db, report, ctx):
+    """Re-key incoming identifiers under earlier fiscal years without storing plain IDs."""
+    scope = report["namespace"]
+    year = report["basis"]["year"]
+    historical = defaultdict(list)
+    for batch, text in db.execute("""SELECT b.id,b.report FROM batches b JOIN registry r ON r.batch=b.id
+            WHERE r.dataset=? AND NOT EXISTS (SELECT 1 FROM registry WHERE parent=b.id)""", (scope,)):
+        old = json.loads(text)["basis"]["year"]
+        if old != year:
+            historical[old].append(batch)
+    if not historical:
+        return []
+    db.execute("CREATE TEMP TABLE other_year(doc TEXT PRIMARY KEY)")
+    blocked = []
+    for old, ids in historical.items():
+        db.execute("DELETE FROM other_year")
+        db.executemany("INSERT OR IGNORE INTO other_year VALUES(?)", (
+            (token(ctx["key"], scope, role, [old, *parts]),) for role, parts in ctx["identities"]))
+        for batch in ids:
+            hits = db.execute("""SELECT count(*) FROM documents d JOIN other_year y ON y.doc=d.doc
+                                 WHERE d.batch=?""", (batch,)).fetchone()[0]
+            if hits:
+                blocked.append(dict(batch=batch, year=old, matched=hits))
+    return blocked
+
+
 def classify(db, report, ctx):
+    conflicts = year_conflicts(db, report, ctx)
+    if conflicts:
+        return dict(kind="year_conflict", parent=None, parents=[r["batch"] for r in conflicts],
+                    conflicts=conflicts, year=report["basis"]["year"])
     db.execute("CREATE TEMP TABLE incoming(doc TEXT PRIMARY KEY,content TEXT,kind TEXT)")
     db.executemany("INSERT INTO incoming VALUES(?,?,?)",((k,v,t) for t,k,v in ctx["docs"]))
     hits=db.execute("""SELECT d.batch,count(*) AS matched,sum(d.content<>i.content) AS changed
@@ -251,6 +284,7 @@ def info(db,i):
 
 
 def portfolio(db):
+    from . import readiness
     totals=defaultdict(Decimal)
     by_vendor=defaultdict(Counter)
     active=[]
@@ -269,7 +303,7 @@ def portfolio(db):
                 code=v["stable"]
                 for k in ("lines","scored","on_time","late","unknown","not_due","overdue"):
                     by_vendor[code][k]+=v[k]
-    return dict(active=active,amounts={k:decimal_text(v) for k,v in totals.items()},
+    return dict(active=active,readiness=readiness.portfolio(db),amounts={k:decimal_text(v) for k,v in totals.items()},
                 vendors=[dict(stable=k,**v,otd_pct=str(round(100*v["on_time"]/v["scored"],2))
                          if v["scored"] else None) for k,v in sorted(by_vendor.items())])
 

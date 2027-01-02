@@ -1,8 +1,7 @@
-Python 3.12.16
-v24.24.0
-PyJWT 2.13.0 cryptography 50.0.0 SQLite 3.55.0
-0.5.0
-58aa4ca802d7fc1992d5549029490a227a7ee9d0448a187a3730744ae733d17f  ../Harvey-Review.pyz
+Harvey BioStat Review 0.5.1 · local pre-release verification
+Linux · Python 3.12.16 · Node.js 24.24.0 · PyJWT 2.13.0 · cryptography 50.0.0 · SQLite 3.55.0
+dc43e577d3042809a463d462986acb0d7860ab03d73b00a11fb2cdf578c3d904  Harvey-Review.pyz
+
 test_controls (tests.test_import.Imports.test_controls) ... ok
 test_custom_mapping (tests.test_import.Imports.test_custom_mapping) ... ok
 test_cutoff_and_scope (tests.test_import.Imports.test_cutoff_and_scope) ... ok
@@ -19,6 +18,22 @@ test_reject_invalid_claims_and_password_fallback (tests.test_ops.Identity.test_r
 test_blind_evaluation_and_no_recall_without_controls (tests.test_ops.Operations.test_blind_evaluation_and_no_recall_without_controls) ... ok
 test_checkpoint_scheduled_outage_restore_and_rollback (tests.test_ops.Operations.test_checkpoint_scheduled_outage_restore_and_rollback) ... ok
 test_drop_retry_corruption_and_changed_control (tests.test_ops.Operations.test_drop_retry_corruption_and_changed_control) ... ok
+test_ack_does_not_close_ticket_and_old_obligation_survives (tests.test_preflight.Trial.test_ack_does_not_close_ticket_and_old_obligation_survives) ... ok
+test_clear_requires_independent_review_and_current_archive (tests.test_preflight.Trial.test_clear_requires_independent_review_and_current_archive) ... ok
+test_concurrent_cross_year_previews_only_one_commits (tests.test_preflight.Trial.test_concurrent_cross_year_previews_only_one_commits) ... ok
+test_confirmed_and_disputed_exceptions_are_not_clear (tests.test_preflight.Trial.test_confirmed_and_disputed_exceptions_are_not_clear) ... ok
+test_disjoint_new_year_and_reused_invoice_only (tests.test_preflight.Trial.test_disjoint_new_year_and_reused_invoice_only) ... ok
+test_empty_workspace_never_passes (tests.test_preflight.Trial.test_empty_workspace_never_passes) ... ok
+test_false_clear_contradicts_review_even_with_updated_manifest (tests.test_preflight.Trial.test_false_clear_contradicts_review_even_with_updated_manifest) ... ok
+test_legacy_double_count_is_flagged_without_deletion (tests.test_preflight.Trial.test_legacy_double_count_is_flagged_without_deletion) ... ok
+test_lost_mount_before_first_scheduler_failure (tests.test_preflight.Trial.test_lost_mount_before_first_scheduler_failure) ... ok
+test_offsetting_sap_variances_stay_on_hold_after_signoff (tests.test_preflight.Trial.test_offsetting_sap_variances_stay_on_hold_after_signoff) ... ok
+test_preflight_rejects_unlogged_append_at_same_event_tip (tests.test_preflight.Trial.test_preflight_rejects_unlogged_append_at_same_event_tip) ... ok
+test_sap_disagrees_with_declared_year_or_mixes_years (tests.test_preflight.Trial.test_sap_disagrees_with_declared_year_or_mixes_years) ... ok
+test_stale_archive_interlocks_write_allows_read_and_recovery (tests.test_preflight.Trial.test_stale_archive_interlocks_write_allows_read_and_recovery) ... ok
+test_template_drift_requires_explicit_remapping (tests.test_preflight.Trial.test_template_drift_requires_explicit_remapping) ... ok
+test_template_revision_bound_to_preview_and_reordered_columns_allowed (tests.test_preflight.Trial.test_template_revision_bound_to_preview_and_reordered_columns_allowed) ... ok
+test_year_conflict_preserves_total_and_does_not_save_template (tests.test_preflight.Trial.test_year_conflict_preserves_total_and_does_not_save_template) ... ok
 test_alert_and_evidence (tests.test_service.Workflow.test_alert_and_evidence) ... ok
 test_audit_integrity (tests.test_service.Workflow.test_audit_integrity) ... ok
 test_blind_review_immutable_pair_and_conflict (tests.test_service.Workflow.test_blind_review_immutable_pair_and_conflict) ... ok
@@ -42,11 +57,39 @@ test_reordered_identity_line_breaks_columns_and_threshold (tests.test_v5.Finance
 test_revisions_partial_and_concurrent_preview (tests.test_v5.Finance.test_revisions_partial_and_concurrent_preview) ... ok
 
 ----------------------------------------------------------------------
-Ran 37 tests in 13.158s
+Ran 53 tests in 29.115s
 
 OK
 UI templates OK: setup/login, 8 sections, mapping, preview, role views, escaped headers, empty views
-Packaged run OK: static, login, import, duplicate, portfolio, evidence, registration, blind score, audit, restart, backup, restore
-Scale OK: 3 x 10000 rows, 100 suppliers, USD 30000, ingest through readback 3.15s
-58aa4ca802d7fc1992d5549029490a227a7ee9d0448a187a3730744ae733d17f rebuilt.pyz
-Rebuild identical, checks passed.
+Packaged run OK: static, login, import, duplicate, portfolio, evidence, registration, blind score, audit, restart, preflight, no-demo, archive binding, backup, no overwrite, restore
+Legacy 0.5.0 database: 2 x EUR 610 observed. 0.5.1 read-only preflight held both, database byte-identical. Legacy evidence verified.
+Scale OK: 3 x 10000 rows, 100 suppliers, USD 30000, ingest through readback 3.53s
+{
+  "source_sha256": "918b992dd3e8d4b64d2a727b2c4ea607603d0c58f19484e73f7b78528c6a8673",
+  "rows": 10324,
+  "first_delivery": "2006-05-02",
+  "last_delivery": "2015-09-14",
+  "vendor_labels": 73,
+  "delivery": {
+    "scored": 10324,
+    "on_time": 9138,
+    "late": 1186,
+    "overdue": 0,
+    "not_due": 0,
+    "unknown": 0,
+    "otd_pct": "88.51"
+  },
+  "price_inconsistent": 719,
+  "zero_value_consistent": 17,
+  "priced_lines": 9588,
+  "monthly_cells": 6633,
+  "adjacent_comparisons": 1447,
+  "independent_sql": "matched"
+}
+
+Original repository regression suite
+Ran 500 tests in 26.470s
+
+OK
+
+Browser click tests and live enterprise acceptance remain open. See VALIDATION.md.
