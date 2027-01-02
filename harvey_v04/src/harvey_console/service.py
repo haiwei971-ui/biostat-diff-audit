@@ -1,0 +1,339 @@
+"""Application policy. All authorization decisions are made inside the write transaction."""
+import json
+import re
+import secrets
+import sqlite3
+import time
+from contextlib import closing
+from . import VERSION, store, evidence
+from .core.tables import TableError
+from .core.worklist import blank, check_notes, ReviewLimit, canonical
+from .importer import demo, ingest, pin, digest
+from .store import encoded, utc
+
+ROLES = ("analyst", "reviewer", "auditor")
+ACCESS = {
+    "admin": {"accounts","create","access","reset","assign","inspect","check","import","templates",
+              "batch","ack","export","audit","logfile"},
+    "analyst": {"batch","inspect","check","import","templates","ack","export"},
+    "reviewer": {"batch","vote"},
+    "auditor": {"batch","export","audit","logfile"},
+}
+OPEN = {"setup","login","state"}
+COMMON = {"logout","change","list"}
+OPS = OPEN | COMMON | set.union(*ACCESS.values())
+IDENT = re.compile(r"[a-z][a-z0-9._-]{2,39}")
+DUMMY = "00"*16 + "$" + "00"*32
+
+
+class Error(Exception):
+    def __init__(self, msg, status=400):
+        self.status = status
+        super().__init__(msg)
+
+
+def require(ok, msg="请求参数不正确", status=400):
+    if not ok:
+        raise Error(msg, status)
+
+
+def string(s, n=48):
+    require(isinstance(s,str) and 0 < len(s.strip()) <= n and s.isprintable(), f"请填写 1 至 {n} 个可见字符")
+    return s.strip()
+
+
+def credential(s):
+    require(isinstance(s,str) and 12 <= len(s) <= 128 and not s.isspace(), "密码须为 12 至 128 个字符")
+    return s
+
+
+def username(s):
+    require(isinstance(s,str) and IDENT.fullmatch(s.lower()), "账号须以英文字母开头，限 3 至 40 位英文、数字、点、横线或下划线")
+    return s.lower()
+
+
+def view(row):
+    return {k:row[k] for k in ("name","role","change","enabled")}
+
+
+class App:
+    def __init__(self, path):
+        self.path = path
+        store.init(path)
+        with closing(store.connect(path)) as db:
+            self.bootstrap = None if db.execute("SELECT 1 FROM users").fetchone() else secrets.token_urlsafe(32)
+            self.expires = time.time()+900
+
+    def run(self, op, args, token="", expected=None):
+        with closing(store.connect(self.path)) as db:
+            db.execute("BEGIN IMMEDIATE")
+            req = Request(db, self, token)
+            db.execute("SAVEPOINT work")
+            try:
+                require(isinstance(args,dict))
+                if op not in OPEN and expected is not None:
+                    require(expected==req.actor, "当前账号已改变，请重新登录",401)
+                result = req.handle(op, args)
+                if op != "state":
+                    req.log(op)
+                db.commit()
+                if op == "setup":
+                    self.bootstrap = None
+                return result, req.cookie
+            except Exception as exc:
+                db.execute("ROLLBACK TO work")
+                if isinstance(exc, Error):
+                    err = exc
+                elif isinstance(exc,(TableError,ReviewLimit)):
+                    err = Error(str(exc))
+                elif isinstance(exc, (TypeError,KeyError,ValueError,AttributeError,IndexError,OverflowError)):
+                    err = Error("请检查必填项、字段长度和日期格式")
+                elif isinstance(exc,sqlite3.IntegrityError):
+                    err = Error("记录已存在或已锁定，请刷新后检查",409)
+                else:
+                    err = Error("操作失败，未保存更改，请核对数据与存储空间",500)
+                if req.fail:
+                    db.execute("""UPDATE users SET fails=fails+1, locked=CASE WHEN fails>=4 THEN ?
+                                  ELSE locked END WHERE name=?""",(req.now+300,req.fail))
+                req.detail = {"status":err.status}
+                req.log(op if op in OPS else "invalid","denied" if err.status in (401,403,429) else "failed")
+                db.commit()
+                raise err from None
+
+    def rejected(self):
+        with closing(store.connect(self.path)) as db:
+            db.execute("BEGIN IMMEDIATE")
+            store.record(db,"-","-","request",result="rejected")
+            db.commit()
+
+
+class Request:
+    def __init__(self, db, app, token):
+        self.db, self.app, self.now = db, app, int(time.time())
+        self.actor, self.role, self.target, self.detail = "-", "-", "", {}
+        self.cookie, self.fail = None, None
+        self.sid = digest(token.encode())
+        db.execute("DELETE FROM sessions WHERE seen<=? OR created<=?",(self.now-1800,self.now-28800))
+        self.user = self.one("""SELECT u.* FROM users u JOIN sessions s ON s.name=u.name
+                               WHERE s.token=? AND u.enabled=1""", self.sid)
+        if self.user:
+            self.actor,self.role = self.user["name"],self.user["role"]
+
+    def one(self, sql, *params):
+        return self.db.execute(sql,params).fetchone()
+
+    def log(self, op, status="ok"):
+        return store.record(self.db,self.actor,self.role,op,self.target,status,self.detail)
+
+    def start(self, name):
+        self.user=self.one("SELECT * FROM users WHERE name=?",name)
+        self.actor,self.role=name,self.user["role"]
+        self.cookie=secrets.token_urlsafe(36)
+        self.db.execute("DELETE FROM sessions WHERE token=?", (self.sid,))
+        self.db.execute("INSERT INTO sessions VALUES(?,?,?,?)",
+                        (digest(self.cookie.encode()),name,self.now,self.now))
+        return view(self.user)
+
+    def auth(self, op, p):
+        db=self.db
+        name=username(p["name"])
+        self.target=name
+        if op=="setup":
+            require(self.app.bootstrap and self.now < self.app.expires and
+                    secrets.compare_digest(self.app.bootstrap,p.get("key","")) and
+                    not self.one("SELECT 1 FROM users"),"初始化链接失效，请重新启动程序",403)
+            db.execute("INSERT INTO users(name,role,pwd,enabled,change) VALUES(?,?,?,1,0)",
+                       (name,"admin",store.password(credential(p["password"]))))
+            result=self.start(name)
+            self.log("admin_created")
+            self.insert_batch("采购示例 · 2026 年第四季度",ingest(demo(),synthetic=True))
+            self.log("demo")
+            self.target,self.detail=name,{}
+            return result
+        who=self.one("SELECT * FROM users WHERE name=?",name)
+        require(not who or who["locked"] <= self.now,"登录暂时受限，5 分钟后再试",429)
+        pwd=p.get("password")
+        require(isinstance(pwd,str) and 0 < len(pwd) <= 128)
+        if not store.matches(pwd,who["pwd"] if who else DUMMY) or not who or not who["enabled"]:
+            self.fail=name
+            raise Error("账号或密码不正确，或账号已停用",401)
+        db.execute("UPDATE users SET fails=0,locked=0 WHERE name=?", (name,))
+        return self.start(name)
+
+    def handle(self,op,p):
+        db=self.db
+        if op=="state":
+            return dict(version=VERSION, setup=bool(self.app.bootstrap), user=view(self.user) if self.user else None)
+        if op in ("setup","login"):
+            return self.auth(op,p)
+        require(self.user,"请重新登录",401)
+        db.execute("UPDATE sessions SET seen=? WHERE token=?",(self.now,self.sid))
+        if op=="logout":
+            db.execute("DELETE FROM sessions WHERE token=?",(self.sid,))
+            self.cookie=""
+            return {}
+        if op=="change":
+            self.target=self.actor
+            require(self.user["locked"]<=self.now,"请稍后重试",429)
+            if not store.matches(credential(p["current"]), self.user["pwd"]):
+                self.fail=self.actor
+                raise Error("当前密码不正确",403)
+            require(p["current"]!=p["password"],"新密码不能与旧密码相同")
+            db.execute("UPDATE users SET pwd=?,change=0,fails=0,locked=0 WHERE name=?",
+                       (store.password(credential(p["password"])),self.actor))
+            db.execute("DELETE FROM sessions WHERE name=?",(self.actor,))
+            return self.start(self.actor)
+        require(not self.user["change"],"请先修改临时密码",403)
+        require(op=="list" or op in ACCESS[self.role],"当前角色无此权限",403)
+        if op=="list":
+            sql="SELECT id,label,creator,created,pin FROM batches"
+            params=()
+            if self.role=="reviewer":
+                sql+=" WHERE id IN (SELECT batch FROM pairs WHERE a=? OR b=?)"
+                params=(self.actor,self.actor)
+            return [dict(r) for r in db.execute(sql+" ORDER BY id DESC",params)]
+        if op=="accounts":
+            return [view(r) for r in db.execute("SELECT * FROM users ORDER BY name")]
+        if op in ("create","access","reset"):
+            return self.account(op,p)
+        if op=="templates":
+            return [dict(id=r["id"],label=r["label"],revision=r["revision"],**json.loads(r["config"]))
+                    for r in db.execute("SELECT * FROM templates ORDER BY id DESC")]
+        if op in ("inspect","check","import"):
+            return self.imports(op,p)
+        if op in ("audit","logfile"):
+            state=store.verify(db)
+            if op=="logfile":
+                rows=[dict(r) for r in db.execute("SELECT * FROM events ORDER BY seq")]
+                raw=canonical(dict(**state,events=rows))
+                self.detail=dict(**state,file_sha256=digest(raw))
+                return ("audit.json",raw)
+            offset=p.get("offset",0)
+            require(type(offset) is int and 0<=offset<=2**31)
+            through=p.get("through",state["count"])
+            require(type(through) is int and 0<=through<=state["count"])
+            term=p.get("query","")
+            require(isinstance(term,str) and len(term)<=100)
+            rows=db.execute("""SELECT * FROM events WHERE seq<=? AND instr(lower(actor||' '||action||' '||target||' '||result),?)
+                               ORDER BY seq DESC LIMIT 51 OFFSET ?""",(through,term.lower(),offset)).fetchall()
+            return dict(**state, through=through, more=len(rows)>50, rows=[dict(r) for r in rows[:50]])
+        return self.business(op,p)
+
+    def account(self, op, p):
+        name=username(p["name"])
+        self.target=name
+        db=self.db
+        if op=="create":
+            require(p["role"] in ROLES)
+            db.execute("INSERT INTO users(name,role,pwd,enabled,change) VALUES(?,?,?,1,1)",
+                       (name,p["role"],store.password(credential(p["password"]))))
+            self.detail={"role":p["role"]}
+        else:
+            user=self.one("SELECT * FROM users WHERE name=?",name)
+            require(user and user["role"]!="admin","不能在此处修改管理员",403)
+            if op=="access":
+                role,enabled=p["role"],p["enabled"]
+                require(role in ROLES and type(enabled) is bool)
+                if role!=user["role"]:
+                    require(not self.one("SELECT 1 FROM pairs WHERE a=? OR b=?",name,name),
+                            "账号已绑定复核批次，保留原角色或停用账号",409)
+                self.detail=dict(before=view(user),role=role,enabled=enabled)
+                db.execute("UPDATE users SET enabled=?,role=? WHERE name=?",(enabled,role,name))
+            else:
+                db.execute("UPDATE users SET pwd=?,change=1,fails=0,locked=0 WHERE name=?",
+                           (store.password(credential(p["password"])),name))
+            db.execute("DELETE FROM sessions WHERE name=?",(name,))
+        return {}
+
+    def insert_batch(self, label, report):
+        h=pin(report)
+        rec=self.db.execute("INSERT INTO batches(pin,label,creator,created,report) VALUES(?,?,?,?,?)",
+                            (h,label,self.actor,utc(),encoded(report)))
+        self.target=str(rec.lastrowid)
+        self.detail=dict(pin=h,profile=report["erp"],rules=report["rules"],
+                         fields=pin(report["mapping"]),sources=report["sources"],
+                         rows=report["purchasing"]["source_rows"],tasks=len(report["tasks"]))
+        return dict(id=rec.lastrowid,pin=h)
+
+    def imports(self,op,p):
+        if op=="inspect":
+            out=ingest(p,preview=True)
+            self.detail={"profile":p["profile"],"headers":pin(out)}
+            return out
+        require(isinstance(p.get("mapping"),dict),"请先识别并确认字段")
+        report=ingest(p)
+        h=pin(report)
+        if op=="check":
+            self.detail={"pin":h}
+            return dict(pin=h,rows=report["purchasing"]["source_rows"],alerts=len(report["alerts"]),
+                        tasks=len(report["tasks"]),delivery=report["analytics"]["delivery"])
+        require(p.get("pin")==h,"数据或配置已改变，请重新预检",409)
+        require(not self.one("SELECT 1 FROM batches WHERE pin=?",h),"相同批次已存在，请在批次列表中查看",409)
+        if p.get("save"):
+            label=string(p["save"])
+            config=encoded(dict(profile=p["profile"],mapping=report["mapping"],comma=report["decimal_comma"]))
+            n=self.one("SELECT COUNT(*) FROM templates WHERE label=?",label)[0]+1
+            ident=self.db.execute("INSERT INTO templates(label,revision,config) VALUES(?,?,?)",
+                                  (label,n,config)).lastrowid
+            self.target,self.detail=str(ident),dict(revision=n,config=digest(config.encode()))
+            self.log("template_saved")
+        return self.insert_batch(string(p["label"]),report)
+
+    def business(self,op,p):
+        db=self.db
+        i=p["id"]
+        require(type(i) is int and 0<i<2**63)
+        self.target=str(i)
+        team=self.one("SELECT a,b FROM pairs WHERE batch=?",i)
+        if self.role=="reviewer":
+            require(team and self.actor in tuple(team),"该批次未分配给当前账号",403)
+        row=self.one("SELECT * FROM batches WHERE id=?",i)
+        require(row,"批次不存在",404)
+        report=json.loads(row["report"])
+        require(row["pin"]==pin(report),"报告摘要不一致，已停止操作",409)
+        self.detail={"pin":row["pin"]}
+        if op=="batch":
+            if self.role=="reviewer":
+                report.pop("mapping")
+            return dict(report=report,actions=evidence.actions(db,row),
+                        review=evidence.comparison(db,row,report,self.actor))
+        require(p.get("pin")==row["pin"],"批次摘要不一致，请刷新",409)
+        if op=="export":
+            raw=evidence.bundle(db,row,report)
+            self.detail["file_sha256"]=digest(raw)
+            return (f"Harvey-B{i:04}.zip",raw)
+        if op=="assign":
+            a,b=username(p["first"]),username(p["second"])
+            require(a!=b and row["creator"] not in (a,b),"请选择两个不同账号，导入人不得复核")
+            require(self.one("SELECT COUNT(*) FROM users WHERE enabled=1 AND role='reviewer' AND name IN (?,?)",
+                             a,b)[0]==2,"请选择两名已启用的复核员")
+            require(not self.one("SELECT 1 FROM votes WHERE batch=?",i),"已收到复核记录，分配已锁定",409)
+            db.execute("INSERT OR REPLACE INTO pairs VALUES(?,?,?)",(i,a,b))
+            self.detail.update(before=list(team or []),after=[a,b])
+        elif op=="vote":
+            task=p["task"]
+            require(task in {v["id"] for v in report["tasks"]},"无效任务")
+            self.target+= "/" + task
+            require(not self.one("SELECT 1 FROM votes WHERE batch=? AND task=? AND name=?",i,task,self.actor),
+                    "已提交，不可覆盖",409)
+            result=p["outcome"]
+            require(result in ("confirmed","cleared","follow_up"))
+            follow=result=="follow_up"
+            entry=dict(id=task, status="follow_up" if follow else "documented",
+                       outcome="" if follow else result,reason=string(p["reason"],600),
+                       reference=string(p["reference"],160),owner=string(p["owner"],64) if follow else "",
+                       due=string(p["due"],10) if follow else "")
+            form=blank(dict(tasks=[{"id":task}]),row["pin"])
+            check_notes(canonical(dict(form,reviewer=self.actor,entries=[entry])),form)
+            db.execute("INSERT INTO votes VALUES(?,?,?,?,?)",(i,task,self.actor,encoded(entry),utc()))
+            self.detail.update(entry_sha256=pin(entry))
+        elif op=="ack":
+            key=p["alert"]
+            require(key in {a["id"] for a in report["alerts"]})
+            self.target+="/"+key
+            note=string(p["note"],300)
+            db.execute("INSERT INTO actions VALUES(?,?,?,?,?)",(i,key,self.actor,note,utc()))
+            self.detail["note_sha256"]=digest(note.encode())
+        else:
+            raise Error("操作不存在",404)
+        return {}
